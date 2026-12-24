@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="52dp"
+    android:viewportWidth="220"
+    android:viewportHeight="52">
+    <path
+        android:fillColor="@color/hinagi_paper"
+        android:pathData="M26,0H194A26,26 0 0 1 194,52H26A26,26 0 0 1 26,0Z" />
+    <path
+        android:fillColor="@color/hinagi_sun"
+        android:pathData="M14.56,27.19A12.48,12.48 0 0 1 39.52,27.19Z" />
+    <path
+        android:pathData="M17.18,31.27H36.9"
+        android:strokeWidth="2.1"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:strokeAlpha="0.7"
+        android:pathData="M20.8,35.35H33.28"
+        android:strokeWidth="2.1"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:strokeAlpha="0.42"
+        android:pathData="M24.54,39.43H29.54"
+        android:strokeWidth="2.1"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:strokeAlpha="0.28"
+        android:pathData="M57.2,26H129.12"
+        android:strokeWidth="5.72"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

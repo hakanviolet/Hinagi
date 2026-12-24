@@ -1,0 +1,22 @@
+diff --git a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogFragment.kt b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogFragment.kt
+index d7d5b8d4..a2d33d1c 100644
+--- a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogFragment.kt
++++ b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogFragment.kt
+@@ -32,7 +32,7 @@ import kotlinx.coroutines.Dispatchers.IO
+ import kotlinx.coroutines.Dispatchers.Main
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+-import mozilla.components.compose.base.theme.AcornTheme
++import mozilla.components.compose.base.theme.HostTheme
+ import mozilla.components.concept.storage.CreditCardEntry
+ import mozilla.components.concept.storage.CreditCardValidationDelegate.Result
+ import mozilla.components.feature.prompts.R
+@@ -104,7 +104,7 @@ internal class CreditCardSaveDialogFragment : PromptDialogFragment() {
+                 LaunchedEffect(isEditing) { isCancelable = !isEditing }
+                 BackHandler(enabled = isEditing) { isEditing = false }
+ 
+-                AcornTheme {
++                HostTheme {
+                     if (isEditing) {
+                         CreditCardEditContent(
+                             creditCard = card,

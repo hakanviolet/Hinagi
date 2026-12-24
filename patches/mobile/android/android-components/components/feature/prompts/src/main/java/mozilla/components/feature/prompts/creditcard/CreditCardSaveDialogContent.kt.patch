@@ -1,0 +1,155 @@
+diff --git a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogContent.kt b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogContent.kt
+index 5c127946..76cb0761 100644
+--- a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogContent.kt
++++ b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/creditcard/CreditCardSaveDialogContent.kt
+@@ -4,7 +4,6 @@
+ 
+ package mozilla.components.feature.prompts.creditcard
+ 
+-import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+@@ -28,13 +27,13 @@ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.tooling.preview.PreviewLightDark
++import androidx.compose.ui.unit.dp
+ import mozilla.components.compose.base.Switch
+-import mozilla.components.compose.base.button.FilledButton
+ import mozilla.components.compose.base.button.IconButton
+-import mozilla.components.compose.base.button.OutlinedButton
++import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.DialogButtons
+ import mozilla.components.compose.base.theme.AcornTheme
+ import mozilla.components.concept.storage.CreditCardEntry
+ import mozilla.components.feature.prompts.R
+@@ -69,7 +68,7 @@ internal fun CreditCardSaveDialogContent(
+     onDismiss: () -> Unit,
+ ) {
+     Surface(color = MaterialTheme.colorScheme.surface) {
+-        Column(modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static200)) {
++        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+             Text(
+                 text =
+                     stringResource(
+@@ -79,12 +78,11 @@ internal fun CreditCardSaveDialogContent(
+                             R.string.mozac_feature_prompts_save_payment_method_prompt_title
+                         }
+                     ),
+-                style = AcornTheme.typography.headline7,
+-                fontWeight = FontWeight.Medium,
++                style = AcornTheme.typography.headline5,
+                 color = MaterialTheme.colorScheme.onSurface,
+             )
+ 
+-            Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
++            Spacer(modifier = Modifier.height(8.dp))
+ 
+             Text(
+                 text =
+@@ -97,10 +95,10 @@ internal fun CreditCardSaveDialogContent(
+                         appName,
+                     ),
+                 style = AcornTheme.typography.body2,
+-                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                color = MaterialTheme.colorScheme.onSurface,
+             )
+ 
+-            Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
++            Spacer(modifier = Modifier.height(14.dp))
+ 
+             CreditCardDetails(
+                 creditCard = creditCard,
+@@ -108,14 +106,14 @@ internal fun CreditCardSaveDialogContent(
+                 onEditClick = onEditClick,
+             )
+ 
+-            Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
++            Spacer(modifier = Modifier.height(8.dp))
+ 
+             SaveSecurityCodeToggle(
+                 checked = saveSecurityCode,
+                 onCheckedChange = onSaveSecurityCodeChange,
+             )
+ 
+-            Spacer(modifier = Modifier.height(AcornTheme.layout.space.static200))
++            Spacer(modifier = Modifier.height(18.dp))
+ 
+             FooterButtons(
+                 isUpdate = isUpdate,
+@@ -132,29 +130,28 @@ private fun FooterButtons(
+     onSave: (() -> Unit)?,
+     onDismiss: () -> Unit,
+ ) {
+-    Row(
+-        modifier = Modifier.fillMaxWidth(),
+-        horizontalArrangement = Arrangement.End,
+-        verticalAlignment = Alignment.CenterVertically,
+-    ) {
+-        OutlinedButton(
+-            text = stringResource(R.string.mozac_feature_prompts_save_payment_method_dismiss),
+-            onClick = onDismiss,
+-        )
+-        Spacer(modifier = Modifier.width(AcornTheme.layout.space.static100))
+-        FilledButton(
+-            text =
+-                stringResource(
+-                    if (isUpdate) {
+-                        R.string.mozac_feature_prompt_update_confirmation
+-                    } else {
+-                        R.string.mozac_feature_prompt_save_confirmation
+-                    }
+-                ),
+-            enabled = onSave != null,
+-            onClick = { onSave?.invoke() },
+-        )
+-    }
++    DialogButtons(
++        confirmButton = {
++            TextButton(
++                text =
++                    stringResource(
++                        if (isUpdate) {
++                            R.string.mozac_feature_prompt_update_confirmation
++                        } else {
++                            R.string.mozac_feature_prompt_save_confirmation
++                        }
++                    ),
++                enabled = onSave != null,
++                onClick = { onSave?.invoke() },
++            )
++        },
++        dismissButton = {
++            TextButton(
++                text = stringResource(R.string.mozac_feature_prompts_save_payment_method_dismiss),
++                onClick = onDismiss,
++            )
++        },
++    )
+ }
+ 
+ @Composable
+@@ -166,8 +163,7 @@ private fun CreditCardDetails(
+     Surface(
+         modifier = Modifier.fillMaxWidth(),
+         shape = MaterialTheme.shapes.medium,
+-        border = BorderStroke(AcornTheme.layout.border.default, MaterialTheme.colorScheme.outlineVariant),
+-        color = MaterialTheme.colorScheme.surface,
++        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+     ) {
+         Row(
+             modifier =
+@@ -237,8 +233,7 @@ private fun SaveSecurityCodeToggle(
+     Surface(
+         modifier = Modifier.fillMaxWidth(),
+         shape = MaterialTheme.shapes.medium,
+-        border = BorderStroke(AcornTheme.layout.border.default, MaterialTheme.colorScheme.outlineVariant),
+-        color = MaterialTheme.colorScheme.surface,
++        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+     ) {
+         Row(
+             modifier =

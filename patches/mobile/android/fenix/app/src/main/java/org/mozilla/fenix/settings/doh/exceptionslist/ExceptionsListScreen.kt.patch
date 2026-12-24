@@ -1,0 +1,63 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/exceptionslist/ExceptionsListScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/exceptionslist/ExceptionsListScreen.kt
+index 657354ed..a2ffd7fe 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/exceptionslist/ExceptionsListScreen.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/exceptionslist/ExceptionsListScreen.kt
+@@ -21,6 +21,7 @@ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import androidx.compose.ui.unit.dp
++import app.hinagi.frame.GroupCard
+ import mozilla.components.compose.base.annotation.FlexibleWindowPreview
+ import mozilla.components.compose.base.button.DestructiveButton
+ import mozilla.components.compose.base.theme.PreviewThemeProvider
+@@ -65,30 +66,33 @@ internal fun ExceptionsListScreen(
+ 
+             Spacer(modifier = Modifier.height(16.dp))
+ 
+-            state.exceptionsList.forEach { exception ->
+-                FaviconListItem(
+-                    label = exception,
+-                    url = exception,
+-                    iconPainter = painterResource(iconsR.drawable.mozac_ic_cross_24),
+-                    onIconClick = { onRemoveClicked(exception) },
+-                )
++            if (state.exceptionsList.isNotEmpty()) {
++                GroupCard {
++                    state.exceptionsList.forEach { exception ->
++                        FaviconListItem(
++                            label = exception,
++                            url = exception,
++                            iconPainter = painterResource(iconsR.drawable.mozac_ic_cross_24),
++                            onIconClick = { onRemoveClicked(exception) },
++                        )
++                    }
++                }
+             }
+ 
+-            IconListItem(
+-                label = stringResource(R.string.preference_doh_exceptions_add),
+-                onClick = onAddExceptionsClicked,
+-                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
+-                beforeIconDescription = stringResource(R.string.preference_doh_add_site_description),
+-            )
++            GroupCard {
++                IconListItem(
++                    label = stringResource(R.string.preference_doh_exceptions_add),
++                    onClick = onAddExceptionsClicked,
++                    beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
++                    beforeIconDescription = stringResource(R.string.preference_doh_add_site_description),
++                )
++            }
+ 
+             DestructiveButton(
+                 text = stringResource(R.string.preference_doh_exceptions_remove_all_exceptions),
+                 modifier =
+                     Modifier.fillMaxWidth()
+-                        .padding(
+-                            vertical = 12.dp,
+-                            horizontal = 16.dp,
+-                        ),
++                        .padding(horizontal = 12.dp),
+                 onClick = onRemoveAllClicked,
+             )
+         }

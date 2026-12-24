@@ -1,0 +1,13 @@
+diff --git a/mobile/android/gradle/plugins/conventions/src/main/java/org/mozilla/conventions/ProjectPlugin.kt b/mobile/android/gradle/plugins/conventions/src/main/java/org/mozilla/conventions/ProjectPlugin.kt
+index 3b39e8b0..e4293f72 100644
+--- a/mobile/android/gradle/plugins/conventions/src/main/java/org/mozilla/conventions/ProjectPlugin.kt
++++ b/mobile/android/gradle/plugins/conventions/src/main/java/org/mozilla/conventions/ProjectPlugin.kt
+@@ -352,7 +352,7 @@ class ProjectPlugin : Plugin<Project> {
+     private fun configureKotlinWarningsAsErrors(project: Project) {
+         project.tasks.withType<KotlinCompile>().configureEach {
+             compilerOptions {
+-                allWarningsAsErrors.set(true)
++                allWarningsAsErrors.set(!project.hasProperty("allowWarnings"))
+             }
+         }
+     }

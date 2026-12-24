@@ -1,0 +1,137 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+package app.hinagi.sidebar
+
+import app.hinagi.space.Layout
+import app.hinagi.space.Space
+import app.hinagi.split.Split
+import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.createTab
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SidebarModelTest {
+    private val spaces = listOf(Space("Home", "SUN", id = "home"), Space("Work", "WORK", id = "work"))
+    private val layout =
+        Layout(spaces = spaces, activeId = "home")
+            .adopt("old")
+            .adopt("new")
+            .adopt("mail")
+            .pin("mail", "https://mail.example/", "Mail", essential = true)
+            .activate("work")
+            .adopt("doc")
+            .activate("home")
+    private val state =
+        BrowserState(
+            tabs =
+                listOf(
+                    createTab("https://old.example", id = "old", title = "Old"),
+                    createTab("https://new.example", id = "new"),
+                    createTab("https://mail.example/inbox", id = "mail", title = "Inbox"),
+                    createTab("https://doc.example", id = "doc", title = "Doc"),
+                    createTab("https://secret.example", id = "secret", title = "Secret", private = true),
+                ),
+            selectedTabId = "new",
+        )
+
+    private fun model(
+        state: BrowserState = this.state,
+        layout: Layout = this.layout,
+        isPrivate: Boolean = false,
+        isPageVisible: Boolean = true,
+        splits: List<Split> = emptyList(),
+    ) = SidebarModel.of(state, layout, isPrivate, isPageVisible, splits)
+
+    @Test
+    fun `any other page can join the one on screen`() {
+        val model = model()
+
+        assertNull(model.spaces[0].tabs.first { it.isSelected }.split)
+        assertEquals(SplitChoice.OPEN, model.spaces[0].tabs.first { !it.isSelected }.split)
+        assertEquals(SplitChoice.OPEN, model.essentials.single().split)
+        assertNull(model(isPageVisible = false).essentials.single().split)
+    }
+
+    @Test
+    fun `both pages on screen are marked`() {
+        val model = model(splits = listOf(Split("old", "doc"), Split("mail", "new")))
+
+        assertTrue(model.essentials.single().isBeside)
+        assertEquals(SplitChoice.CLOSE, model.spaces[0].tabs.first { it.isSelected }.split)
+        assertFalse(model.spaces[0].tabs.first { it.isSelected }.isBeside)
+        // This pair is not on screen now.
+        assertEquals(SplitChoice.OPEN, model.spaces[1].tabs.single().split)
+    }
+
+    @Test
+    fun `a split with a closed tab is none`() {
+        assertNull(model(splits = listOf(Split("new", "gone"))).spaces[0].tabs.first { it.isSelected }.split)
+    }
+
+    @Test
+    fun `every tab is in exactly one place`() {
+        val model = model()
+
+        assertEquals(listOf("new", "old"), model.spaces[0].tabs.map { it.tabId })
+        assertEquals(listOf("doc"), model.spaces[1].tabs.map { it.tabId })
+        assertEquals(listOf("mail"), model.essentials.map { it.tabId })
+        assertEquals(listOf("secret"), model.privateTabs.map { it.tabId })
+    }
+
+    @Test
+    fun `a page without a title goes by its site`() {
+        assertEquals("new.example", model().spaces[0].tabs.first().title)
+    }
+
+    @Test
+    fun `the tab on screen is marked, but only while a page is on screen`() {
+        assertTrue(model().spaces[0].tabs.first().isSelected)
+        assertEquals("new.example", model().page?.label)
+
+        val hidden = model(isPageVisible = false)
+        assertFalse(hidden.spaces[0].tabs.first().isSelected)
+        assertNull(hidden.page)
+    }
+
+    @Test
+    fun `a pinned site keeps its icon and says when the page is another one`() {
+        val mail = model().essentials.single()
+
+        assertEquals("https://mail.example/", mail.iconUrl)
+        assertEquals("Inbox", mail.title)
+        assertTrue(mail.isAway)
+    }
+
+    @Test
+    fun `a pinned site that is not open is still there`() {
+        val mail = model(state = BrowserState()).essentials.single()
+
+        assertNull(mail.tabId)
+        assertEquals("Mail", mail.title)
+        assertTrue(mail.isAsleep)
+        assertFalse(mail.isAway)
+    }
+
+    @Test
+    fun `a slash, a place on the page or www do not make it another page`() {
+        for (url in listOf("https://mail.example", "https://www.mail.example/", "https://mail.example/#top", "http://mail.example")) {
+            val state = BrowserState(tabs = listOf(createTab(url, id = "mail")))
+
+            assertFalse(url, model(state = state).essentials.single().isAway)
+        }
+    }
+
+    @Test
+    fun `sites go by their host`() {
+        assertEquals("example.com", siteLabel("https://www.example.com/path?q=1"))
+        assertEquals("example.com", siteLabel("https://user@example.com/a b"))
+        assertEquals("sub.example.com", siteLabel("https://sub.example.com:8080/"))
+        assertEquals("about:blank", siteLabel("about:blank"))
+        assertEquals("", siteLabel(""))
+    }
+}

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <!-- Text and buttons on the cards that ask something. They match Type and the tiles in the menus. -->
+    <style name="Hinagi.Card.Title" parent="">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:lineSpacingExtra">2sp</item>
+    </style>
+
+    <style name="Hinagi.Card.Text" parent="">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineSpacingExtra">3sp</item>
+    </style>
+
+    <style name="Hinagi.Card.Label" parent="">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Hinagi.Card.Link" parent="Hinagi.Card.Label">
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Hinagi.Card.Button" parent="Widget.Material3.Button.UnelevatedButton">
+        <item name="android:minHeight">46dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textAppearance">@style/Hinagi.Card.ButtonText</item>
+        <item name="cornerRadius">@dimen/tab_corner_radius</item>
+    </style>
+
+    <style name="Hinagi.Card.Button.Quiet">
+        <item name="backgroundTint">?attr/colorSurfaceContainerHighest</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="rippleColor">?android:attr/colorControlHighlight</item>
+    </style>
+
+    <style name="Hinagi.Card.ButtonText" parent="">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- Something to choose. -->
+    <style name="Hinagi.Card.Row" parent="">
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- Somewhere to write. -->
+    <style name="Hinagi.Card.Field" parent="Hinagi.Card.Text">
+        <item name="android:background">@drawable/hinagi_field</item>
+        <item name="android:minHeight">46dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColorHint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- The same around a field that has a button inside. -->
+    <style name="Hinagi.Card.Input" parent="Widget.Material3.TextInputLayout.FilledBox">
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="boxCornerRadiusTopStart">13dp</item>
+        <item name="boxCornerRadiusTopEnd">13dp</item>
+        <item name="boxCornerRadiusBottomStart">13dp</item>
+        <item name="boxCornerRadiusBottomEnd">13dp</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">0dp</item>
+        <item name="hintEnabled">false</item>
+    </style>
+
+    <!-- A row in one of the bars above the dock. -->
+    <style name="Hinagi.Card.BarRow" parent="Hinagi.Card.Row">
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+    </style>
+
+    <!-- One of a few things to choose from, next to each other. -->
+    <style name="Hinagi.Card.Choice" parent="">
+        <item name="android:background">@drawable/hinagi_choice</item>
+        <item name="android:button">@null</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/hinagi_choice_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="autoSizeMaxTextSize">14sp</item>
+        <item name="autoSizeMinTextSize">10sp</item>
+    </style>
+
+    <!-- A row that can be switched on. -->
+    <style name="Hinagi.Card.Switch" parent="">
+        <item name="android:background">@drawable/hinagi_group_touchable</item>
+        <item name="android:button">@null</item>
+        <item name="android:drawableEnd">@drawable/hinagi_toggle</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:lineSpacingExtra">3sp</item>
+    </style>
+
+    <!-- A window that asks something: a card in the middle of the screen. -->
+    <style name="Hinagi.Window" parent="MaterialAlertDialog.Material3">
+        <item name="android:layout">@layout/hinagi_window</item>
+        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
+        <item name="shapeAppearance">@style/MaterialAlertDialogShapeAppearance</item>
+    </style>
+
+    <!-- The share screen in private browsing. Firefox shows the one for all other tabs there, too. -->
+    <style name="ShareDialogStyle.Private" parent="PrivateTheme">
+        <item name="android:textAppearance">@style/TextAppearance.AppCompat</item>
+
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Design.BottomSheetDialog</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="windowActionBar">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+    </style>
+
+    <!-- A setting or a way to more of them, on a card with others. -->
+    <style name="Hinagi.Card.Setting" parent="">
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:drawablePadding">16dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- One of a few ways to set something, on a card with others. -->
+    <style name="Hinagi.Card.Setting.Option">
+        <item name="android:button">@null</item>
+        <item name="android:textAlignment">viewStart</item>
+        <item name="drawableStartCompat">?android:attr/listChoiceIndicatorSingle</item>
+    </style>
+
+    <!-- Something to know, on a card with others. -->
+    <style name="Hinagi.Card.Fact" parent="Hinagi.Card.Setting">
+        <item name="android:background">@null</item>
+        <item name="android:minHeight">50dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Hinagi.Card.Fact.Value">
+        <item name="android:gravity">center_vertical|end</item>
+        <item name="android:textAlignment">viewEnd</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- Says what the settings on the card below it are about. -->
+    <style name="Hinagi.Card.Heading" parent="Hinagi.Card.Label">
+        <item name="android:gravity">start|bottom</item>
+        <item name="android:minHeight">34dp</item>
+        <item name="android:paddingBottom">7dp</item>
+    </style>
+</resources>

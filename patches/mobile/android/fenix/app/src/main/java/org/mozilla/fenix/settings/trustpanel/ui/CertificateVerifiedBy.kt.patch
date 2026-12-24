@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateVerifiedBy.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateVerifiedBy.kt
+index 58b73a06..79c74c1e 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateVerifiedBy.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateVerifiedBy.kt
+@@ -60,7 +60,7 @@ private fun CertificateVerifiedByPreviewContent(certificateDetails: CertificateD
+     CertificateVerifiedBy(
+         certificateDetails = certificateDetails,
+         modifier =
+-            Modifier.background(color = MaterialTheme.colorScheme.surfaceBright)
++            Modifier.background(color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                 .padding(all = FirefoxTheme.layout.space.static200),
+     )
+ }

@@ -1,0 +1,53 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/AutofillSelectBarBehavior.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/AutofillSelectBarBehavior.kt
+index 5814b9ce..f1af611d 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/AutofillSelectBarBehavior.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/AutofillSelectBarBehavior.kt
+@@ -7,9 +7,11 @@ package org.mozilla.fenix.browser
+ import android.content.Context
+ import android.view.Gravity
+ import android.view.View
++import androidx.compose.ui.unit.dp
+ import androidx.coordinatorlayout.widget.CoordinatorLayout
+ import androidx.core.view.children
+ import androidx.core.view.isVisible
++import app.hinagi.frame.pixels
+ import org.mozilla.fenix.R
+ import org.mozilla.fenix.components.toolbar.ToolbarPosition
+ 
+@@ -47,6 +49,27 @@ class AutofillSelectBarBehavior<V : View>(
+         return false
+     }
+ 
++    /** The bar is as wide as the page on a phone, but no wider than a card anywhere else. */
++    override fun onMeasureChild(
++        parent: CoordinatorLayout,
++        child: V,
++        parentWidthMeasureSpec: Int,
++        widthUsed: Int,
++        parentHeightMeasureSpec: Int,
++        heightUsed: Int,
++    ): Boolean {
++        val spareWidth = (parent.width - parent.context.pixels(WIDEST)).coerceAtLeast(0)
++        val anchor = parent.children.firstOrNull { it.id == currentAnchorId }
++        parent.onMeasureChild(
++            child,
++            parentWidthMeasureSpec,
++            widthUsed + spareWidth,
++            parentHeightMeasureSpec,
++            heightUsed + (anchor?.height ?: 0),
++        )
++        return true
++    }
++
+     private fun positionAutofillBar(autofillBar: V, dependency: View?) {
+         currentAnchorId = dependency?.id ?: View.NO_ID
+ 
+@@ -77,4 +100,8 @@ class AutofillSelectBarBehavior<V : View>(
+         params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+         autofillBar.layoutParams = params
+     }
++
++    private companion object {
++        val WIDEST = 480.dp
++    }
+ }

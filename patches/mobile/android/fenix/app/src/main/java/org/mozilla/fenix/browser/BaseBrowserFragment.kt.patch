@@ -1,0 +1,227 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
+index 96b3c8c8..6fd0946a 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
+@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.material3.HorizontalDivider
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.viewinterop.AndroidView
+@@ -37,12 +38,26 @@ import androidx.core.content.getSystemService
+ import androidx.core.text.HtmlCompat
+ import androidx.core.view.OnApplyWindowInsetsListener
+ import androidx.core.view.isVisible
++import androidx.core.view.marginBottom
++import androidx.core.view.updateLayoutParams
+ import androidx.fragment.app.Fragment
+ import androidx.fragment.app.activityViewModels
+ import androidx.lifecycle.lifecycleScope
+ import androidx.navigation.NavController
+ import androidx.navigation.fragment.findNavController
+ import androidx.preference.PreferenceManager
++import app.hinagi.frame.pixels
++import app.hinagi.shell.Shell
++import app.hinagi.shell.fillScreen
++import app.hinagi.shell.floatBars
++import app.hinagi.shell.layOutPage
++import app.hinagi.shell.linkMenu
++import app.hinagi.shell.putOnPage
++import app.hinagi.shell.shell
++import app.hinagi.split.Panes
++import app.hinagi.split.SplitFeature
++import app.hinagi.ui.Sizes
++import app.hinagi.ui.currentLook
+ import com.google.android.material.R as materialR
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder
+ import com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+@@ -54,8 +69,11 @@ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.async
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.distinctUntilChangedBy
++import kotlinx.coroutines.flow.drop
++import kotlinx.coroutines.flow.launchIn
+ import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.flow.mapNotNull
++import kotlinx.coroutines.flow.onEach
+ import kotlinx.coroutines.launch
+ import mozilla.components.browser.state.action.ContentAction
+ import mozilla.components.browser.state.action.SystemPermissionRequestAction
+@@ -519,7 +537,18 @@ abstract class BaseBrowserFragment :
+         )
+     }
+ 
++    /** Everything around the page, null in custom tabs. */
++    private val shell: Shell?
++        get() = if (customTabSessionId == null) context?.shell else null
++
+     private fun initializeUI(view: View) {
++        shell?.let { shell ->
++            snapshotFlow { shell.isSidebarPinned }
++                .drop(1)
++                .onEach { if (_browserToolbar != null && fullScreenFeature.get()?.isFullScreen != true) reinitializeEngineView() }
++                .launchIn(viewLifecycleOwner.lifecycleScope)
++        }
++
+         val tab = getCurrentTab()
+         browserInitialized =
+             if (tab != null) {
+@@ -529,6 +558,17 @@ abstract class BaseBrowserFragment :
+             } else {
+                 false
+             }
++
++        shell?.let {
++            SplitFeature(it.splits, requireComponents.core.store, requireComponents.useCases.tabsUseCases, binding, ::onSplit)
++                .start(viewLifecycleOwner.lifecycleScope)
++        }
++    }
++
++    private fun onSplit() {
++        if (_browserToolbar == null || fullScreenFeature.get()?.isFullScreen == true) return
++        browserToolbar.setToolbarBehavior(requireComponents.settings.toolbarPosition)
++        reinitializeEngineView()
+     }
+ 
+     @Suppress("CognitiveComplexMethod", "CyclomaticComplexMethod", "LongMethod", "DEPRECATION")
+@@ -550,10 +590,12 @@ abstract class BaseBrowserFragment :
+         _readerMenuController =
+             DefaultReaderModeController(
+                 readerViewFeature,
+-                binding.readerViewControlsBar,
+-                isPrivate = appStore.state.mode.isPrivate,
+                 onReaderModeChanged = { activity.finishActionMode() },
++                onControlsShown = ::floatBars,
+             )
++        binding.readerViewControlsBar.updateLayoutParams<CoordinatorLayout.LayoutParams> {
++            behavior = AutofillSelectBarBehavior<View>(context, settings.toolbarPosition)
++        }
+         _findInPageLauncher = {
+             launchFindInPageFeature(view, store)
+         }
+@@ -622,7 +664,9 @@ abstract class BaseBrowserFragment :
+                 ContextMenuFeature(
+                     fragmentManager = parentFragmentManager,
+                     store = store,
+-                    candidates = getContextMenuCandidates(context, binding.dynamicSnackbarContainer),
++                    candidates =
++                        shell?.linkMenu(context).orEmpty() +
++                            getContextMenuCandidates(context, binding.dynamicSnackbarContainer),
+                     engineView = binding.engineView,
+                     useCases = context.components.useCases.contextMenuUseCases,
+                     tabId = customTabSessionId,
+@@ -1308,17 +1352,23 @@ abstract class BaseBrowserFragment :
+                             this.getTopToolbarHeight(includeTabStrip)
+                         },
+                         getBottomToolbarHeightValue = { includeTabStrip, includeNavBar ->
+-                            this.getBottomToolbarHeight(
+-                                includeTabStripIfAvailable = includeTabStrip,
+-                                includeNavBarIfEnabled = includeNavBar,
+-                                includeTabGroupsStrip = includeNavBar,
+-                            )
++                            if (shell != null) {
++                                binding.pageFrame.marginBottom
++                            } else {
++                                this.getBottomToolbarHeight(
++                                    includeTabStripIfAvailable = includeTabStrip,
++                                    includeNavBarIfEnabled = includeNavBar,
++                                    includeTabGroupsStrip = includeNavBar,
++                                )
++                            }
+                         },
+                     )
+                     .apply {
+                         viewProvider = {
+                             view.findViewById(R.id.crash_reporter_view)
+-                                ?: binding.crashReporterViewStub.inflate() as CrashContentView
++                                ?: (binding.crashReporterViewStub.inflate() as CrashContentView).also {
++                                    if (shell != null) binding.putOnPage(it, currentLook())
++                                }
+                         }
+                     },
+             owner = this,
+@@ -1816,8 +1866,17 @@ abstract class BaseBrowserFragment :
+ 
+     private fun onAutocompleteBarShow() {
+         removeBottomToolbarDivider()
++        floatBars()
++    }
++
++    /** Everything that lies on the page above the toolbar is a card in the colours of the Space in front. */
++    internal fun floatBars() {
++        binding.floatBars(currentLook())
+     }
+ 
++    private fun currentLook() =
++        requireContext().currentLook((activity as? HomeActivity)?.browsingModeManager?.mode?.isPrivate == true)
++
+     /**
+      * Show a [Snackbar] when data is set to the device clipboard. To avoid duplicate displays of information only show
+      * a [Snackbar] for Android 12 and lower.
+@@ -1957,9 +2016,21 @@ abstract class BaseBrowserFragment :
+ 
+             // Effectively place the engineView on top/below of the toolbars if that is not dynamic.
+             val swipeRefreshParams = getSwipeRefreshLayout().layoutParams as CoordinatorLayout.LayoutParams
++            if ((getEngineView() as? Panes)?.isSplit == true) {
++                swipeRefreshParams.behavior = null
++                getEngineView().setVerticalClipping(0)
++            }
+             swipeRefreshParams.topMargin = topToolbarHeight
+             swipeRefreshParams.bottomMargin = bottomToolbarHeight
+         }
++        shell?.let {
++            when {
++                fullScreenFeature.get()?.isFullScreen == true -> binding.fillScreen()
++                // The page runs underneath a dock that can move out of the way.
++                isToolbarDynamic(context) -> binding.layOutPage(it, dockHeight = 0)
++                else -> binding.layOutPage(it, dockHeight = bottomToolbarHeight)
++            }
++        }
+     }
+ 
+     private fun onTabCounterClicked(browsingMode: BrowsingMode) {
+@@ -2107,7 +2178,9 @@ abstract class BaseBrowserFragment :
+     }
+ 
+     private fun isToolbarDynamic(context: Context) =
+-        !context.components.settings.shouldUseFixedTopToolbar && context.components.settings.isDynamicToolbarEnabled
++        !context.components.settings.shouldUseFixedTopToolbar &&
++            context.components.settings.isDynamicToolbarEnabled &&
++            (_binding?.engineView as? Panes)?.isSplit != true
+ 
+     /** Returns a list of context menu items [ContextMenuCandidate] for the context menu */
+     protected abstract fun getContextMenuCandidates(
+@@ -2478,6 +2551,7 @@ abstract class BaseBrowserFragment :
+         browserEngine.behavior = null
+         browserEngine.bottomMargin = 0
+         browserEngine.topMargin = 0
++        shell?.let { binding.fillScreen() }
+         getSwipeRefreshLayout().apply {
+             translationY = 0f
+             requestLayout()
+@@ -2678,6 +2752,11 @@ abstract class BaseBrowserFragment :
+         if (findInPageIntegration.get() == null) {
+             val findInPageBar =
+                 view.findViewById(R.id.findInPageView) ?: (binding.findInPageViewStub.inflate() as FindInPageBar)
++            // It takes the place of the dock, or gets one like it.
++            shell?.let { findInPageBar.background = null }
++            val findInPageHeight =
++                shell?.let { requireContext().pixels(Sizes.dock) }
++                    ?: requireComponents.settings.getBrowserToolbarHeight(requireContext())
+             findInPageIntegration.set(
+                 feature =
+                     FindInPageIntegration(
+@@ -2686,9 +2765,10 @@ abstract class BaseBrowserFragment :
+                         sessionId = customTabSessionId,
+                         view = findInPageBar,
+                         engineView = binding.engineView,
+-                        findInPageHeight = requireComponents.settings.getBrowserToolbarHeight(requireContext()),
++                        findInPageHeight = findInPageHeight,
+                         toolbarsHideCallback = {
+                             expandBrowserView()
++                            shell?.let { binding.layOutPage(it, dockHeight = findInPageHeight) }
+                         },
+                         toolbarsResetCallback = {
+                             onUpdateToolbarForConfigurationChange(browserToolbar)

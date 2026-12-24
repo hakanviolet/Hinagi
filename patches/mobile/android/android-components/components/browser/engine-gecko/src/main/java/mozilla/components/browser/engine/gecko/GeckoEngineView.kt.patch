@@ -1,0 +1,24 @@
+diff --git a/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt b/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt
+index b5d7d987..525a9695 100644
+--- a/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt
++++ b/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt
+@@ -10,6 +10,7 @@ import android.graphics.Bitmap
+ import android.graphics.Color
+ import android.util.AttributeSet
+ import android.widget.FrameLayout
++import androidx.annotation.ColorInt
+ import androidx.annotation.VisibleForTesting
+ import androidx.core.view.OnApplyWindowInsetsListener as AndroidxOnApplyWindowInsetsListener
+ import androidx.core.view.ViewCompat
+@@ -70,6 +71,11 @@ constructor(
+                 ViewCompat.setImportantForAutofill(this, IMPORTANT_FOR_AUTOFILL_YES)
+             }
+ 
++    /** Shows nothing but [color] until a page has been drawn. */
++    fun coverUntilFirstPaint(@ColorInt color: Int) {
++        geckoView.coverUntilFirstPaint(color)
++    }
++
+     internal fun setColorScheme(preferredColorScheme: PreferredColorScheme) {
+         var colorScheme = preferredColorScheme
+         if (preferredColorScheme == PreferredColorScheme.System) {

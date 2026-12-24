@@ -1,0 +1,46 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/FirefoxTheme.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/FirefoxTheme.kt
+index 9185fef2..0947b98e 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/FirefoxTheme.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/FirefoxTheme.kt
+@@ -8,6 +8,11 @@ import androidx.compose.material3.ColorScheme
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.ReadOnlyComposable
++import androidx.compose.runtime.remember
++import app.hinagi.ui.LocalLook
++import app.hinagi.ui.Look
++import app.hinagi.ui.currentLook
++import app.hinagi.ui.wearing
+ import mozilla.components.compose.base.theme.AcornColors
+ import mozilla.components.compose.base.theme.AcornGradientScheme
+ import mozilla.components.compose.base.theme.AcornTheme
+@@ -71,11 +76,12 @@ fun FirefoxTheme(
+             Theme.Private -> TabGroupColorPalette.privatePalette
+         }
+ 
+-    ProvideFirefoxTokens(tabGroupColors = tabGroupColors) {
++    val look = currentLook(theme)
++    ProvideFirefoxTokens(tabGroupColors = tabGroupColors, look = look) {
+         AcornTheme(
+-            colors = colors,
+-            colorScheme = colorScheme,
+-            gradients = gradients,
++            colors = remember(colors, look) { colors.wearing(look) },
++            colorScheme = remember(colorScheme, look) { colorScheme.wearing(look) },
++            gradients = remember(gradients, look) { gradients.wearing(look) },
+             content = content,
+         )
+     }
+@@ -84,10 +90,12 @@ fun FirefoxTheme(
+ @Composable
+ private fun ProvideFirefoxTokens(
+     tabGroupColors: TabGroupColorPalette,
++    look: Look,
+     content: @Composable () -> Unit,
+ ) {
+     CompositionLocalProvider(
+         localTabGroupColors provides tabGroupColors,
++        LocalLook provides look,
+         content = content,
+     )
+ }

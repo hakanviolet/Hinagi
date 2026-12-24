@@ -1,0 +1,13 @@
+# Firefox's source, unpacked and patched by scripts/bootstrap.sh
+/engine/
+/downloads/
+/build/
+
+# Whoever has these can publish updates in your name
+/signing.properties
+*.jks
+*.keystore
+
+__pycache__/
+.idea/
+.DS_Store

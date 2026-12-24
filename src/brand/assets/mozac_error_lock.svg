@@ -1,0 +1,8 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21.5 -2.5 80 80" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M30 42H66A7 7 0 0 1 73 49V69A7 7 0 0 1 66 76H30A7 7 0 0 1 23 69V49A7 7 0 0 1 30 42Z" stroke="#8a8480"/>
+  <path d="M34 42V30A14 14 0 0 1 62 30V42" stroke="#8a8480"/>
+  <circle cx="48" cy="59" r="7" fill="#e5713f" stroke="none"/>
+</svg>

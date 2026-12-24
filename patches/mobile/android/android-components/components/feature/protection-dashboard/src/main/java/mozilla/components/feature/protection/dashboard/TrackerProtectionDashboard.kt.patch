@@ -1,0 +1,13 @@
+diff --git a/mobile/android/android-components/components/feature/protection-dashboard/src/main/java/mozilla/components/feature/protection/dashboard/TrackerProtectionDashboard.kt b/mobile/android/android-components/components/feature/protection-dashboard/src/main/java/mozilla/components/feature/protection/dashboard/TrackerProtectionDashboard.kt
+index c86e9d6b..f4ee16fd 100644
+--- a/mobile/android/android-components/components/feature/protection-dashboard/src/main/java/mozilla/components/feature/protection/dashboard/TrackerProtectionDashboard.kt
++++ b/mobile/android/android-components/components/feature/protection-dashboard/src/main/java/mozilla/components/feature/protection/dashboard/TrackerProtectionDashboard.kt
+@@ -337,7 +337,7 @@ private fun TrackerCategoryRow(
+                 .pointerInput(trackersBlocked.category) {
+                     detectTapGestures(onTap = { emitTrackerCategoryTappedFact(trackersBlocked.category) })
+                 }
+-                .background(MaterialTheme.colorScheme.surfaceBright)
++                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                 .padding(vertical = AcornTheme.layout.space.static100)
+                 .padding(horizontal = AcornTheme.layout.space.static200)
+                 .semantics(mergeDescendants = true) {},

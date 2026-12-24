@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateIssuedTo.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateIssuedTo.kt
+index d9c283e5..bca14a1d 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateIssuedTo.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateIssuedTo.kt
+@@ -71,7 +71,7 @@ private fun CertificateIssuedToPreviewContent(certificateDetails: CertificateDet
+     CertificateIssuedTo(
+         certificateDetails = certificateDetails,
+         modifier =
+-            Modifier.background(color = MaterialTheme.colorScheme.surfaceBright)
++            Modifier.background(color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                 .padding(all = FirefoxTheme.layout.space.static200),
+     )
+ }

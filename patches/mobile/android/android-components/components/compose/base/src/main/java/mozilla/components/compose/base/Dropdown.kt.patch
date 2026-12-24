@@ -1,0 +1,50 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt
+index a90d69b0..c624cfb8 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt
+@@ -16,9 +16,9 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
+ import androidx.compose.material3.ExposedDropdownMenuBox
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+-import androidx.compose.material3.OutlinedTextFieldDefaults
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextFieldDefaults
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+@@ -37,6 +37,7 @@ import mozilla.components.compose.base.menu.AnchoredDropdownMenu
+ import mozilla.components.compose.base.menu.MenuItem
+ import mozilla.components.compose.base.text.Text
+ import mozilla.components.compose.base.text.value
++import mozilla.components.compose.base.textfield.fieldColors
+ import mozilla.components.compose.base.theme.AcornTheme
+ import mozilla.components.ui.icons.R as iconsR
+ 
+@@ -85,7 +86,7 @@ fun Dropdown(
+             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+             propagateMinConstraints = true,
+         ) {
+-            OutlinedTextFieldDefaults.DecorationBox(
++            TextFieldDefaults.DecorationBox(
+                 value = displayText,
+                 innerTextField = {
+                     Text(
+@@ -112,15 +113,8 @@ fun Dropdown(
+                         contentDescription = null,
+                     )
+                 },
+-                colors =
+-                    OutlinedTextFieldDefaults.colors(
+-                        focusedBorderColor = MaterialTheme.colorScheme.outline,
+-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+-                        focusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+-                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+-                        focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+-                        unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+-                    ),
++                shape = MaterialTheme.shapes.medium,
++                colors = fieldColors(),
+             )
+         }
+ 

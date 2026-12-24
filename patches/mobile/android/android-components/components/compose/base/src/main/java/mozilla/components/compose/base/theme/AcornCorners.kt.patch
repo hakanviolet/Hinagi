@@ -1,0 +1,23 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornCorners.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornCorners.kt
+index 3675d14a..d38b648a 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornCorners.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornCorners.kt
+@@ -18,15 +18,15 @@ import androidx.compose.ui.unit.dp
+  * @property small Small corner radius (8dp).
+  * @property medium Medium corner radius (12dp). Use for banners, CFRs, etc.
+  * @property large Large corner radius (16dp). Use for cards, FABs, etc.
+- * @property extraLarge Extra large corner radius (28dp). Use for larger components such as dialogs or sheets, etc.
++ * @property extraLarge Extra large corner radius (22dp). Use for larger components such as dialogs or sheets, etc.
+  * @property full Full corner radius (1000dp). Use for buttons, badges, chips, etc.
+  */
+ object AcornCorners {
+     val none: Dp = 0.dp
+     val extraSmall: Dp = 4.dp
+     val small: Dp = 8.dp
+-    val medium: Dp = 12.dp
++    val medium: Dp = 13.dp
+     val large: Dp = 16.dp
+-    val extraLarge: Dp = 28.dp
++    val extraLarge: Dp = 22.dp
+     val full: Dp = 1000.dp
+ }

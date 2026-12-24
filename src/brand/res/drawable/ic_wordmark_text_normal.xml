@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="95dp"
+    android:height="34dp"
+    android:viewportWidth="190"
+    android:viewportHeight="68">
+    <path
+        android:pathData="M5.6,7V50.2M5.6,33A11.6,11.6 0 0 1 28.8,33V50.2"
+        android:strokeWidth="5.6"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M43.8,21.4V50.2"
+        android:strokeWidth="5.6"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M58.8,21.4V50.2M58.8,33A11.6,11.6 0 0 1 82,33V50.2"
+        android:strokeWidth="5.6"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M95.2,35.8a14.4,14.4 0 1 0 28.8,0a14.4,14.4 0 1 0 -28.8,0M124,21.4V50.2"
+        android:strokeWidth="5.6"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M137.2,35.8a14.4,14.4 0 1 0 28.8,0a14.4,14.4 0 1 0 -28.8,0M166,21.4V50.6C166,58.8 160.2,63.4 151.8,63.4C146,63.4 141.8,61.4 139.4,57.8"
+        android:strokeWidth="5.6"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M181,21.4V50.2"
+        android:strokeWidth="5.6"
+        android:strokeColor="@color/hinagi_line"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/hinagi_line"
+        android:pathData="M37,13.6A6.8,6.8 0 0 1 50.6,13.6Z" />
+    <path
+        android:fillColor="@color/hinagi_sun"
+        android:pathData="M174.2,13.6A6.8,6.8 0 0 1 187.8,13.6Z" />
+</vector>

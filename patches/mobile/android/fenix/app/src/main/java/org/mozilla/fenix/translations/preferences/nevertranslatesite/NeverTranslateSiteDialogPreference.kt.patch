@@ -1,0 +1,18 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/nevertranslatesite/NeverTranslateSiteDialogPreference.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/nevertranslatesite/NeverTranslateSiteDialogPreference.kt
+index e567cc8b..d7dc89d9 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/nevertranslatesite/NeverTranslateSiteDialogPreference.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/nevertranslatesite/NeverTranslateSiteDialogPreference.kt
+@@ -4,12 +4,12 @@
+ 
+ package org.mozilla.fenix.translations.preferences.nevertranslatesite
+ 
+-import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.tooling.preview.PreviewLightDark
+ import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.AlertDialog
+ import org.mozilla.fenix.R
+ import org.mozilla.fenix.theme.FirefoxTheme
+ 

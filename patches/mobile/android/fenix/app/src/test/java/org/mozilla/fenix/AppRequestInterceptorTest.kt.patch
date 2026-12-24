@@ -1,0 +1,46 @@
+diff --git a/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt b/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt
+index 9716c358..40e64995 100644
+--- a/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt
++++ b/mobile/android/fenix/app/src/test/java/org/mozilla/fenix/AppRequestInterceptorTest.kt
+@@ -7,11 +7,14 @@ package org.mozilla.fenix
+ import android.net.Uri
+ import androidx.navigation.NavController
+ import androidx.navigation.NavDestination
++import app.hinagi.frame.errorPageColors
++import app.hinagi.space.firstLayout
+ import io.mockk.every
+ import io.mockk.mockk
+ import io.mockk.spyk
+ import io.mockk.verify
+ import kotlin.test.assertIs
++import kotlinx.coroutines.flow.MutableStateFlow
+ import mozilla.components.browser.errorpages.ErrorPages
+ import mozilla.components.browser.state.search.SearchEngine
+ import mozilla.components.browser.state.state.BrowserState
+@@ -48,6 +51,7 @@ class AppRequestInterceptorTest {
+     @Before
+     fun setUp() {
+         every { testContext.components.settings } returns mockk(relaxed = true)
++        every { testContext.components.spaces.state } returns MutableStateFlow(firstLayout(testContext))
+ 
+         navigationController = mockk(relaxed = true)
+         interceptor =
+@@ -393,10 +397,13 @@ class AppRequestInterceptorTest {
+     }
+ 
+     private fun createExpectedErrorPage(error: ErrorType, html: String): String {
+-        return ErrorPages.createUrlEncodedErrorPage(
+-            context = testContext,
+-            errorType = error,
+-            htmlResource = html,
+-        )
++        val page =
++            ErrorPages.createUrlEncodedErrorPage(
++                context = testContext,
++                errorType = error,
++                htmlResource = html,
++            )
++        val colors = errorPageColors(testContext.components.spaces.state.value.active.field, isPrivate = false)
++        return "$page&backButton=Go%20Back%20(Recommended)$colors"
+     }
+ }

@@ -1,0 +1,19 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/fake/FakeHomepagePreview.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/fake/FakeHomepagePreview.kt
+index 20c1eba2..c6388f4a 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/fake/FakeHomepagePreview.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/fake/FakeHomepagePreview.kt
+@@ -109,14 +109,6 @@ internal object FakeHomepagePreview {
+                 override fun onPrivacyReportTapped() {
+                     /* no op */
+                 }
+-
+-                override fun onLongfoxEntryPointClicked() {
+-                    /* no op */
+-                }
+-
+-                override fun onLongfoxEntryPointShown() {
+-                    /* no op */
+-                }
+             }
+ 
+     internal val storiesInteractor

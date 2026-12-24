@@ -1,0 +1,86 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#errorCode {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  margin-bottom: 26px;
+}
+
+#errorCode:empty {
+  display: none;
+}
+
+#errorLongContent:has(+ #errorLinkContent > #errorCode:not(:empty)) {
+  margin-bottom: 12px;
+}
+
+/* Hidden by default. The page's script shows it if there may be an archived copy. */
+#viewArchivedButton {
+  background: var(--raised);
+  color: var(--ink);
+  display: none;
+}
+
+#archiveDescription {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17px;
+  margin: 10px 2px 0;
+}
+
+/* Turns while the archive is asked. */
+.spinner {
+  animation: archiveSpin 0.8s linear infinite;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  border-top-color: transparent;
+  display: inline-block;
+  height: 12px;
+  margin-inline-end: 8px;
+  vertical-align: -2px;
+  width: 12px;
+}
+
+@keyframes archiveSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.warningContainer {
+  background: var(--raised);
+  border-radius: 13px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+}
+
+#horizontalLine {
+  border: 0;
+  margin: 10px 0;
+}
+
+#badCertAdvancedPanel {
+  background: var(--raised);
+  border-radius: 16px;
+  padding: 6px 14px 14px;
+}
+
+#badCertAdvancedPanel .buttonSecondary {
+  background: var(--panel);
+}
+
+#badCertTechnicalInfo {
+  overflow: auto;
+}
+
+/* Its paragraphs are labels with two line breaks between them. */
+#badCertTechnicalInfo label {
+  display: block;
+}
+
+#badCertTechnicalInfo br + br {
+  display: none;
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <!-- Windows that ask something look like the cards that do, by day, by night and in private browsing. -->
+    <style name="BaseDialogStyle" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/Hinagi.Window</item>
+        <!-- Material would tint them with the accent colour. -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:backgroundDimAmount">0.36</item>
+        <!-- The card in it knows how wide it has to be. -->
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="windowMinWidthMajor">0dp</item>
+        <item name="windowMinWidthMinor">0dp</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.App.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Hinagi.Card.Text</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Hinagi.Card.Button</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Hinagi.Card.Button.Quiet</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Hinagi.Card.Button.Quiet</item>
+    </style>
+
+    <style name="BaseDialogStyle.Private" />
+
+    <style name="MaterialAlertDialog.App.Title.Text" parent="Hinagi.Card.Title">
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">4</item>
+    </style>
+</resources>

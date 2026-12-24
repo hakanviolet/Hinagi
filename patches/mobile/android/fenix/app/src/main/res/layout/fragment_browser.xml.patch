@@ -1,0 +1,23 @@
+diff --git a/mobile/android/fenix/app/src/main/res/layout/fragment_browser.xml b/mobile/android/fenix/app/src/main/res/layout/fragment_browser.xml
+index 76b76240..d95671a1 100644
+--- a/mobile/android/fenix/app/src/main/res/layout/fragment_browser.xml
++++ b/mobile/android/fenix/app/src/main/res/layout/fragment_browser.xml
+@@ -44,6 +44,18 @@
+                 android:visibility="gone"
+                 android:importantForAccessibility="no" />
+ 
++            <app.hinagi.ui.PageFrame
++                android:id="@+id/pageFrame"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:visibility="gone" />
++
++            <androidx.compose.ui.platform.ComposeView
++                android:id="@+id/splitLayer"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:visibility="gone" />
++
+             <ViewStub
+                 android:id="@+id/findInPageViewStub"
+                 android:layout_width="match_parent"

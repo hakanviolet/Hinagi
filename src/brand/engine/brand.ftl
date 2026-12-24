@@ -1,0 +1,4 @@
+-brand-short-name = Hinagi
+-brand-full-name = Hinagi
+-brand-product-name = Hinagi
+-vendor-short-name = Hinagi

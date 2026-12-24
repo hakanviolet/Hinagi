@@ -1,0 +1,35 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/RenameAndChangeLocationDialogFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/RenameAndChangeLocationDialogFragment.kt
+index 8680cf5b..c2fc4281 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/RenameAndChangeLocationDialogFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/RenameAndChangeLocationDialogFragment.kt
+@@ -126,17 +126,8 @@ class RenameAndChangeLocationDialogFragment : DialogFragment(), OnEnterAnimation
+         return MaterialAlertDialogBuilder(requireContext()).setView(composeView).create()
+     }
+ 
+-    private fun buildDialogTitle(): String {
+-        return if (contentSize > 0L) {
+-            val contentSizeInBytes = requireComponents.core.fileSizeFormatter.formatSizeInBytes(contentSize)
+-            getString(
+-                R.string.download_rename_and_change_location_dialog_title,
+-                contentSizeInBytes,
+-            )
+-        } else {
+-            getString(R.string.download_rename_and_change_location_dialog_title_with_unknown_size)
+-        }
+-    }
++    private fun formatSize(): String? =
++        contentSize.takeIf { it > 0L }?.let { requireComponents.core.fileSizeFormatter.formatSizeInBytes(it) }
+ 
+     private fun createComposeView(): ComposeView {
+         return ComposeView(requireContext()).apply {
+@@ -155,7 +146,9 @@ class RenameAndChangeLocationDialogFragment : DialogFragment(), OnEnterAnimation
+                     RenameAndChangeLocationDialogContent(
+                         dialogState = dialogState,
+                         friendlyPath = friendlyPath,
+-                        title = buildDialogTitle(),
++                        title =
++                            getString(R.string.download_rename_and_change_location_dialog_title_with_unknown_size),
++                        size = formatSize(),
+                         onFileNameChange = { newFileName ->
+                             dialogState = dialogState.copy(fileName = newFileName)
+                         },

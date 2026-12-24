@@ -1,0 +1,84 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/webcompat/ui/EditUrlConfirmationDialog.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/webcompat/ui/EditUrlConfirmationDialog.kt
+index b7193931..dfaf9cb4 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/webcompat/ui/EditUrlConfirmationDialog.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/webcompat/ui/EditUrlConfirmationDialog.kt
+@@ -4,11 +4,6 @@
+ 
+ package org.mozilla.fenix.webcompat.ui
+ 
+-import androidx.compose.foundation.layout.Arrangement
+-import androidx.compose.foundation.layout.Row
+-import androidx.compose.foundation.layout.Spacer
+-import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.width
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
+@@ -19,7 +14,6 @@ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.testTag
+ import androidx.compose.ui.semantics.testTagsAsResourceId
+-import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import mozilla.components.compose.base.annotation.FlexibleWindowPreview
+ import mozilla.components.compose.base.button.TextButton
+@@ -53,8 +47,6 @@ fun EditUrlConfirmationDialog(
+             Text(
+                 text = stringResource(id = R.string.webcompat_reporter_edit_url_dialog_title),
+                 style = FirefoxTheme.typography.headline5,
+-                modifier = Modifier.fillMaxWidth(),
+-                textAlign = TextAlign.Center,
+             )
+         },
+         text = {
+@@ -74,31 +66,25 @@ fun EditUrlConfirmationDialog(
+             )
+         },
+         confirmButton = {
+-            Row(
+-                horizontalArrangement = Arrangement.End,
+-                modifier = Modifier.fillMaxWidth(),
+-            ) {
+-                TextButton(
+-                    text = stringResource(id = R.string.webcompat_reporter_edit_url_dialog_dismiss),
+-                    onClick = onDismiss,
+-                    modifier =
+-                        Modifier.testTag(
+-                            tag = BrokenSiteReporterTestTags.BROKEN_SITE_REPORTER_EDIT_URL_DIALOG_DISMISS_BUTTON
+-                        ),
+-                )
+-
+-                Spacer(modifier = Modifier.width(FirefoxTheme.layout.space.static100))
+-
+-                TextButton(
+-                    text = stringResource(id = R.string.webcompat_reporter_edit_url_dialog_save),
+-                    onClick = onSave,
+-                    enabled = !isError,
+-                    modifier =
+-                        Modifier.testTag(
+-                            tag = BrokenSiteReporterTestTags.BROKEN_SITE_REPORTER_EDIT_URL_DIALOG_SAVE_BUTTON
+-                        ),
+-                )
+-            }
++            TextButton(
++                text = stringResource(id = R.string.webcompat_reporter_edit_url_dialog_save),
++                onClick = onSave,
++                enabled = !isError,
++                modifier =
++                    Modifier.testTag(
++                        tag = BrokenSiteReporterTestTags.BROKEN_SITE_REPORTER_EDIT_URL_DIALOG_SAVE_BUTTON
++                    ),
++            )
++        },
++        dismissButton = {
++            TextButton(
++                text = stringResource(id = R.string.webcompat_reporter_edit_url_dialog_dismiss),
++                onClick = onDismiss,
++                modifier =
++                    Modifier.testTag(
++                        tag = BrokenSiteReporterTestTags.BROKEN_SITE_REPORTER_EDIT_URL_DIALOG_DISMISS_BUTTON
++                    ),
++            )
+         },
+     )
+ }

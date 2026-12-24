@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="20dp">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/icon"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/title"
+            style="@style/Hinagi.Card.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            tools:text="@string/mozac_feature_downloads_cancel_active_downloads_warning_content_title" />
+
+        <TextView
+            android:id="@+id/body"
+            style="@style/Hinagi.Card.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            tools:text="@string/mozac_feature_downloads_cancel_active_private_downloads_warning_content_body" />
+
+        <app.hinagi.frame.ButtonRow
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp">
+
+            <Button
+                android:id="@+id/accept_button"
+                style="@style/Hinagi.Card.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <Button
+                android:id="@+id/deny_button"
+                style="@style/Hinagi.Card.Button.Quiet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </app.hinagi.frame.ButtonRow>
+    </LinearLayout>
+</RelativeLayout>

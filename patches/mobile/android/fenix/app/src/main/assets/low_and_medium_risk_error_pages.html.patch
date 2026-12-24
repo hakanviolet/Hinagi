@@ -1,0 +1,12 @@
+diff --git a/mobile/android/fenix/app/src/main/assets/low_and_medium_risk_error_pages.html b/mobile/android/fenix/app/src/main/assets/low_and_medium_risk_error_pages.html
+index ef985401..b01cd68b 100644
+--- a/mobile/android/fenix/app/src/main/assets/low_and_medium_risk_error_pages.html
++++ b/mobile/android/fenix/app/src/main/assets/low_and_medium_risk_error_pages.html
+@@ -12,6 +12,7 @@
+       http-equiv="Content-Security-Policy"
+       content="default-src resource:; object-src 'none'; connect-src https://archive.org"
+     />
++    <script src="./errorPageColors.js"></script>
+     <link rel="stylesheet" type="text/css" href="shared_error_style.css" />
+     <link
+       rel="stylesheet"

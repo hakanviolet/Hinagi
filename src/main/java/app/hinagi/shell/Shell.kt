@@ -1,0 +1,496 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+package app.hinagi.shell
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.FloatingWindow
+import androidx.navigation.NavController
+import app.hinagi.color.ColorField
+import app.hinagi.color.Tone
+import app.hinagi.editor.SpaceEditor
+import app.hinagi.frame.clearNavigationBar
+import app.hinagi.frame.pixels
+import app.hinagi.frame.shedCard
+import app.hinagi.frame.wearCard
+import app.hinagi.peek.PageEvent
+import app.hinagi.peek.Peek
+import app.hinagi.peek.PeekCard
+import app.hinagi.peek.PeekHost
+import app.hinagi.sidebar.SidebarModel
+import app.hinagi.split.Splits
+import app.hinagi.ui.Backdrop
+import app.hinagi.ui.FloatingPanel
+import app.hinagi.ui.Look
+import app.hinagi.ui.Sizes
+import kotlin.math.floor
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
+import org.mozilla.fenix.HomeActivity
+import org.mozilla.fenix.NavGraphDirections
+import org.mozilla.fenix.R
+import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.theme.FirefoxTheme
+
+/** What the fragments of the activity are showing. */
+enum class Screen {
+    /** No page: the Space itself, with nothing on it. */
+    SPACE,
+    PAGE,
+
+    /** Settings, history and so on. The shell steps aside for them and puts them on a card. */
+    OTHER,
+}
+
+/**
+ * Everything around the page: the backdrop behind it, the sidebar next to or over it, and the panels on top.
+ *
+ * Each [HomeActivity] has one, shared by its fragments. Custom tabs do not. They belong to the app that opened them and
+ * keep Fenix's own toolbar.
+ */
+@Stable
+class Shell(private val activity: HomeActivity, private val navController: NavController, savedState: Bundle?) {
+    private val components = activity.components
+    private val spaces = components.spaces
+    private val store = components.core.store
+    private val window = activity.window
+    private val decor = window.decorView as ViewGroup
+    private val isDark =
+        activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    val isPrivate = activity.browsingModeManager.mode.isPrivate
+    private val tone = if (isDark || isPrivate) Tone.INK else Tone.PAPER
+    val backdrop = Backdrop(activity.resources.displayMetrics.density)
+    val actions = SidebarController(activity, navController, this)
+
+    var screen by mutableStateOf(Screen.OTHER)
+        private set
+
+    /** The toolbar of the fragment in front. Commands from the sidebar go through it. */
+    var toolbar: BrowserToolbarStore? = null
+
+    val splits = Splits(savedState?.getBundle(STATE)?.getStringArrayList(SPLITS).orEmpty())
+
+    private var metrics by mutableStateOf(Metrics())
+    private var isCompact by mutableStateOf(components.settings.hinagiCompactMode)
+    private var sheet by mutableStateOf<(@Composable () -> Unit)?>(null)
+    private var editedSpace by mutableStateOf(savedState?.getBundle(STATE)?.getString(EDITED_SPACE))
+    private var peek by mutableStateOf<Peek?>(null)
+
+    /** The floating sidebar, from hidden to shown and back. */
+    private val floating = MutableTransitionState(savedState?.getBundle(STATE)?.getBoolean(IS_SHOWN) ?: false)
+
+    val hasRoomForSidebar by derivedStateOf { metrics.width >= 600.dp && metrics.height >= 480.dp }
+
+    /** Whether the sidebar has a place of its own next to the page. Otherwise it floats, and only when called. */
+    val isSidebarPinned by derivedStateOf { screen != Screen.OTHER && hasRoomForSidebar && !isCompact }
+
+    val isSidebarShown: Boolean
+        get() = isSidebarPinned || floating.targetState
+
+    /** Height of the bar at the bottom of the page. */
+    val dockHeight: Dp
+        get() = if (isSidebarPinned) 0.dp else Sizes.dock
+
+    private val overlay = ComposeView(activity).apply { setContent { Overlay() } }
+
+    private var shownField = activeField()
+    private var fading: ValueAnimator? = null
+
+    init {
+        window.setBackgroundDrawable(backdrop)
+        window.clearNavigationBar()
+        backdrop.show(shownField, tone)
+        backdrop.edge = look(shownField).scheme.hairline
+        decor.addView(overlay, MATCH_PARENT, MATCH_PARENT)
+        decor.viewTreeObserver.addOnPreDrawListener {
+            measure()
+            true
+        }
+        measure()
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            // Dialogs lie on top of a screen that is still there.
+            if (destination !is FloatingWindow) {
+                screen =
+                    when (destination.id) {
+                        // The first one only decides which of the others comes next.
+                        R.id.startupFragment,
+                        R.id.homeFragment -> Screen.SPACE
+                        R.id.browserFragment -> Screen.PAGE
+                        else -> Screen.OTHER
+                    }
+                if (screen == Screen.OTHER) {
+                    hideSidebar()
+                    closePeek()
+                }
+                layOut()
+            }
+        }
+        activity.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) = closePeek()
+            }
+        )
+        observe()
+    }
+
+    private fun observe() {
+        val scope = activity.lifecycleScope
+        snapshotFlow { isSidebarPinned to metrics.bars.start }.onEach { layOut() }.launchIn(scope)
+        snapshotFlow {
+                val isSidebarVisible = isSidebarPinned || !floating.isIdle || floating.currentState
+                isSidebarVisible || sheet != null || editedSpace != null || peek != null
+            }
+            .onEach { overlay.isVisible = it }
+            .launchIn(scope)
+        spaces.state.map { it.active.field }.distinctUntilChanged().onEach { fadeTo(it) }.launchIn(scope)
+        // Nothing left to look at.
+        store.stateFlow
+            .map { it.restoreComplete && it.selectedTabId == null }
+            .distinctUntilChanged()
+            .onEach { isEmpty -> if (isEmpty && screen == Screen.PAGE) showSpace() }
+            .launchIn(scope)
+    }
+
+    fun save(state: Bundle) =
+        state.putBundle(
+            STATE,
+            Bundle().apply {
+                putBoolean(IS_SHOWN, floating.targetState)
+                putString(EDITED_SPACE, editedSpace)
+                putStringArrayList(SPLITS, splits.save())
+            },
+        )
+
+    /** Opens the editor for a Space, and brings the Space forward to show what it does. */
+    fun edit(spaceId: String) {
+        hideSidebar()
+        actions.showSpace(spaceId)
+        editedSpace = spaceId
+    }
+
+    /** Shows a tab next to the selected one. */
+    fun split(tabId: String) {
+        store.state.selectedTabId?.let { splits.join(it, tabId) }
+    }
+
+    /** Opens a link in a new tab, next to the page it is on. */
+    fun openBeside(url: String, parentId: String) {
+        val parent = store.state.findTab(parentId) ?: return
+        split(
+            components.useCases.tabsUseCases.addTab(
+                url = url,
+                selectTab = false,
+                parentId = parentId,
+                contextId = parent.contextId,
+                private = parent.content.private,
+            )
+        )
+    }
+
+    /** Shows where a link goes, without leaving the page it is on. */
+    fun peek(url: String, parentId: String) {
+        val parent = store.state.findTab(parentId) ?: return
+        closePeek()
+        peek = Peek(components.core.engine, url, parentId, parent.content.private, parent.contextId, peekHost)
+    }
+
+    private fun closePeek() {
+        val closing = peek ?: return
+        peek = null
+        closing.close()
+    }
+
+    /** Turns the peek into a tab next to the one it was called from. */
+    private fun keepPeek() {
+        val kept = peek ?: return
+        peek = null
+        kept.release { session ->
+            components.useCases.tabsUseCases.addTab(
+                url = kept.url,
+                title = kept.title,
+                parentId = kept.parentId,
+                contextId = kept.contextId,
+                engineSession = session,
+                private = kept.isPrivate,
+            )
+        }
+    }
+
+    private val peekHost =
+        object : PeekHost {
+            override fun outgrow(event: PageEvent) {
+                keepPeek()
+                store.state.selectedTab?.engineState?.engineSession?.notifyObservers(event)
+            }
+
+            override fun handBack(event: PageEvent) {
+                val parentId = peek?.parentId ?: return
+                closePeek()
+                store.state.findTab(parentId)?.engineState?.engineSession?.notifyObservers(event)
+            }
+
+            override fun end() = closePeek()
+        }
+
+    fun showSidebar() {
+        when {
+            isSidebarPinned -> Unit
+            // With this much room it does not have to cover anything.
+            hasRoomForSidebar -> chooseCompact(false)
+            else -> floating.targetState = true
+        }
+    }
+
+    /** Puts the sidebar away, including one that is pinned. */
+    fun dismissSidebar() = if (isSidebarPinned) chooseCompact(true) else hideSidebar()
+
+    /** Puts the sidebar away if it is in the way. */
+    fun hideSidebar() {
+        floating.targetState = false
+    }
+
+    /** Puts away whatever would cover a page that another app opens. */
+    fun clear() {
+        hideSidebar()
+        closePeek()
+        editedSpace = null
+    }
+
+    /** Whether the sidebar stays out of the way even where there is room to pin it. */
+    fun chooseCompact(value: Boolean) {
+        isCompact = value
+        components.settings.hinagiCompactMode = value
+    }
+
+    /** Goes back to the Space, without a page. */
+    fun showSpace() {
+        if (navController.currentDestination?.id != R.id.homeFragment) {
+            navController.navigate(NavGraphDirections.actionGlobalHome())
+        }
+    }
+
+    fun showPage() {
+        if (navController.currentDestination?.id != R.id.browserFragment) {
+            navController.navigate(NavGraphDirections.actionGlobalBrowser())
+        }
+    }
+
+    /** Lets the backdrop follow a finger from one Space to the next. */
+    fun pull(position: Float) {
+        fading?.cancel()
+        val all = spaces.current.spaces
+        val index = floor(position).toInt().coerceIn(all.indices)
+        val from = all[index].field
+        val to = all[(index + 1).coerceAtMost(all.lastIndex)].field
+        val amount = (position - index).coerceIn(0f, 1f)
+        shownField = if (amount < 0.5f) from else to
+        backdrop.blend(from, to, amount, tone)
+    }
+
+    private fun fadeTo(field: ColorField) {
+        if (isPrivate || field == shownField) return
+        val from = shownField
+        shownField = field
+        backdrop.edge = look(field).scheme.hairline
+        fading?.cancel()
+        fading =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = FADE
+                addUpdateListener { backdrop.blend(from, field, it.animatedValue as Float, tone) }
+                start()
+            }
+    }
+
+    private fun activeField() = if (isPrivate) Look.Private.field else spaces.current.active.field
+
+    private fun look(field: ColorField) = if (isPrivate) Look.Private else Look(field, isDark)
+
+    /** Makes room for the sidebar next to the page, and puts screens other than the page on a card of their own. */
+    private fun layOut() {
+        val root = activity.findViewById<View>(R.id.rootContainer) ?: return
+        val isCard = screen == Screen.OTHER
+        val margin = if (isCard) activity.pixels(Sizes.pageMargin) else 0
+        root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart =
+                if (isSidebarPinned) activity.pixels(Sizes.pinnedSidebar + metrics.bars.start) else margin
+            marginEnd = margin
+            bottomMargin = margin
+        }
+        if (isCard) root.wearCard(look(shownField), Sizes.pageCorner) else root.shedCard()
+    }
+
+    private fun measure() {
+        val insets = ViewCompat.getRootWindowInsets(decor)
+        val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        val next =
+            Metrics.of(
+                width = decor.width,
+                height = decor.height,
+                bars = insets?.getInsets(bars) ?: Insets.NONE,
+                keyboard = insets?.getInsets(WindowInsetsCompat.Type.ime())?.bottom ?: 0,
+                density = activity.resources.displayMetrics.density,
+                isRtl = decor.layoutDirection == ViewGroup.LAYOUT_DIRECTION_RTL,
+            )
+        if (next != metrics) metrics = next
+    }
+
+    /** Shows [content] above everything else for as long as [visible]. */
+    @Composable
+    fun Sheet(visible: Boolean, content: @Composable (insets: PaddingValues) -> Unit) {
+        val current by rememberUpdatedState(content)
+        if (visible) {
+            DisposableEffect(this) {
+                val shown = @Composable { current(metrics.padding) }
+                sheet = shown
+                onDispose { if (sheet === shown) sheet = null }
+            }
+        }
+    }
+
+    @Composable
+    private fun Overlay() {
+        FirefoxTheme {
+            Box(Modifier.fillMaxSize()) {
+                if (isSidebarPinned) {
+                    PinnedSidebar(rememberModel(), metrics)
+                } else {
+                    BackHandler(enabled = floating.targetState) { hideSidebar() }
+                    FloatingSidebar(floating, metrics, ::rememberModel)
+                }
+                peek?.let { PeekLayer(it) }
+                sheet?.invoke()
+                editedSpace?.let { Editor(it) }
+            }
+        }
+    }
+
+    @Composable
+    private fun PeekLayer(peek: Peek) {
+        BackHandler { if (peek.canGoBack) peek.goBack() else closePeek() }
+        val start = metrics.bars.start + if (isSidebarPinned) Sizes.pinnedSidebar else 0.dp
+        val insets = metrics.copy(bars = metrics.bars.copy(start = start)).padding
+        key(peek) {
+            PeekCard(peek.title, peek.url, peek.progress, insets, ::closePeek, ::keepPeek) {
+                AndroidView(factory = { peek.createView(it).asView() }, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+
+    @Composable
+    private fun Editor(spaceId: String) {
+        val layout by spaces.state.collectAsState()
+        val close = { editedSpace = null }
+        BackHandler(onBack = close)
+        val space = layout.space(spaceId) ?: return
+        FloatingPanel(metrics.padding, close, scrim = 0.1f) {
+            SpaceEditor(space, { changed -> spaces.edit { updateSpace(spaceId) { changed } } }, close)
+        }
+    }
+
+    @Composable
+    private fun rememberModel(): SidebarModel {
+        val isPageVisible = screen == Screen.PAGE
+        val initial =
+            remember(isPageVisible) {
+                SidebarModel.of(store.state, spaces.current, isPrivate, isPageVisible, splits.all)
+            }
+        val models =
+            remember(isPageVisible) {
+                combine(store.stateFlow, spaces.state, snapshotFlow { splits.all }) { state, layout, splits ->
+                        SidebarModel.of(state, layout, isPrivate, isPageVisible, splits)
+                    }
+                    .distinctUntilChanged()
+            }
+        return models.collectAsState(initial).value
+    }
+
+    private companion object {
+        const val STATE = "hinagi"
+        const val IS_SHOWN = "isShown"
+        const val EDITED_SPACE = "editedSpace"
+        const val SPLITS = "splits"
+        const val FADE = 320L
+    }
+}
+
+/** Size of the window and what the system covers of it. */
+@Stable
+data class Metrics(val width: Dp = 0.dp, val height: Dp = 0.dp, val bars: Edges = Edges(), val keyboard: Dp = 0.dp) {
+    /** Room to leave for the system bars and the keyboard. */
+    val padding: PaddingValues
+        get() = PaddingValues(bars.start, bars.top, bars.end, maxOf(bars.bottom, keyboard))
+
+    data class Edges(val start: Dp = 0.dp, val top: Dp = 0.dp, val end: Dp = 0.dp, val bottom: Dp = 0.dp)
+
+    companion object {
+        fun of(width: Int, height: Int, bars: Insets, keyboard: Int, density: Float, isRtl: Boolean): Metrics {
+            fun dp(pixels: Int) = (pixels / density).dp
+            return Metrics(
+                width = dp(width),
+                height = dp(height),
+                bars =
+                    Edges(
+                        start = dp(if (isRtl) bars.right else bars.left),
+                        top = dp(bars.top),
+                        end = dp(if (isRtl) bars.left else bars.right),
+                        bottom = dp(bars.bottom),
+                    ),
+                keyboard = dp(keyboard),
+            )
+        }
+    }
+}
+
+/** The shell this context is in, null in custom tabs. */
+val Context.shell: Shell?
+    get() {
+        var context: Context? = this
+        while (context is ContextWrapper && context !is HomeActivity) context = context.baseContext
+        return (context as? HomeActivity)?.shell
+    }

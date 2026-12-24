@@ -1,0 +1,23 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/CrashContentView.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/CrashContentView.kt
+index 4dcb522e..697b1ae8 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/CrashContentView.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/crashes/CrashContentView.kt
+@@ -11,6 +11,7 @@ import android.view.LayoutInflater
+ import android.view.View
+ import androidx.annotation.VisibleForTesting
+ import androidx.constraintlayout.widget.ConstraintLayout
++import org.mozilla.fenix.BuildConfig
+ import org.mozilla.fenix.R
+ import org.mozilla.fenix.crashes.CrashContentView.Companion.TAP_INCREASE_DP
+ import org.mozilla.fenix.databinding.ViewCrashReporterBinding
+@@ -93,8 +94,8 @@ constructor(
+ 
+     private fun bindCheckboxState() {
+         binding.sendCrashCheckbox.apply {
+-            visibility = if (controller.isCrashReportCheckboxVisible()) VISIBLE else GONE
+-            isChecked = controller.isCrashReportCheckboxInitiallyChecked()
++            visibility = if (BuildConfig.CRASH_REPORTING && controller.isCrashReportCheckboxVisible()) VISIBLE else GONE
++            isChecked = BuildConfig.CRASH_REPORTING && controller.isCrashReportCheckboxInitiallyChecked()
+         }
+     }
+ 

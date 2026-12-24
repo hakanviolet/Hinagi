@@ -1,0 +1,32 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/ShareFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/ShareFragment.kt
+index 3420fbde..6d8bec03 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/ShareFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/ShareFragment.kt
+@@ -70,7 +70,8 @@ class ShareFragment : AppCompatDialogFragment() {
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+         context?.components?.analytics?.crashReporter?.recordCrashBreadcrumb(Breadcrumb("ShareFragment onCreate"))
+-        setStyle(STYLE_NO_TITLE, R.style.ShareDialogStyle)
++        val isPrivate = requireComponents.appStore.state.mode.isPrivate
++        setStyle(STYLE_NO_TITLE, if (isPrivate) R.style.ShareDialogStyle_Private else R.style.ShareDialogStyle)
+     }
+ 
+     override fun onPause() {
+@@ -143,7 +144,7 @@ class ShareFragment : AppCompatDialogFragment() {
+ 
+         binding.savePdf.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+         binding.savePdf.setContent {
+-            FirefoxTheme(theme = getThemeProvider().provideNonPrivateTheme()) {
++            FirefoxTheme(theme = getThemeProvider().provideTheme()) {
+                 SaveToPDFItem {
+                     shareInteractor.onSaveToPDF(tabId = args.sessionId)
+                 }
+@@ -152,7 +153,7 @@ class ShareFragment : AppCompatDialogFragment() {
+ 
+         binding.print.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+         binding.print.setContent {
+-            FirefoxTheme(theme = getThemeProvider().provideNonPrivateTheme()) {
++            FirefoxTheme(theme = getThemeProvider().provideTheme()) {
+                 PrintItem {
+                     shareInteractor.onPrint(tabId = args.sessionId)
+                 }

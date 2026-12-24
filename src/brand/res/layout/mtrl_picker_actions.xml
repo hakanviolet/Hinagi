@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<app.hinagi.frame.ButtonRow xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/date_picker_actions"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="20dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="20dp"
+    tools:viewBindingIgnore="true">
+
+    <Button
+        android:id="@+id/confirm_button"
+        style="?attr/buttonBarPositiveButtonStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/mtrl_picker_confirm" />
+
+    <Button
+        android:id="@+id/cancel_button"
+        style="?attr/buttonBarNegativeButtonStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/mtrl_picker_cancel" />
+</app.hinagi.frame.ButtonRow>

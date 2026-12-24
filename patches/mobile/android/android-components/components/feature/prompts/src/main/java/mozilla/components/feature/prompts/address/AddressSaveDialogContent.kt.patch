@@ -1,0 +1,156 @@
+diff --git a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogContent.kt b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogContent.kt
+index 8be5e160..786726c0 100644
+--- a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogContent.kt
++++ b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogContent.kt
+@@ -4,35 +4,27 @@
+ 
+ package mozilla.components.feature.prompts.address
+ 
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.Row
+-import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.size
+-import androidx.compose.foundation.layout.width
+-import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+-import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.tooling.preview.PreviewLightDark
+ import androidx.compose.ui.unit.dp
+-import mozilla.components.compose.base.button.FilledButton
+ import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.DialogButtons
+ import mozilla.components.compose.base.theme.AcornTheme
+ import mozilla.components.concept.storage.Address
+ import mozilla.components.feature.prompts.R
+ import mozilla.components.feature.prompts.address.ext.toDisplayLines
+-import mozilla.components.ui.icons.R as iconsR
+ 
+ /**
+  * Read-only confirmation dialog content for the address-capture prompt.
+@@ -51,65 +43,51 @@ internal fun AddressSaveDialogContent(
+     onCancel: () -> Unit,
+ ) {
+     Surface(color = MaterialTheme.colorScheme.surface) {
+-        Column(modifier = Modifier.fillMaxWidth().padding(AcornTheme.layout.space.static200)) {
+-            Row(verticalAlignment = Alignment.CenterVertically) {
+-                Icon(
+-                    painter = painterResource(iconsR.drawable.mozac_ic_lock_24),
+-                    contentDescription = null,
+-                    modifier = Modifier.size(24.dp),
+-                    tint = MaterialTheme.colorScheme.onSurface,
+-                )
+-                Spacer(modifier = Modifier.width(12.dp))
+-                Text(
+-                    text =
+-                        stringResource(
+-                            if (isUpdate) {
+-                                R.string.mozac_feature_prompts_update_address_prompt_title
+-                            } else {
+-                                R.string.mozac_feature_prompts_save_address_prompt_title
+-                            }
+-                        ),
+-                    style = AcornTheme.typography.headline7,
+-                    fontWeight = FontWeight.SemiBold,
+-                    color = MaterialTheme.colorScheme.onSurface,
+-                )
+-            }
+-
+-            Spacer(modifier = Modifier.height(20.dp))
++        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
++            Text(
++                text =
++                    stringResource(
++                        if (isUpdate) {
++                            R.string.mozac_feature_prompts_update_address_prompt_title
++                        } else {
++                            R.string.mozac_feature_prompts_save_address_prompt_title
++                        }
++                    ),
++                style = AcornTheme.typography.headline5,
++                color = MaterialTheme.colorScheme.onSurface,
++            )
+ 
+             AddressLines(
+                 address = address,
+                 modifier =
+-                    Modifier.padding(
+-                        start = AcornTheme.layout.space.static300 + AcornTheme.layout.space.static150,
+-                        end = AcornTheme.layout.space.static200,
+-                    ),
++                    Modifier.padding(top = 14.dp)
++                        .fillMaxWidth()
++                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.medium)
++                        .padding(14.dp),
+             )
+ 
+-            Spacer(modifier = Modifier.height(20.dp))
+-
+-            Row(
+-                modifier = Modifier.fillMaxWidth(),
+-                horizontalArrangement = Arrangement.End,
+-                verticalAlignment = Alignment.CenterVertically,
+-            ) {
+-                TextButton(
+-                    text = stringResource(R.string.mozac_feature_prompt_not_now),
+-                    onClick = onCancel,
+-                )
+-                Spacer(modifier = Modifier.width(8.dp))
+-                FilledButton(
+-                    text =
+-                        stringResource(
+-                            if (isUpdate) {
+-                                R.string.mozac_feature_prompt_update_confirmation
+-                            } else {
+-                                R.string.mozac_feature_prompt_save_confirmation
+-                            }
+-                        ),
+-                    onClick = onSave,
+-                )
+-            }
++            DialogButtons(
++                confirmButton = {
++                    TextButton(
++                        text =
++                            stringResource(
++                                if (isUpdate) {
++                                    R.string.mozac_feature_prompt_update_confirmation
++                                } else {
++                                    R.string.mozac_feature_prompt_save_confirmation
++                                }
++                            ),
++                        onClick = onSave,
++                    )
++                },
++                modifier = Modifier.padding(top = 18.dp),
++                dismissButton = {
++                    TextButton(
++                        text = stringResource(R.string.mozac_feature_prompt_not_now),
++                        onClick = onCancel,
++                    )
++                },
++            )
+         }
+     }
+ }
+@@ -134,7 +112,7 @@ private fun AddressLines(
+             Text(
+                 text = line,
+                 style = AcornTheme.typography.body2,
+-                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                color = MaterialTheme.colorScheme.onSurface,
+                 maxLines = 1,
+                 overflow = TextOverflow.Ellipsis,
+             )

@@ -1,0 +1,38 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/TextButton.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/TextButton.kt
+index f80851c6..4bccf56f 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/TextButton.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/TextButton.kt
+@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.tooling.preview.PreviewLightDark
++import mozilla.components.compose.base.dialog.DialogButton
++import mozilla.components.compose.base.dialog.LocalDialogButton
+ import mozilla.components.compose.base.theme.AcornTheme
+ import mozilla.components.compose.base.theme.acornPrivateColorScheme
+ import mozilla.components.compose.base.theme.privateColorPalette
+@@ -47,10 +49,16 @@ fun TextButton(
+     colors: ButtonColors = ButtonDefaults.textButtonColors(),
+     border: BorderStroke? = null,
+ ) {
++    LocalDialogButton.current?.let {
++        DialogButton(it, text, onClick, modifier, enabled, accent = colors.contentColor)
++        return
++    }
++
+     M3TextButton(
+         onClick = onClick,
+         modifier = modifier,
+         enabled = enabled,
++        shape = MaterialTheme.shapes.medium,
+         colors = colors,
+         border = border,
+     ) {
+@@ -87,6 +95,7 @@ fun TextButton(
+         onClick = onClick,
+         modifier = modifier,
+         enabled = enabled,
++        shape = MaterialTheme.shapes.medium,
+         colors = colors,
+         border = border,
+     ) {

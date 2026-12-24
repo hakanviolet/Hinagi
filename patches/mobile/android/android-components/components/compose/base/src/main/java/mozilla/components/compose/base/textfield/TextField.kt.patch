@@ -1,0 +1,34 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/TextField.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/TextField.kt
+index 2d668ec6..02fe422c 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/TextField.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/TextField.kt
+@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.text.KeyboardActions
+ import androidx.compose.foundation.text.KeyboardOptions
+ import androidx.compose.material3.Icon
+-import androidx.compose.material3.OutlinedTextField
++import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextField as MaterialTextField
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -125,7 +126,7 @@ fun TextField(
+             }
+         }
+     }
+-    OutlinedTextField(
++    MaterialTextField(
+         value = value,
+         onValueChange = onValueChange,
+         modifier = modifier.fillMaxWidth(),
+@@ -143,6 +144,8 @@ fun TextField(
+         singleLine = singleLine,
+         maxLines = maxLines,
+         minLines = minLines,
++        shape = MaterialTheme.shapes.medium,
++        colors = fieldColors(),
+     )
+ }
+ 

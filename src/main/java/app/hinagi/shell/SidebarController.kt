@@ -1,0 +1,292 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+package app.hinagi.shell
+
+import android.os.Build
+import androidx.navigation.NavController
+import app.hinagi.color.Preset
+import app.hinagi.sidebar.Entry
+import app.hinagi.sidebar.Place
+import app.hinagi.sidebar.SidebarActions
+import app.hinagi.sidebar.Slot
+import app.hinagi.space.Layout
+import app.hinagi.space.Space
+import app.hinagi.space.Symbol
+import mozilla.appservices.places.BookmarkRoot
+import mozilla.components.browser.state.selector.findTab
+import mozilla.components.browser.state.selector.normalTabs
+import mozilla.components.browser.state.selector.privateTabs
+import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.browser.state.state.TabSessionState
+import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
+import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent.Source
+import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
+import mozilla.components.support.ktx.android.content.share
+import mozilla.components.support.ktx.util.URLStringUtils
+import org.mozilla.fenix.HomeActivity
+import org.mozilla.fenix.NavGraphDirections
+import org.mozilla.fenix.R
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
+import org.mozilla.fenix.components.appstate.AppAction.SearchAction.SearchStarted
+import org.mozilla.fenix.components.appstate.AppAction.URLCopiedToClipboard
+import org.mozilla.fenix.components.toolbar.DisplayActions
+import org.mozilla.fenix.components.toolbar.StartPageActions
+import org.mozilla.fenix.ext.components
+import org.mozilla.fenix.tabstray.redux.state.Page
+
+/** Carries out what is asked of the sidebar. */
+class SidebarController(
+    private val activity: HomeActivity,
+    private val navController: NavController,
+    private val shell: Shell,
+) : SidebarActions {
+    private val components = activity.components
+    private val spaces = components.spaces
+    private val store = components.core.store
+    private val tabs = components.useCases.tabsUseCases
+    private val session = components.useCases.sessionUseCases
+
+    override fun hide() = shell.dismissSidebar()
+
+    override fun back() = session.goBack()
+
+    override fun forward() = session.goForward()
+
+    override fun reload() = session.reload()
+
+    override fun stop() = session.stopLoading()
+
+    override fun editAddress() {
+        shell.hideSidebar()
+        val tab = store.state.selectedTab.takeIf { shell.screen == Screen.PAGE }
+        if (tab != null) {
+            val text = tab.content.searchTerms.ifBlank { URLStringUtils.toLosslessEditableUrl(tab.content.url) }
+            shell.toolbar?.dispatch(SearchQueryUpdated(BrowserToolbarQuery(text), isQueryPrefilled = true))
+        }
+        components.appStore.dispatch(SearchStarted(tab?.id))
+    }
+
+    override fun showSiteInfo() {
+        shell.hideSidebar()
+        shell.toolbar?.dispatch(StartPageActions.SiteInfoClicked)
+    }
+
+    override fun showPageMenu() {
+        shell.hideSidebar()
+        shell.toolbar?.dispatch(DisplayActions.MenuClicked(Source.AddressBar.BrowserEnd))
+    }
+
+    override fun newTab() {
+        shell.hideSidebar()
+        components.appStore.dispatch(SearchStarted(null))
+    }
+
+    override fun open(entry: Entry) {
+        val pinId = entry.pinId
+        when {
+            entry.tabId != null -> tabs.selectTab(entry.tabId)
+            pinId != null -> wake(pinId, select = true)
+        }
+        shell.showPage()
+        shell.hideSidebar()
+    }
+
+    override fun close(entry: Entry) {
+        val tabId = entry.tabId ?: return
+        val partner = shell.splits.of(tabId)?.partnerOf(tabId)?.let(store.state::findTab)
+        // Of two pages on screen the other one stays.
+        if (entry.isSelected && partner != null) tabs.selectTab(partner.id)
+        tabs.removeTab(tabId)
+    }
+
+    override fun undoClose() {
+        tabs.undo()
+    }
+
+    override fun pin(entry: Entry, essential: Boolean) {
+        val tabId = entry.tabId
+        spaces.edit {
+            when {
+                entry.pinId != null -> filePin(entry.pinId, if (essential) null else active.id)
+                tabId != null -> pin(tabId, entry.url, entry.title, essential)
+                else -> this
+            }
+        }
+    }
+
+    override fun unpin(entry: Entry) {
+        entry.pinId?.let { spaces.edit { unpin(it) } }
+    }
+
+    override fun returnToPin(entry: Entry) {
+        val pin = spaces.current.pins.firstOrNull { it.id == entry.pinId } ?: return
+        if (entry.tabId == null) return
+        session.loadUrl(pin.url, entry.tabId)
+        open(entry)
+    }
+
+    override fun repin(entry: Entry) {
+        entry.pinId?.let { id -> spaces.edit { updatePin(id) { it.copy(url = entry.url, title = entry.title) } } }
+    }
+
+    override fun drop(entry: Entry, slot: Slot) {
+        val target = (slot as? Slot.Beside)?.entry
+        if (slot == Slot.Pinned || target?.pinId != null) {
+            if (entry.pinId == null) pin(entry, essential = false)
+            val pinId = spaces.current.run { entry.pinId ?: entry.tabId?.let(::pinOf)?.id } ?: return
+            if (target?.pinId != null) spaces.edit { placePin(pinId, target.pinId, slot.below) }
+        } else {
+            // A pinned site turns into a tab again. If it was not open there has to be one first.
+            val tabId = entry.tabId ?: entry.pinId?.let { wake(it, select = false) } ?: return
+            unpin(entry)
+            // The list runs from new to old, the tabs behind it from old to new.
+            if (target?.tabId != null) {
+                tabs.moveTabs(listOf(tabId), target.tabId, placeAfter = !slot.below)
+            }
+        }
+    }
+
+    override fun moveToSpace(entry: Entry, spaceId: String) {
+        val isOnScreen = entry.isSelected
+        spaces.edit {
+            val moved =
+                when {
+                    entry.pinId != null -> filePin(entry.pinId, spaceId)
+                    entry.tabId != null -> moveTab(entry.tabId, spaceId)
+                    else -> this
+                }
+            // The page stays, so its new Space has to come along.
+            if (isOnScreen && entry.tabId != null) moved.visit(entry.tabId) else moved
+        }
+    }
+
+    override fun duplicate(entry: Entry) {
+        val tab = entry.tabId?.let(store.state::findTab) ?: return
+        tabs.duplicateTab(tab)
+        shell.showPage()
+        shell.hideSidebar()
+    }
+
+    override fun copyLink(entry: Entry) {
+        val isPrivate = shell.isPrivate
+        with(components.clipboardHandler) { if (isPrivate) sensitiveText = entry.url else text = entry.url }
+        // Newer versions of Android say so themselves.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) components.appStore.dispatch(URLCopiedToClipboard)
+    }
+
+    override fun share(entry: Entry) {
+        activity.share(entry.url, entry.title)
+    }
+
+    override fun split(entry: Entry) {
+        val tabId = entry.tabId ?: entry.pinId?.let { wake(it, select = false) } ?: return
+        shell.split(tabId)
+        shell.hideSidebar()
+    }
+
+    override fun endSplit(entry: Entry) {
+        entry.tabId?.let(shell.splits::end)
+        shell.hideSidebar()
+    }
+
+    override fun closeTabs(spaceId: String) {
+        val layout = spaces.current
+        tabs.removeTabs(
+            store.state.normalTabs.map { it.id }.filter { layout.homes[it] == spaceId && layout.pinOf(it) == null }
+        )
+    }
+
+    override fun pullSpaces(position: Float) = shell.pull(position)
+
+    override fun showSpace(spaceId: String) {
+        if (!shell.isPrivate && spaceId == spaces.current.active.id) return
+        spaces.edit { activate(spaceId) }
+        // Private browsing has another theme, so leaving it builds the activity anew.
+        if (shell.isPrivate) show(store.state.normalTabs, BrowsingMode.Normal) else show(store.state.normalTabs, null)
+    }
+
+    override fun showPrivateTabs() {
+        if (!shell.isPrivate) show(store.state.privateTabs, BrowsingMode.Private)
+    }
+
+    /** Shows the page looked at last among [candidates], or the empty Space if there is none. */
+    private fun show(candidates: List<TabSessionState>, mode: BrowsingMode?) {
+        val layout = spaces.current
+        val tab =
+            if (mode == BrowsingMode.Private) {
+                candidates.maxByOrNull { it.lastAccess }
+            } else {
+                candidates.firstOrNull { it.id == layout.recent[layout.active.id] }
+            }
+        if (tab != null) {
+            tabs.selectTab(tab.id)
+            shell.showPage()
+        } else {
+            shell.showSpace()
+        }
+        if (mode != null) activity.browsingModeManager.mode = mode
+    }
+
+    override fun addSpace() {
+        val space = newSpace()
+        spaces.edit { addSpace(space) }
+        if (shell.isPrivate) show(store.state.normalTabs, BrowsingMode.Normal) else shell.showSpace()
+        shell.edit(space.id)
+    }
+
+    private fun newSpace(): Space {
+        val taken = spaces.current.spaces
+        val preset =
+            Preset.entries.firstOrNull { preset -> taken.none { it.field == preset.field } } ?: Preset.entries.random()
+        val symbol = Symbol.entries.firstOrNull { symbol -> taken.none { it.symbol == symbol.name } } ?: Symbol.SPARK
+        return Space(name = activity.getString(preset.label), symbol = symbol.name, field = preset.field)
+    }
+
+    override fun editSpace(spaceId: String) = shell.edit(spaceId)
+
+    override fun moveSpace(spaceId: String, by: Int) = spaces.edit { moveSpace(spaceId, by) }
+
+    override fun removeSpace(spaceId: String) {
+        val before = spaces.current
+        if (before.spaces.size == 1) return
+        val inside = store.state.normalTabs.map { it.id }.filter { before.homeOf(it) == spaceId }
+        val wasActive = before.active.id == spaceId
+        spaces.edit { removeSpace(spaceId) }
+        if (wasActive) show(store.state.normalTabs, null)
+        tabs.removeTabs(inside)
+    }
+
+    override fun visit(place: Place) {
+        shell.hideSidebar()
+        navController.navigate(
+            when (place) {
+                Place.BOOKMARKS -> NavGraphDirections.actionGlobalBookmarkFragment(BookmarkRoot.Mobile.id)
+                Place.HISTORY -> NavGraphDirections.actionGlobalHistoryFragment()
+                Place.DOWNLOADS -> NavGraphDirections.actionGlobalDownloadsFragment()
+                Place.PASSWORDS -> NavGraphDirections.actionGlobalSavedLoginsAuthFragment()
+                Place.EXTENSIONS -> NavGraphDirections.actionGlobalAddonsManagementFragment()
+                Place.SYNCED_TABS -> NavGraphDirections.actionGlobalTabManagementFragment(page = Page.SyncedTabs)
+                Place.SETTINGS -> NavGraphDirections.actionGlobalSettingsFragment()
+            }
+        )
+    }
+
+    /** Opens a pinned site that is not open, and returns the tab. */
+    private fun wake(pinId: String, select: Boolean): String? {
+        val pin = spaces.current.pins.firstOrNull { it.id == pinId } ?: return null
+        val tabId =
+            tabs.addTab(
+                url = pin.url,
+                title = pin.title,
+                selectTab = select,
+                startLoading = select,
+                contextId = spaces.current.run { space(pin.spaceId ?: active.id) }?.contextId,
+            )
+        spaces.edit { updatePin(pinId) { it.copy(tabId = tabId) }.visitIf(select, tabId) }
+        return tabId
+    }
+
+    private fun Layout.visitIf(condition: Boolean, tabId: String) = if (condition) visit(tabId) else this
+}

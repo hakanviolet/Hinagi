@@ -1,0 +1,73 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/edit/EditAddressScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/edit/EditAddressScreen.kt
+index 6c0c14ad..ae834812 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/edit/EditAddressScreen.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/edit/EditAddressScreen.kt
+@@ -5,14 +5,10 @@
+ package org.mozilla.fenix.settings.address.ui.edit
+ 
+ import androidx.compose.foundation.layout.Arrangement
+-import androidx.compose.foundation.layout.Row
+-import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.WindowInsets
+ import androidx.compose.foundation.layout.consumeWindowInsets
+-import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.ime
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.layout.windowInsetsPadding
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.items
+@@ -36,8 +32,8 @@ import kotlinx.coroutines.flow.map
+ import mozilla.components.browser.state.search.RegionState
+ import mozilla.components.compose.base.Dropdown
+ import mozilla.components.compose.base.annotation.FlexibleWindowPreview
+-import mozilla.components.compose.base.button.FilledButton
+-import mozilla.components.compose.base.button.OutlinedButton
++import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.DialogButtons
+ import mozilla.components.compose.base.menu.MenuItem
+ import mozilla.components.compose.base.modifier.thenConditional
+ import mozilla.components.compose.base.text.Text as DropdownText
+@@ -188,26 +184,22 @@ private fun SelectField(
+ 
+ @Composable
+ private fun FormButtons(store: AddressStore) {
+-    Row(
+-        modifier = Modifier.fillMaxWidth(),
+-        horizontalArrangement = Arrangement.End,
+-    ) {
+-        OutlinedButton(
+-            text = stringResource(R.string.addresses_cancel_button),
+-            modifier = Modifier.testTag(EditAddressTestTag.CANCEL_BUTTON),
+-        ) {
+-            store.dispatch(CancelTapped)
+-        }
+-
+-        Spacer(Modifier.width(8.dp))
+-
+-        FilledButton(
+-            text = stringResource(R.string.addresses_save_button),
+-            modifier = Modifier.testTag(EditAddressTestTag.SAVE_BUTTON),
+-        ) {
+-            store.dispatch(SaveTapped)
+-        }
+-    }
++    DialogButtons(
++        confirmButton = {
++            TextButton(
++                text = stringResource(R.string.addresses_save_button),
++                onClick = { store.dispatch(SaveTapped) },
++                modifier = Modifier.testTag(EditAddressTestTag.SAVE_BUTTON),
++            )
++        },
++        dismissButton = {
++            TextButton(
++                text = stringResource(R.string.addresses_cancel_button),
++                onClick = { store.dispatch(CancelTapped) },
++                modifier = Modifier.testTag(EditAddressTestTag.CANCEL_BUTTON),
++            )
++        },
++    )
+ }
+ 
+ private data class InvalidIDException(val id: String) : IllegalStateException("Invalid id: $id")

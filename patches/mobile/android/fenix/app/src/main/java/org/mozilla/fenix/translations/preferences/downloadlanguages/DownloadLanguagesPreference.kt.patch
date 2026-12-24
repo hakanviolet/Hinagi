@@ -1,0 +1,173 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguagesPreference.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguagesPreference.kt
+index dc0859b8..a90e6c2c 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguagesPreference.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguagesPreference.kt
+@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.wrapContentHeight
+ import androidx.compose.foundation.lazy.LazyColumn
+-import androidx.compose.foundation.lazy.items
+-import androidx.compose.material3.HorizontalDivider
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+@@ -43,6 +41,7 @@ import androidx.compose.ui.text.withStyle
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import androidx.compose.ui.unit.dp
++import app.hinagi.frame.groupCard
+ import java.util.Locale
+ import mozilla.components.compose.base.InfoCard
+ import mozilla.components.compose.base.InfoType
+@@ -59,7 +58,6 @@ import mozilla.components.feature.downloads.DefaultFileSizeFormatter
+ import mozilla.components.feature.downloads.FileSizeFormatter
+ import mozilla.components.ui.icons.R as iconsR
+ import org.mozilla.fenix.R
+-import org.mozilla.fenix.compose.settings.SettingsSectionHeader
+ import org.mozilla.fenix.theme.FirefoxTheme
+ import org.mozilla.fenix.translations.DownloadIconIndicator
+ import org.mozilla.fenix.translations.DownloadInProgressIndicator
+@@ -149,62 +147,33 @@ fun DownloadLanguagesPreference(
+                 }
+             }
+ 
+-            if (allLanguagesItemDownloaded != null || pivotLanguage?.languageModel?.status == ModelState.DOWNLOADED) {
+-                item {
+-                    DownloadLanguagesHeader(
+-                        stringResource(id = R.string.download_languages_available_languages_preference)
+-                    )
+-                }
+-            }
+-
+-            allLanguagesItemDownloaded?.let {
+-                item {
+-                    LanguageItemPreference(
+-                        item = allLanguagesItemDownloaded,
+-                        fileSizeFormatter = fileSizeFormatter,
+-                        onItemClick = onItemClick,
+-                    )
+-                }
+-            }
+-
+-            items(downloadedItems) { item: DownloadLanguageItemPreference ->
+-                LanguageItemPreference(
+-                    item = item,
+-                    fileSizeFormatter = fileSizeFormatter,
+-                    onItemClick = onItemClick,
+-                )
+-            }
+-
+-            if (
+-                pivotLanguage?.languageModel?.status == ModelState.NOT_DOWNLOADED ||
+-                    shouldShowDownloadLanguagesHeader(
+-                        itemsNotDownloaded = itemsNotDownloaded,
+-                        deleteInProgressItems = deleteInProgressItems,
+-                        notDownloadedItems = notDownloadedItems,
+-                    )
+-            ) {
+-                if (
+-                    pivotLanguage?.languageModel?.status == ModelState.DOWNLOADED || allLanguagesItemDownloaded != null
+-                ) {
+-                    item {
+-                        HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 8.dp))
+-                    }
+-                }
+-
+-                item {
+-                    DownloadLanguagesHeader(stringResource(id = R.string.download_language_header_preference))
+-                }
+-            }
++            groupCard(
++                title = R.string.download_languages_available_languages_preference,
++                rows =
++                    (listOfNotNull(allLanguagesItemDownloaded) + downloadedItems).map { item ->
++                        @Composable {
++                            LanguageItemPreference(
++                                item = item,
++                                fileSizeFormatter = fileSizeFormatter,
++                                onItemClick = onItemClick,
++                            )
++                        }
++                    },
++            )
+ 
+-            itemsNotDownloaded.forEach { item ->
+-                item {
+-                    LanguageItemPreference(
+-                        item = item,
+-                        fileSizeFormatter = fileSizeFormatter,
+-                        onItemClick = onItemClick,
+-                    )
+-                }
+-            }
++            groupCard(
++                title = R.string.download_language_header_preference,
++                rows =
++                    itemsNotDownloaded.map { item ->
++                        @Composable {
++                            LanguageItemPreference(
++                                item = item,
++                                fileSizeFormatter = fileSizeFormatter,
++                                onItemClick = onItemClick,
++                            )
++                        }
++                    },
++            )
+         }
+     }
+ 
+@@ -218,7 +187,7 @@ fun DownloadLanguagesPreference(
+ private fun DownloadLanguagesErrorWarning(title: String) {
+     val modifier =
+         Modifier.fillMaxWidth()
+-            .padding(start = 72.dp, end = 16.dp)
++            .padding(start = 16.dp, end = 16.dp)
+             .defaultMinSize(minHeight = 56.dp)
+             .wrapContentHeight()
+ 
+@@ -230,26 +199,6 @@ private fun DownloadLanguagesErrorWarning(title: String) {
+     )
+ }
+ 
+-private fun shouldShowDownloadLanguagesHeader(
+-    itemsNotDownloaded: List<DownloadLanguageItemPreference>,
+-    deleteInProgressItems: List<DownloadLanguageItemPreference>,
+-    notDownloadedItems: List<DownloadLanguageItemPreference>,
+-): Boolean {
+-    return itemsNotDownloaded.isNotEmpty() || deleteInProgressItems.isNotEmpty() || notDownloadedItems.isNotEmpty()
+-}
+-
+-@Composable
+-private fun DownloadLanguagesHeader(title: String) {
+-    SettingsSectionHeader(
+-        text = title,
+-        modifier =
+-            Modifier.fillMaxWidth()
+-                .padding(start = 72.dp, end = 16.dp)
+-                .defaultMinSize(minHeight = 36.dp)
+-                .wrapContentHeight(),
+-    )
+-}
+-
+ @Composable
+ private fun LanguageItemPreference(
+     item: DownloadLanguageItemPreference,
+@@ -291,8 +240,7 @@ private fun LanguageItemPreference(
+         TextListItemInlineDescription(
+             label = it,
+             modifier =
+-                Modifier.padding(start = 56.dp)
+-                    .clearAndSetSemantics {
++                Modifier.clearAndSetSemantics {
+                         role = Role.Button
+                         this.contentDescription = contentDescription
+                     }
+@@ -343,7 +291,7 @@ private fun DownloadLanguagesHeaderPreference(
+     Box(
+         modifier =
+             Modifier.padding(
+-                    start = 72.dp,
++                    start = 16.dp,
+                     top = 6.dp,
+                     bottom = 6.dp,
+                     end = 16.dp,

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <!-- Sidebar -->
+    <string name="hinagi_sidebar_show">Kenar çubuğunu göster</string>
+    <string name="hinagi_sidebar_hide">Kenar çubuğunu gizle</string>
+    <string name="hinagi_address_hint">Arama yap veya adres yaz</string>
+    <string name="hinagi_site_info">Site bilgileri</string>
+    <string name="hinagi_page_menu">Sayfa menüsü</string>
+    <string name="hinagi_paste">Yapıştır</string>
+    <string name="hinagi_paste_and_go">Yapıştır ve git</string>
+    <string name="hinagi_new_tab">Yeni sekme</string>
+    <string name="hinagi_clear">Temizle</string>
+    <string name="hinagi_private_tabs">Gizli sekmeler</string>
+    <string name="hinagi_places">Yer imleri, geçmiş ve diğerleri</string>
+    <string name="hinagi_passwords">Parolalar</string>
+    <string name="hinagi_extensions">Uzantılar</string>
+    <string name="hinagi_synced_tabs">Diğer cihazlardaki sekmeler</string>
+    <string name="hinagi_closed">Sekme kapatıldı</string>
+    <string name="hinagi_undo">Geri al</string>
+
+    <!-- Page menu. Leads from the extensions in the menu to the screen where they are switched off or removed. -->
+    <string name="hinagi_menu_manage">Yönet</string>
+
+    <!-- A tab or pinned site -->
+    <string name="hinagi_entry_menu">Seçenekleri göster</string>
+    <!-- %1$s is the title of a tab. -->
+    <string name="hinagi_close_entry">%1$s sekmesini kapat</string>
+    <string name="hinagi_playing">Ses çalıyor</string>
+    <string name="hinagi_pin">Sabitle</string>
+    <string name="hinagi_unpin">Sabitlemeyi kaldır</string>
+    <string name="hinagi_pin_return">Sabitlenen sayfaya dön</string>
+    <string name="hinagi_pin_here">Bunun yerine bu sayfayı sabitle</string>
+    <string name="hinagi_essential_add">Essentials\'a ekle</string>
+    <string name="hinagi_essential_remove">Essentials\'tan çıkar</string>
+    <string name="hinagi_move_to_space">Alana taşı</string>
+    <string name="hinagi_split">Bölünmüş görünümde aç</string>
+    <string name="hinagi_duplicate">Çoğalt</string>
+    <string name="hinagi_copy_link">Bağlantıyı kopyala</string>
+    <string name="hinagi_share">Paylaş</string>
+    <string name="hinagi_close">Kapat</string>
+    <string name="hinagi_cancel">Vazgeç</string>
+
+    <!-- Spaces. A Space is a set of tabs with a name, a symbol and colours. -->
+    <string name="hinagi_space_personal">Kişisel</string>
+    <string name="hinagi_space_work">İş</string>
+    <string name="hinagi_space_add">Yeni alan</string>
+    <!-- %1$s is the name of a Space. -->
+    <string name="hinagi_space_menu">%1$s seçenekleri</string>
+    <string name="hinagi_space_edit">Alanı düzenle</string>
+    <string name="hinagi_space_move_back">Sola taşı</string>
+    <string name="hinagi_space_move_on">Sağa taşı</string>
+    <string name="hinagi_space_remove">Alanı sil</string>
+    <!-- %1$s is the name of a Space. -->
+    <string name="hinagi_space_remove_warning">%1$s, tüm sekmeleri ve sabitlenen siteleriyle birlikte silinsin mi?</string>
+    <string name="hinagi_space_empty">Burada henüz açık sekme yok</string>
+
+    <!-- Space editor -->
+    <string name="hinagi_editor_name">Ad</string>
+    <string name="hinagi_editor_symbol">Simge</string>
+    <string name="hinagi_editor_emoji">Emoji</string>
+    <string name="hinagi_editor_colors">Renkler</string>
+    <string name="hinagi_editor_color_add">Renk ekle</string>
+    <string name="hinagi_editor_color_remove">Renk çıkar</string>
+    <string name="hinagi_editor_shuffle">Beni şaşırt</string>
+    <string name="hinagi_editor_depth">Derinlik</string>
+    <string name="hinagi_editor_texture">Doku</string>
+    <string name="hinagi_editor_logins">Ayrı oturumlar</string>
+    <string name="hinagi_editor_logins_note">Bundan sonra burada açılan siteler, çerezlerini diğer alanlarla paylaşmaz.</string>
+    <string name="hinagi_editor_done">Bitti</string>
+    <string name="hinagi_texture_none">Yok</string>
+    <string name="hinagi_texture_grain">Kum</string>
+    <string name="hinagi_texture_linen">Keten</string>
+    <string name="hinagi_texture_washi">Washi</string>
+
+    <!-- Colour presets -->
+    <string name="hinagi_preset_dawn">Şafak</string>
+    <string name="hinagi_preset_tide">Gelgit</string>
+    <string name="hinagi_preset_moss">Yosun</string>
+    <string name="hinagi_preset_wisteria">Mor salkım</string>
+    <string name="hinagi_preset_persimmon">Trabzon hurması</string>
+    <string name="hinagi_preset_plum">Erik</string>
+    <string name="hinagi_preset_harvest">Hasat</string>
+    <string name="hinagi_preset_lagoon">Lagün</string>
+    <string name="hinagi_preset_dusk">Alacakaranlık</string>
+    <string name="hinagi_preset_mist">Sis</string>
+    <string name="hinagi_preset_ink">Mürekkep</string>
+
+    <!-- Peek: a page shown on top of another one for a quick look. -->
+    <string name="hinagi_peek">Göz at</string>
+    <string name="hinagi_peek_open">Sekme olarak aç</string>
+    <string name="hinagi_peek_close">Kapat</string>
+
+    <!-- Two pages on screen at once. -->
+    <string name="hinagi_split_menu">Bölünmüş görünüm seçenekleri</string>
+    <string name="hinagi_split_swap">Sayfaların yerini değiştir</string>
+    <string name="hinagi_split_end">Bölünmüş görünümü kapat</string>
+
+    <!-- Settings -->
+    <string name="hinagi_settings_sidebar">Kenar çubuğu</string>
+    <string name="hinagi_settings_compact">Kompakt mod</string>
+    <string name="hinagi_settings_compact_note">Kenar çubuğu büyük ekranlarda da yoldan çekilir.</string>
+
+    <!-- Below a date or a time that was chosen for a page. The translation said that it had been set already. -->
+    <string name="mozac_feature_prompts_set_date">Seç</string>
+</resources>

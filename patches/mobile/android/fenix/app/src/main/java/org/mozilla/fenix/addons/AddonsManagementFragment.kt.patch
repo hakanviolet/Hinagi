@@ -1,0 +1,60 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonsManagementFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonsManagementFragment.kt
+index 424333fa..fa21560d 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonsManagementFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonsManagementFragment.kt
+@@ -5,14 +5,11 @@
+ package org.mozilla.fenix.addons
+ 
+ import android.content.Context
+-import android.graphics.Typeface
+-import android.graphics.fonts.FontStyle.FONT_WEIGHT_MEDIUM
+ import android.os.Build
+ import android.os.Bundle
+ import android.view.View
+ import android.view.accessibility.AccessibilityNodeInfo
+ import androidx.annotation.VisibleForTesting
+-import androidx.core.content.ContextCompat
+ import androidx.core.view.isVisible
+ import androidx.fragment.app.Fragment
+ import androidx.lifecycle.lifecycleScope
+@@ -170,19 +167,12 @@ class AddonsManagementFragment : Fragment(R.layout.fragment_add_ons_management),
+     }
+ 
+     private fun createAddonStyle(context: Context): AddonsManagerAdapter.Style {
+-        val sectionsTypeFace =
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+-                Typeface.create(Typeface.DEFAULT, FONT_WEIGHT_MEDIUM, false)
+-            } else {
+-                Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+-            }
+-
+         return AddonsManagerAdapter.Style(
+-            sectionsTextColor = ThemeManager.resolveAttribute(materialR.attr.colorOnSurface, context),
++            sectionsTextColor = ThemeManager.resolveAttribute(materialR.attr.colorOnSurfaceVariant, context),
+             addonNameTextColor = ThemeManager.resolveAttribute(materialR.attr.colorOnSurface, context),
+             addonSummaryTextColor = ThemeManager.resolveAttribute(materialR.attr.colorOnSurfaceVariant, context),
+-            sectionsTypeFace = sectionsTypeFace,
+             addonAllowPrivateBrowsingLabelDrawableRes = R.drawable.ic_add_on_private_browsing_label,
++            visibleDividers = false,
+         )
+     }
+ 
+@@ -194,18 +184,6 @@ class AddonsManagementFragment : Fragment(R.layout.fragment_add_ons_management),
+     internal fun installAddon(addon: Addon) {
+         binding?.addonProgressOverlay?.overlayCardView?.visibility = View.VISIBLE
+ 
+-        if (requireComponents.appStore.state.mode.isPrivate) {
+-            binding
+-                ?.addonProgressOverlay
+-                ?.overlayCardView
+-                ?.setBackgroundColor(
+-                    ContextCompat.getColor(
+-                        requireContext(),
+-                        R.color.fx_mobile_private_layer_color_3,
+-                    )
+-                )
+-        }
+-
+         val installOperation =
+             provideAddonManager()
+                 .installAddon(

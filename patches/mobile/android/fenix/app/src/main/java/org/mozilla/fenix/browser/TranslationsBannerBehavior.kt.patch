@@ -1,0 +1,37 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerBehavior.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerBehavior.kt
+index bcc8fcda..1fe3e870 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerBehavior.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerBehavior.kt
+@@ -10,10 +10,13 @@ import android.view.Gravity
+ import android.view.View
+ import android.view.animation.DecelerateInterpolator
+ import androidx.annotation.VisibleForTesting
++import androidx.compose.ui.unit.dp
+ import androidx.coordinatorlayout.widget.CoordinatorLayout
+ import androidx.core.view.ViewCompat
+ import androidx.core.view.children
+ import androidx.core.view.isVisible
++import app.hinagi.frame.pixels
++import app.hinagi.ui.Sizes
+ import kotlin.math.max
+ import kotlin.math.min
+ import mozilla.components.concept.engine.EngineView
+@@ -32,7 +35,7 @@ private const val SNAP_ANIMATION_DURATION = 150L
+  * @param isNavBarShown Whether the navigation bar is shown.
+  */
+ class TranslationsBannerBehavior<V : View>(
+-    context: Context,
++    private val context: Context,
+     private val isAddressBarAtBottom: Boolean,
+     private val isNavBarShown: Boolean,
+ ) : CoordinatorLayout.Behavior<V>(context, null) {
+@@ -67,7 +70,8 @@ class TranslationsBannerBehavior<V : View>(
+             val dependency = scrollableDependency
+             return when (dependency?.isVisible == true) {
+                 true -> dependency.height.toFloat()
+-                else -> 0f
++                // The banner keeps a distance from the edge.
++                else -> context.pixels(Sizes.pageMargin + 10.dp).toFloat()
+             }
+         }
+ 

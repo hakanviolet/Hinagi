@@ -1,0 +1,54 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/store/BrowserScreenMiddleware.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/store/BrowserScreenMiddleware.kt
+index c259c375..f065dca0 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/store/BrowserScreenMiddleware.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/store/BrowserScreenMiddleware.kt
+@@ -8,17 +8,13 @@ import android.content.Context
+ import android.view.Gravity
+ import androidx.annotation.VisibleForTesting
+ import androidx.fragment.app.FragmentManager
+-import com.google.android.material.R as materialR
+ import mozilla.components.concept.base.crash.Breadcrumb
+ import mozilla.components.feature.downloads.ui.DownloadCancelDialogFragment
+ import mozilla.components.lib.crash.CrashReporter
+ import mozilla.components.lib.state.Middleware
+ import mozilla.components.lib.state.Store
+-import mozilla.components.support.ktx.android.content.pixelSizeFor
+-import org.mozilla.fenix.R
+ import org.mozilla.fenix.browser.store.BrowserScreenAction.CancelPrivateDownloadsOnPrivateTabsClosedAccepted
+ import org.mozilla.fenix.browser.store.BrowserScreenAction.ClosingLastPrivateTab
+-import org.mozilla.fenix.theme.ThemeManager
+ 
+ /**
+  * [Middleware] responsible for handling actions related to the browser screen.
+@@ -76,7 +72,7 @@ class BrowserScreenMiddleware(
+             downloadCount = downloadCount,
+             tabId = tabId,
+             source = null,
+-            promptStyling = createDialogPromptStyling(context),
++            promptStyling = createDialogPromptStyling(),
+             onPositiveButtonClicked = { _, _ ->
+                 store.dispatch(CancelPrivateDownloadsOnPrivateTabsClosedAccepted)
+             },
+@@ -84,21 +80,10 @@ class BrowserScreenMiddleware(
+     }
+ 
+     /** Creates the specific styling configuration for the download cancellation prompt. */
+-    fun createDialogPromptStyling(context: Context): DownloadCancelDialogFragment.PromptStyling {
++    fun createDialogPromptStyling(): DownloadCancelDialogFragment.PromptStyling {
+         return DownloadCancelDialogFragment.PromptStyling(
+             gravity = Gravity.BOTTOM,
+             shouldWidthMatchParent = true,
+-            positiveButtonBackgroundColor =
+-                ThemeManager.resolveAttribute(
+-                    materialR.attr.colorTertiary,
+-                    context,
+-                ),
+-            positiveButtonTextColor =
+-                ThemeManager.resolveAttribute(
+-                    materialR.attr.colorOnTertiary,
+-                    context,
+-                ),
+-            positiveButtonRadius = context.pixelSizeFor(R.dimen.tab_corner_radius).toFloat(),
+         )
+     }
+ 

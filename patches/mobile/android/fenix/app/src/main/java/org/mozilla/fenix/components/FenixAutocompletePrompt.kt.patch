@@ -1,0 +1,42 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/FenixAutocompletePrompt.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/FenixAutocompletePrompt.kt
+index fbbaa280..81d711cf 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/FenixAutocompletePrompt.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/FenixAutocompletePrompt.kt
+@@ -50,7 +50,6 @@ class FenixAutocompletePrompt<T, V>(
+             showPrompt()
+             selectablePromptListener = this@FenixAutocompletePrompt.selectablePromptListener
+             toggleablePromptListener = this@FenixAutocompletePrompt.toggleablePromptListener
+-            expandablePromptListener = createExpandableListener()
+             behavior = createCustomAutofillBarBehavior()
+             isVisible = true
+             this@FenixAutocompletePrompt.onShow()
+@@ -61,7 +60,6 @@ class FenixAutocompletePrompt<T, V>(
+             hidePrompt()
+             selectablePromptListener = null
+             toggleablePromptListener = null
+-            expandablePromptListener = null
+             behavior = null
+             isVisible = false
+             this@FenixAutocompletePrompt.onHide()
+@@ -72,21 +70,4 @@ class FenixAutocompletePrompt<T, V>(
+             context = context,
+             toolbarPosition = toolbarPositionProvider(),
+         )
+-
+-    /**
+-     * Creates an expandable listener that uses [AutofillSelectBarBehavior] to place the autofill view at the bottom.
+-     */
+-    private fun <T : View> T.createExpandableListener() =
+-        object : ExpandablePrompt.Listener {
+-            override fun onExpanded() {
+-                (behavior as? AutofillSelectBarBehavior<*>)?.placeAtBottom(this@createExpandableListener)
+-
+-                // Remove the custom behavior to ensure the autofill bar stays fixed in place
+-                behavior = null
+-            }
+-
+-            override fun onCollapsed() {
+-                behavior = createCustomAutofillBarBehavior()
+-            }
+-        }
+ }

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <RadioGroup
+            android:id="@+id/mozac_feature_readerview_font_group"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatRadioButton
+                android:id="@+id/mozac_feature_readerview_font_sans_serif"
+                style="@style/Hinagi.Card.Choice"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/mozac_feature_readerview_sans_serif_font_desc"
+                android:text="@string/mozac_feature_readerview_sans_serif_font" />
+
+            <androidx.appcompat.widget.AppCompatRadioButton
+                android:id="@+id/mozac_feature_readerview_font_serif"
+                style="@style/Hinagi.Card.Choice"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:contentDescription="@string/mozac_feature_readerview_serif_font_desc"
+                android:text="@string/mozac_feature_readerview_serif_font"
+                android:fontFamily="serif" />
+        </RadioGroup>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/mozac_feature_readerview_font_size_decrease"
+            style="@style/Hinagi.Card.Choice"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@string/mozac_feature_readerview_font_size_decrease_desc"
+            android:minWidth="0dp"
+            android:text="@string/mozac_feature_readerview_negative_sign"
+            android:textSize="20sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/mozac_feature_readerview_font_size_increase"
+            style="@style/Hinagi.Card.Choice"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
+            android:contentDescription="@string/mozac_feature_readerview_font_size_increase_desc"
+            android:minWidth="0dp"
+            android:text="@string/mozac_feature_readerview_positive_sign"
+            android:textSize="20sp" />
+    </LinearLayout>
+
+    <RadioGroup
+        android:id="@+id/mozac_feature_readerview_color_scheme_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/mozac_feature_readerview_color_light"
+            style="@style/Hinagi.Card.Choice"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/mozac_feature_readerview_light_color_scheme_desc"
+            android:text="@string/mozac_feature_readerview_light"
+            android:background="@drawable/hinagi_page_light"
+            android:textColor="@color/hinagi_reader_light_ink" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/mozac_feature_readerview_color_sepia"
+            style="@style/Hinagi.Card.Choice"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/mozac_feature_readerview_sepia_color_scheme_desc"
+            android:text="@string/mozac_feature_readerview_sephia"
+            android:background="@drawable/hinagi_page_sepia"
+            android:textColor="@color/hinagi_reader_sepia_ink" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/mozac_feature_readerview_color_dark"
+            style="@style/Hinagi.Card.Choice"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/mozac_feature_readerview_dark_color_scheme_desc"
+            android:text="@string/mozac_feature_readerview_dark"
+            android:background="@drawable/hinagi_page_dark"
+            android:textColor="@color/hinagi_reader_dark_ink" />
+    </RadioGroup>
+</LinearLayout>

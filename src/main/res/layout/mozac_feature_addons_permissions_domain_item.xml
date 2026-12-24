@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingStart="17dp"
+    android:paddingEnd="0dp"
+    android:paddingBottom="6dp">
+
+    <TextView
+        android:id="@+id/permission_domain_item"
+        style="@style/Hinagi.Card.Label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        tools:text="www.example.com" />
+</LinearLayout>

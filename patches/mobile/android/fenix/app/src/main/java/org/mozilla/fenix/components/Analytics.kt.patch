@@ -1,0 +1,22 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
+index e72e6b93..2305d3d9 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
+@@ -102,7 +102,7 @@ class Analytics(
+                 releaseChannel = MOZ_UPDATE_CHANNEL,
+                 distributionId = distributionId,
+             )
+-        services.add(socorroService)
++        if (BuildConfig.CRASH_REPORTING) services.add(socorroService)
+ 
+         val intent =
+             Intent(context, HomeActivity::class.java).apply {
+@@ -144,7 +144,7 @@ class Analytics(
+                         serverEndpoint = gleanServerEndpoint,
+                     )
+                 ),
+-            shouldPrompt = CrashReporter.Prompt.ALWAYS,
++            shouldPrompt = if (BuildConfig.CRASH_REPORTING) CrashReporter.Prompt.ALWAYS else CrashReporter.Prompt.NEVER,
+             promptConfiguration =
+                 CrashReporter.PromptConfiguration(
+                     appName = context.getString(R.string.app_name),

@@ -1,0 +1,34 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/ThemeManager.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/ThemeManager.kt
+index 6392981a..e1dde6fa 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/ThemeManager.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/ThemeManager.kt
+@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.colorResource
++import app.hinagi.shell.shell
+ import com.google.android.material.R as materialR
+ import mozilla.components.compose.base.theme.Theme
+ import mozilla.components.support.ktx.android.content.getColorFromAttr
+@@ -119,10 +120,20 @@ abstract class ThemeManager {
+         }
+ 
+         private fun updateNavigationBar(window: Window, context: Context) {
+-            window.setNavigationBarColorCompat(context.getColorFromAttr(materialR.attr.colorSurface))
++            window.setNavigationBarColorCompat(
++                if (context.shell != null) {
++                    android.graphics.Color.TRANSPARENT
++                } else {
++                    context.getColorFromAttr(materialR.attr.colorSurface)
++                }
++            )
+         }
+ 
+         private fun setStatusBarColor(window: Window, context: Context) {
++            if (context.shell != null) {
++                window.setStatusBarColorCompat(android.graphics.Color.TRANSPARENT)
++                return
++            }
+             context.getStatusBarColor()?.let { window.setStatusBarColorCompat(it) }
+         }
+     }

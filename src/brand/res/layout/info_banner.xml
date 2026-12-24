@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/banner_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="16dp"
+    android:background="@drawable/hinagi_card"
+    android:elevation="8dp"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/banner_info_message"
+        style="@style/Hinagi.Card.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        tools:text="Banner info message." />
+
+    <app.hinagi.frame.ButtonRow
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/action"
+            style="@style/Hinagi.Card.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            tools:text="Action" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/dismiss"
+            style="@style/Hinagi.Card.Button.Quiet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            tools:text="Dismiss" />
+    </app.hinagi.frame.ButtonRow>
+</LinearLayout>

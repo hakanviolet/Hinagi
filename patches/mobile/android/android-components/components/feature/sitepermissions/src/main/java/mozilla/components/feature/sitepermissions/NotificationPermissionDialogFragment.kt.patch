@@ -1,0 +1,30 @@
+diff --git a/mobile/android/android-components/components/feature/sitepermissions/src/main/java/mozilla/components/feature/sitepermissions/NotificationPermissionDialogFragment.kt b/mobile/android/android-components/components/feature/sitepermissions/src/main/java/mozilla/components/feature/sitepermissions/NotificationPermissionDialogFragment.kt
+index c78f85c7..4c4c092b 100644
+--- a/mobile/android/android-components/components/feature/sitepermissions/src/main/java/mozilla/components/feature/sitepermissions/NotificationPermissionDialogFragment.kt
++++ b/mobile/android/android-components/components/feature/sitepermissions/src/main/java/mozilla/components/feature/sitepermissions/NotificationPermissionDialogFragment.kt
+@@ -8,13 +8,10 @@ import android.os.Bundle
+ import android.view.LayoutInflater
+ import android.view.View
+ import android.view.ViewGroup
+-import androidx.compose.foundation.isSystemInDarkTheme
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.platform.ViewCompositionStrategy
+ import androidx.fragment.app.DialogFragment
+-import mozilla.components.compose.base.theme.AcornTheme
+-import mozilla.components.compose.base.theme.acornDarkColorScheme
+-import mozilla.components.compose.base.theme.acornLightColorScheme
++import mozilla.components.compose.base.theme.HostTheme
+ import mozilla.components.ui.icons.R as iconsR
+ 
+ /**
+@@ -38,9 +35,7 @@ class NotificationPermissionDialogFragment(val positiveButtonAction: () -> Unit)
+                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+ 
+                 setContent {
+-                    val colors = if (isSystemInDarkTheme()) acornDarkColorScheme() else acornLightColorScheme()
+-
+-                    AcornTheme(colorScheme = colors) {
++                    HostTheme {
+                         PermissionDialog(
+                             icon = iconsR.drawable.mozac_ic_notification_24,
+                             title = title,

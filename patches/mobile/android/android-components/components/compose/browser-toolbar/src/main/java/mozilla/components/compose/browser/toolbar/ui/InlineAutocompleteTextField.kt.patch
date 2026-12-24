@@ -1,0 +1,60 @@
+diff --git a/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt b/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt
+index efad8737..b992c031 100644
+--- a/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt
++++ b/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt
+@@ -90,8 +90,6 @@ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.launch
+ import mozilla.components.compose.base.theme.AcornTheme
+-import mozilla.components.compose.base.theme.autofillText
+-import mozilla.components.compose.base.theme.selectedText
+ import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
+ import mozilla.components.concept.toolbar.AutocompleteResult
+ import mozilla.components.support.base.utils.MAX_URI_LENGTH
+@@ -131,6 +129,16 @@ internal fun InlineAutocompleteTextField(
+ ) {
+     // Bound the editable text to a safe maximum to avoid any UX instability.
+     val query = query.trimmed()
++    // Edits that were reported but have not come back as [query] yet.
++    val pendingEdits = remember { ArrayDeque<String>() }
++    val reportEdit = onUrlEdit
++    val onUrlEdit: (BrowserToolbarQuery) -> Unit =
++        remember(reportEdit) {
++            { edit ->
++                pendingEdits.addLast(edit.current.trimmed())
++                reportEdit(edit)
++            }
++        }
+     val textFieldState =
+         rememberTextFieldState(
+             initialText = query,
+@@ -160,14 +168,14 @@ internal fun InlineAutocompleteTextField(
+     val keyboardController = LocalSoftwareKeyboardController.current
+ 
+     val suggestionTextColor = MaterialTheme.colorScheme.onSurface
+-    val highlightBackgroundColor = MaterialTheme.colorScheme.autofillText
++    val highlightBackgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+ 
+     // Set the text field selection colors locally so that the colors will not be overridden when
+     // nested in `MaterialTheme`.
+     val textSelectionColors =
+         TextSelectionColors(
+             handleColor = MaterialTheme.colorScheme.primary,
+-            backgroundColor = MaterialTheme.colorScheme.selectedText,
++            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+         )
+ 
+     var suggestionBounds by remember { mutableStateOf<Rect?>(null) }
+@@ -219,7 +227,11 @@ internal fun InlineAutocompleteTextField(
+     }
+ 
+     LaunchedEffect(query) {
+-        if (query != textFieldState.text.toString()) {
++        val edit = pendingEdits.indexOf(query)
++        // More was typed before this came back. Putting it in the field would undo that.
++        val isOutdated = edit in 0 until pendingEdits.lastIndex
++        repeat(edit + 1) { pendingEdits.removeFirst() }
++        if (!isOutdated && query != textFieldState.text.toString()) {
+             textFieldState.edit {
+                 replace(0, length, query)
+                 selection = TextRange(query.length)

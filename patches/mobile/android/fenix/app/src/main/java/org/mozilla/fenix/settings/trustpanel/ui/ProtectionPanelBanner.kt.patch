@@ -1,0 +1,43 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/ProtectionPanelBanner.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/ProtectionPanelBanner.kt
+index a3779102..594a84bc 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/ProtectionPanelBanner.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/ProtectionPanelBanner.kt
+@@ -7,7 +7,6 @@ package org.mozilla.fenix.settings.trustpanel.ui
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.isSystemInDarkTheme
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -48,10 +47,6 @@ import org.mozilla.fenix.R
+ import org.mozilla.fenix.theme.FirefoxTheme
+ 
+ private val BANNER_IMAGE_SIZE = 80.dp
+-private val GradientAISubtleStop2Light = Color(0xFFE9DAFB)
+-private val GradientAISubtleStop3Light = Color(0xFFFFE3CE)
+-private val GradientAISubtleStop2Dark = Color(0xFFAB71FF)
+-private val GradientAISubtleStop3Dark = Color(0xFFFF8A50)
+ 
+ @Immutable
+ private data class ProtectionPanelBannerContent(
+@@ -211,16 +206,12 @@ private fun ProtectionPanelGradientBanner(
+     imageId: Int,
+     modifier: Modifier = Modifier,
+ ) {
+-    val (stop2, stop3) =
+-        if (isSystemInDarkTheme()) {
+-            GradientAISubtleStop2Dark to GradientAISubtleStop3Dark
+-        } else {
+-            GradientAISubtleStop2Light to GradientAISubtleStop3Light
+-        }
++    val colors =
++        listOf(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.primaryContainer)
+     Box(
+         modifier =
+             Modifier.clip(MaterialTheme.shapes.extraLarge)
+-                .background(brush = Brush.horizontalGradient(listOf(stop2, stop3)))
++                .background(brush = Brush.horizontalGradient(colors))
+                 .then(modifier)
+     ) {
+         Row(

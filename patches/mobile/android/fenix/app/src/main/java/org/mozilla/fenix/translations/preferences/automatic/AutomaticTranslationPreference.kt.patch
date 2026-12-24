@@ -1,0 +1,88 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/automatic/AutomaticTranslationPreference.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/automatic/AutomaticTranslationPreference.kt
+index 2249161d..f41735b5 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/automatic/AutomaticTranslationPreference.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/automatic/AutomaticTranslationPreference.kt
+@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.wrapContentHeight
+ import androidx.compose.foundation.lazy.LazyColumn
+-import androidx.compose.foundation.lazy.items
+ import androidx.compose.material3.Surface
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+@@ -20,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import androidx.compose.ui.unit.dp
++import app.hinagi.frame.groupCard
+ import java.util.Locale
+ import mozilla.components.compose.base.InfoCard
+ import mozilla.components.compose.base.InfoType
+@@ -49,8 +49,7 @@ fun AutomaticTranslationPreference(
+                 TextListItem(
+                     label = stringResource(R.string.automatic_translation_header_preference),
+                     modifier =
+-                        Modifier.padding(start = 56.dp)
+-                            .semantics { heading() }
++                        Modifier.semantics { heading() }
+                             .defaultMinSize(minHeight = 76.dp)
+                             .wrapContentHeight(),
+                     maxLabelLines = Int.MAX_VALUE,
+@@ -62,29 +61,25 @@ fun AutomaticTranslationPreference(
+                 }
+             }
+ 
+-            items(automaticTranslationListPreferences) { item: AutomaticTranslationItemPreference ->
+-                var description: String? = null
+-                if (
+-                    item.automaticTranslationOptionPreference !is AutomaticTranslationOptionPreference.OfferToTranslate
+-                ) {
+-                    description = stringResource(item.automaticTranslationOptionPreference.titleId)
+-                }
+-
+-                item.language.localizedDisplayName?.let {
+-                    TextListItem(
+-                        label = it,
+-                        description = description,
+-                        modifier =
+-                            Modifier.fillMaxWidth()
+-                                .padding(start = 56.dp)
+-                                .defaultMinSize(minHeight = 56.dp)
+-                                .wrapContentHeight(),
+-                        onClick = {
+-                            onItemClick(item)
+-                        },
+-                    )
+-                }
+-            }
++            groupCard(
++                rows =
++                    automaticTranslationListPreferences.mapNotNull { item ->
++                        item.language.localizedDisplayName?.let { name ->
++                            @Composable {
++                                TextListItem(
++                                    label = name,
++                                    description =
++                                        item.automaticTranslationOptionPreference
++                                            .takeUnless { it is AutomaticTranslationOptionPreference.OfferToTranslate }
++                                            ?.let { stringResource(it.titleId) },
++                                    onClick = {
++                                        onItemClick(item)
++                                    },
++                                )
++                            }
++                        }
++                    }
++            )
+         }
+     }
+ }
+@@ -93,7 +88,7 @@ fun AutomaticTranslationPreference(
+ private fun CouldNotLoadLanguagesErrorWarning() {
+     val modifier =
+         Modifier.fillMaxWidth()
+-            .padding(start = 72.dp, end = 16.dp, bottom = 16.dp, top = 16.dp)
++            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 16.dp)
+             .defaultMinSize(minHeight = 56.dp)
+             .wrapContentHeight()
+ 

@@ -1,0 +1,44 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt
+index 4b87f024..bf8bca2c 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt
+@@ -16,6 +16,9 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
+ import androidx.core.view.doOnNextLayout
+ import androidx.core.view.isVisible
+ import androidx.core.view.updateLayoutParams
++import app.hinagi.shell.PageDock
++import app.hinagi.shell.layOutCard
++import app.hinagi.shell.shell
+ import kotlin.math.min
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.launch
+@@ -76,6 +79,7 @@ constructor(
+     defStyle: Int = 0,
+ ) : CoordinatorLayout(context, attrs, defStyle) {
+     private val binding = TabPreviewBinding.inflate(LayoutInflater.from(context), this)
++    private val shell = context.shell
+     private val thumbnailLoader = ThumbnailLoader(context.components.core.thumbnailStorage)
+     private val appStore = context.components.appStore
+     private val browserStore = context.components.core.store
+@@ -327,6 +331,10 @@ constructor(
+ 
+     /** Load a preview for a thumbnail. */
+     fun loadDestinationPreview(destination: TabSessionState) {
++        shell?.let {
++            val dockHeight = context.components.settings.getBrowserToolbarHeight(context)
++            layOutCard(it, dockHeight, binding.previewFrame, binding.previewThumbnail)
++        }
+         doOnNextLayout {
+             val thumbnail = binding.previewThumbnail
+             val size = min(thumbnail.height, thumbnail.width)
+@@ -436,7 +444,9 @@ constructor(
+             setContent {
+                 FirefoxTheme {
+                     Column {
+-                        if (context.components.settings.toolbarPosition == ToolbarPosition.BOTTOM) {
++                        if (shell != null) {
++                            PageDock(shell, browserToolbarStore)
++                        } else if (context.components.settings.toolbarPosition == ToolbarPosition.BOTTOM) {
+                             BrowserToolbar(store = browserToolbarStore)
+                         }
+ 

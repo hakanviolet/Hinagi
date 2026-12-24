@@ -1,0 +1,92 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/LinkText.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/LinkText.kt
+index fc5c6397..d741e930 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/LinkText.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/LinkText.kt
+@@ -4,8 +4,9 @@
+ 
+ package mozilla.components.compose.base
+ 
+-import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+@@ -14,7 +15,6 @@ import androidx.compose.material3.minimumInteractiveComponentSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.res.stringResource
+@@ -31,8 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.text.style.TextDecoration
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.window.Dialog
+ import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.AlertDialog
+ import mozilla.components.compose.base.theme.AcornTheme
+ import mozilla.components.support.base.log.logger.Logger
+ 
+@@ -135,37 +135,31 @@ private fun LinksDialog(
+     linkTextStates: List<LinkTextState>,
+     onDismissRequest: () -> Unit,
+ ) {
+-    Dialog(onDismissRequest = { onDismissRequest() }) {
+-        Column(
+-            modifier =
+-                Modifier.background(
+-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+-                        shape = MaterialTheme.shapes.extraLarge,
+-                    )
+-                    .padding(16.dp),
+-            horizontalAlignment = Alignment.CenterHorizontally,
+-        ) {
+-            Text(
+-                text = stringResource(id = R.string.mozac_compose_base_link_text_links_title),
+-                color = MaterialTheme.colorScheme.onSurface,
+-                style = AcornTheme.typography.headline5,
+-            )
+-
+-            linkTextStates.forEach { linkText ->
+-                TextButton(
+-                    text = linkText.text,
+-                    onClick = { linkText.onClick(linkText.url) },
+-                    modifier = Modifier.align(Alignment.Start),
+-                )
+-            }
+-
++    AlertDialog(
++        onDismissRequest = onDismissRequest,
++        confirmButton = {
+             TextButton(
+                 text = stringResource(id = R.string.mozac_compose_base_link_text_dismiss),
+                 onClick = onDismissRequest,
+-                modifier = Modifier.align(Alignment.End),
+             )
+-        }
+-    }
++        },
++        title = { Text(text = stringResource(id = R.string.mozac_compose_base_link_text_links_title)) },
++        text = {
++            Column {
++                linkTextStates.forEach { linkText ->
++                    Text(
++                        text = linkText.text,
++                        modifier =
++                            Modifier.fillMaxWidth()
++                                .clickable { linkText.onClick(linkText.url) }
++                                .padding(vertical = 13.dp),
++                        color = MaterialTheme.colorScheme.primary,
++                        style = AcornTheme.typography.subtitle2,
++                    )
++                }
++            }
++        },
++    )
+ }
+ 
+ /**

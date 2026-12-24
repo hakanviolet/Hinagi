@@ -1,0 +1,318 @@
+diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
+index 4e2a7445..9b5a4ff8 100644
+--- a/mobile/android/fenix/app/build.gradle
++++ b/mobile/android/fenix/app/build.gradle
+@@ -1,6 +1,12 @@
++import com.android.build.api.artifact.SingleArtifact
+ import com.android.build.api.variant.FilterConfiguration
+ 
+ import java.time.format.DateTimeFormatter
++import java.util.zip.CRC32
++import java.util.zip.ZipEntry
++import java.util.zip.ZipFile
++import java.util.zip.ZipOutputStream
++import javax.inject.Inject
+ 
+ import org.mozilla.conventions.WriteRuntimeDependencies
+ import org.mozilla.conventions.GleanIndex
+@@ -31,6 +37,10 @@ if (gradle.mozconfig.substs.MOZILLA_OFFICIAL && !project.hasProperty('android-li
+ 
+ apply from: 'benchmark.gradle'
+ 
++// Name, version and identity of the fork.
++def hinagiRoot = file("${gradle.mozconfig.topsrcdir}/..")
++def hinagiFork = new groovy.json.JsonSlurper().parse(new File(hinagiRoot, "fork.json"))
++
+ def isAppBundle = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
+ 
+ android {
+@@ -48,7 +58,7 @@ android {
+             arg("room.schemaLocation", "$projectDir/schemas".toString())
+         }
+ 
+-        applicationId "org.mozilla"
++        applicationId hinagiFork.applicationId
+         minSdk config.minSdkVersion
+         targetSdk config.targetSdkVersion
+         versionCode 1
+@@ -58,6 +68,9 @@ android {
+         testInstrumentationRunnerArguments clearPackageData: 'true'
+         testInstrumentationRunnerArguments "detect-leaks": 'true'
+         resValue "bool", "IS_DEBUG", "false"
++        buildConfigField "String", "HINAGI_VERSION", "\"${hinagiFork.version}\""
++        // For the launcher shortcuts, which have to name the app they belong to.
++        resValue "string", "hinagi_package", hinagiFork.applicationId
+         buildConfigField "boolean", "USE_RELEASE_VERSIONING", "false"
+         // Blank in debug builds so that tests are deterministic.
+         buildConfigField "String", "VCS_HASH", "\"\""
+@@ -111,8 +124,9 @@ android {
+         debug {
+             shrinkResources = false
+             minifyEnabled = false
+-            applicationIdSuffix ".fenix.debug"
++            applicationIdSuffix ".debug"
+             resValue "bool", "IS_DEBUG", "true"
++            resValue "string", "hinagi_package", "${hinagiFork.applicationId}.debug"
+             pseudoLocalesEnabled = true
+         }
+         nightly releaseTemplate >> {
+@@ -143,20 +157,23 @@ android {
+         }
+         release releaseTemplate >> {
+             buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
+-            applicationIdSuffix ".firefox"
+-            def deepLinkSchemeValue = "fenix"
++            def deepLinkSchemeValue = "hinagi"
+             buildConfigField "String", "DEEP_LINK_SCHEME", "\"$deepLinkSchemeValue\""
+             manifestPlaceholders.putAll([
+-                    // This release type is meant to replace Firefox (Release channel) and therefore needs to inherit
+-                    // its sharedUserId for all eternity. See:
+-                    // https://searchfox.org/mozilla-esr68/search?q=moz_android_shared_id&case=false&regexp=false&path=
+-                    // Shipping an app update without sharedUserId can have
+-                    // fatal consequences. For example see:
+-                    //  - https://issuetracker.google.com/issues/36924841
+-                    //  - https://issuetracker.google.com/issues/36905922
+-                    "sharedUserId": "org.mozilla.firefox.sharedID",
+                     "deepLinkScheme": deepLinkSchemeValue,
+             ])
++            // signing.properties holds the key of whoever publishes the fork. It is not part of the source.
++            def keys = new File(hinagiRoot, "signing.properties")
++            if (keys.exists()) {
++                def key = new Properties()
++                keys.withInputStream { key.load(it) }
++                signingConfig = signingConfigs.create("hinagi") {
++                    storeFile = new File(hinagiRoot, key.storeFile)
++                    storePassword = key.storePassword
++                    keyAlias = key.keyAlias
++                    keyPassword = key.keyPassword
++                }
++            }
+         }
+         benchmark releaseTemplate >> {
+             initWith buildTypes.nightly
+@@ -186,6 +203,9 @@ android {
+         // manifest.template.json is converted to manifest.json at build time.
+         // No need to package the template in the APK.
+         ignoreAssetsPattern = "manifest.template.json"
++
++        // Every text in these languages has been checked for Firefox's name. See fork.json.
++        localeFilters.addAll(hinagiFork.languages)
+     }
+ 
+     testOptions {
+@@ -204,6 +224,10 @@ android {
+                 maxParallelForks = (project.findProperty("testForks") ?: "1").toInteger()
+                 maxHeapSize = "3072m"
+                 minHeapSize = "1024m"
++                // Hinagi's tests take pictures of its screens if they are told where to put them.
++                if (System.getenv("HINAGI_SCREENS")) {
++                    systemProperty "hinagi.screens", System.getenv("HINAGI_SCREENS")
++                }
+             }
+             includeAndroidResources = true
+             returnDefaultValues = true
+@@ -211,6 +235,23 @@ android {
+     }
+ 
+     sourceSets {
++        // Hinagi's own code lives next to the Firefox tree, not inside it.
++        def hinagi = "$hinagiRoot/src"
++        main {
++            kotlin.srcDirs += "$hinagi/main/java"
++            res.srcDirs += "$hinagi/main/res"
++        }
++        test {
++            // With -PhinagiTests Firefox's own tests are left out. They take a long time to compile.
++            if (project.hasProperty("hinagiTests")) {
++                java.srcDirs = []
++                kotlin.srcDirs = ["$hinagi/test/java"]
++                resources.srcDirs = ["$hinagi/test/resources"]
++            } else {
++                kotlin.srcDirs += "$hinagi/test/java"
++                resources.srcDirs += "$hinagi/test/resources"
++            }
++        }
+         androidTest {
+             resources.srcDirs += ['src/androidTest/resources']
+             assets.srcDirs += files("$projectDir/schemas".toString())
+@@ -221,7 +262,13 @@ android {
+         // rather than the test apk.
+         // Added to the debug and other test builds, so they never reach a shipping build.
+         debug {
+-            assets.srcDirs += ['src/androidTest/appAssets']
++            assets.srcDirs += ['src/androidTest/appAssets', "$hinagi/brand/assets"]
++            res.srcDirs = ["$hinagi/brand/res"]
++        }
++        // Logos and names. A build type's resources win over the ones in main.
++        release {
++            assets.srcDirs = ["$hinagi/brand/assets"]
++            res.srcDirs = ["$hinagi/brand/res"]
+         }
+         if (project.hasProperty("testBuildType")) {
+             named(project.property("testBuildType")) {
+@@ -244,7 +291,9 @@ android {
+             // As gradle is unable to pick the right apk to install when multiple apks are generated
+             // while running benchmark tests or generating baseline profiles. To circumvent this,
+             // this flag is passed to make sure only one apk is generated so gradle can pick that one.
+-            if (project.hasProperty("benchmarkTest")) {
++            if (project.hasProperty("hinagiAbi")) {
++                include(*project.property("hinagiAbi").split(","))
++            } else if (project.hasProperty("benchmarkTest")) {
+                 include "arm64-v8a"
+             } else {
+                 include "armeabi-v7a", "arm64-v8a", "x86_64"
+@@ -305,9 +354,7 @@ androidComponents {
+             // The Google Play Store does not allow multiple APKs for the same app that all have the
+             // same version code. Therefore we need to have different version codes for our ARM and x86
+             // builds.
+-            def versionName = buildType == 'nightly' ?
+-                    "${Config.nightlyVersionName(project)}" :
+-                    "${Config.releaseVersionName(project)}"
++            def versionName = Config.readVersionFromFile(project)
+             project.logger.debug("versionName override: $versionName")
+ 
+             variant.outputs.each { output ->
+@@ -329,6 +376,83 @@ androidComponents {
+     }
+ }
+ 
++androidComponents {
++    onVariants(selector().all()) { variant ->
++        def adaption = tasks.register("adaptEngine${variant.name.capitalize()}", AdaptEngine) {
++            brand = new File(hinagiRoot, "src/brand/engine")
++        }
++        variant.artifacts.use(adaption)
++                .wiredWithDirectories({ it.assets }, { it.adaptedAssets })
++                .toTransform(SingleArtifact.ASSETS.INSTANCE)
++    }
++}
++
++/**
++ * The engine is Mozilla's own build. This gives its archive our name and logo.
++ *
++ * The archive also has what the engine says for a page, such as the title of its windows, in every language. But it only
++ * makes use of the English text. This registers the other ones in its place.
++ */
++abstract class AdaptEngine extends DefaultTask {
++    static final String ENGINE = "omni.ja"
++    static final String REGISTRY = "chrome/chrome.manifest"
++    static final List<String> TEXTS =
++            ["commonDialogs.properties", "dom/dom.properties", "AccessFu.properties", "intl.css"]
++
++    @InputDirectory
++    abstract DirectoryProperty getAssets()
++
++    /** Files to use for those with the same name in a folder "branding". */
++    @InputDirectory
++    @PathSensitive(PathSensitivity.RELATIVE)
++    abstract DirectoryProperty getBrand()
++
++    @OutputDirectory
++    abstract DirectoryProperty getAdaptedAssets()
++
++    @Inject
++    abstract FileSystemOperations getFiles()
++
++    @TaskAction
++    void adapt() {
++        files.sync {
++            from(assets)
++            into(adaptedAssets)
++        }
++        def translations = TEXTS.collect {
++            "override chrome://global/locale/$it chrome://browser/locale/overrides/$it\n"
++        }.join()
++        def ours = brand.get().asFile.listFiles().collectEntries { [it.name, it.bytes] }
++
++        new ZipFile(assets.file(ENGINE).get().asFile).withCloseable { engine ->
++            assert engine.getEntry(REGISTRY) != null
++            new ZipOutputStream(adaptedAssets.file(ENGINE).get().asFile.newOutputStream()).withCloseable { adapted ->
++                engine.entries().each { entry ->
++                    def path = entry.name.split("/")
++                    def bytes = path.length > 1 && path[-2] == "branding" ? ours[path[-1]] : null
++                    if (bytes == null) bytes = engine.getInputStream(entry).bytes
++                    if (entry.name == REGISTRY) bytes = (new String(bytes, "UTF-8") + translations).getBytes("UTF-8")
++                    adapted.putNextEntry(copyOf(entry, bytes))
++                    adapted.write(bytes)
++                    adapted.closeEntry()
++                }
++            }
++        }
++    }
++
++    /** What is not compressed has to stay that way, for it is read right from the file. */
++    static ZipEntry copyOf(ZipEntry entry, byte[] bytes) {
++        def copy = new ZipEntry(entry.name)
++        copy.time = entry.time
++        copy.method = entry.method
++        if (entry.method == ZipEntry.STORED) {
++            copy.size = bytes.length
++            copy.crc = new CRC32().tap { update(bytes) }.value
++        }
++        return copy
++    }
++}
++
+ androidComponents {
+     onVariants(selector().all()) { variant ->
+         tasks.register("writeRuntimeDependencies${variant.name.capitalize()}", WriteRuntimeDependencies) {
+@@ -348,8 +472,9 @@ androidComponents {
+ // -------------------------------------------------------------------------------------------------
+ 
+ android.defaultConfig.with {
+-    buildConfigField 'boolean', 'CRASH_REPORTING', 'true'
+-    buildConfigField 'boolean', 'TELEMETRY', 'true'
++    // Mozilla's servers have no use for data about a browser it does not make.
++    buildConfigField 'boolean', 'CRASH_REPORTING', 'false'
++    buildConfigField 'boolean', 'TELEMETRY', 'false'
+ 
+     // Reading the sentry token from a local file (if it exists). In a release task on taskcluster it will be available.
+     buildConfigField 'String', 'SENTRY_TOKEN', 'null'
+@@ -472,7 +597,8 @@ nimbus {
+     // If nimbus's channels were accurately set up well for this project, then this
+     // shouldn't be needed.
+     channels = [
+-            debug: "developer",
++            // Test builds behave like the build that people get.
++            debug: "release",
+             nightly: "nightly",
+             beta: "beta",
+             release: "release",
+@@ -481,7 +607,6 @@ nimbus {
+ }
+ 
+ dependencies {
+-    implementation project('longfox')
+     implementation project(':components:browser-engine-gecko')
+     implementation project(':components:compose-awesomebar')
+     implementation project(':components:compose-base')
+@@ -823,6 +948,8 @@ ${f.text}"""
+ }
+ 
+ def getSupportedLocales() {
++    def hinagiLanguages = new groovy.json.JsonSlurper()
++            .parse(file("${gradle.mozconfig.topsrcdir}/../fork.json")).languages
+     // This isn't running as a task, instead the array is build when the gradle file is parsed.
+     // https://github.com/mozilla-mobile/fenix/issues/14175
+     def foundLocales = new StringBuilder()
+@@ -832,7 +959,9 @@ def getSupportedLocales() {
+         if (details.file.path.endsWith("${File.separator}strings.xml")) {
+             def languageCode = details.file.parent.tokenize(File.separator).last().replaceAll('values-', '').replaceAll('-r', '-')
+             languageCode = (languageCode == "values") ? "en-US" : languageCode
+-            foundLocales.append("\"").append(languageCode).append("\"").append(",")
++            if (languageCode.tokenize("-").first() in hinagiLanguages) {
++                foundLocales.append("\"").append(languageCode).append("\"").append(",")
++            }
+         }
+     }
+ 
+@@ -845,8 +974,7 @@ mozilla {
+     ktfmtSourcePaths = ["src/**/*.kt", "!**/build/**/*.kt"]
+     detektSourcePaths = [
+         "**/src/**/*.kt",
+-        "!**/build/**", "!**/resources/**", "!**/tmp/**",
+-        "!**/longfox/**"
++        "!**/build/**", "!**/resources/**", "!**/tmp/**"
+     ]
+     detektConfig = "$projectDir/../config/detekt.yml"
+     detektBaseline = "$projectDir/../config/detekt-baseline.xml"

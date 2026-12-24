@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    tools:parentTag="androidx.constraintlayout.widget.ConstraintLayout">
+
+    <ScrollView
+        android:id="@+id/address_scroll_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:id="@+id/scroll_child"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/select_address_header"
+                    style="@style/Hinagi.Card.BarRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/mozac_feature_prompts_expand_address_content_description_2"
+                    android:paddingEnd="48dp"
+                    android:text="@string/mozac_feature_prompts_select_address_2"
+                    app:drawableStartCompat="@drawable/hinagi_ic_location_20" />
+
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/mozac_feature_address_expander"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="end"
+                    android:clickable="false"
+                    android:focusable="false"
+                    android:importantForAccessibility="no"
+                    android:padding="14dp"
+                    app:srcCompat="@drawable/mozac_ic_chevron_down_20" />
+            </FrameLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/address_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:listitem="@layout/mozac_feature_prompts_address_list_item" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/manage_addresses"
+                style="@style/Hinagi.Card.BarRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/mozac_feature_prompts_manage_address"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/hinagi_ic_settings_20"
+                app:drawableTint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+    </ScrollView>
+</merge>

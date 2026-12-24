@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <RelativeLayout
+            android:id="@+id/addon_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="14dp">
+
+                <include
+                    layout="@layout/mozac_feature_addons_message_bars"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <app.hinagi.frame.RowCard
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/enable_switch"
+                        style="@style/Hinagi.Card.Setting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/mozac_feature_addons_enabled" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/allow_in_private_browsing_switch"
+                        style="@style/Hinagi.Card.Setting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="false"
+                        android:text="@string/mozac_feature_addons_settings_run_in_private_browsing" />
+                </app.hinagi.frame.RowCard>
+
+                <app.hinagi.frame.RowCard
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="14dp">
+
+                    <TextView
+                        android:id="@+id/settings"
+                        style="@style/Hinagi.Card.Setting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/mozac_feature_addons_settings"
+                        app:drawableStartCompat="@drawable/mozac_ic_settings_24"
+                        app:drawableTint="?attr/colorOnSurface" />
+
+                    <TextView
+                        android:id="@+id/details"
+                        style="@style/Hinagi.Card.Setting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/mozac_feature_addons_details"
+                        app:drawableStartCompat="@drawable/mozac_ic_information_24"
+                        app:drawableTint="?attr/colorOnSurface" />
+
+                    <TextView
+                        android:id="@+id/permissions"
+                        style="@style/Hinagi.Card.Setting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/mozac_feature_addons_permissions"
+                        app:drawableStartCompat="@drawable/mozac_ic_permissions_24"
+                        app:drawableTint="?attr/colorOnSurface" />
+                </app.hinagi.frame.RowCard>
+
+                <app.hinagi.frame.ButtonRow
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/remove_add_on"
+                        style="@style/Hinagi.Card.Button.Quiet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/mozac_feature_addons_remove"
+                        android:textColor="?attr/colorError" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/report_add_on"
+                        style="@style/Hinagi.Card.Button.Quiet"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/mozac_feature_addons_report" />
+                </app.hinagi.frame.ButtonRow>
+            </LinearLayout>
+        </RelativeLayout>
+    </ScrollView>
+
+    <ProgressBar
+        android:id="@+id/add_on_progress_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        tools:visibility="gone" />
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/remove_addon_dialog_host"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+</FrameLayout>

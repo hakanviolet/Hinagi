@@ -1,0 +1,17 @@
+diff --git a/mobile/android/fenix/app/src/main/res/layout/tab_preview.xml b/mobile/android/fenix/app/src/main/res/layout/tab_preview.xml
+index b631449a..5af23ed3 100644
+--- a/mobile/android/fenix/app/src/main/res/layout/tab_preview.xml
++++ b/mobile/android/fenix/app/src/main/res/layout/tab_preview.xml
+@@ -11,6 +11,12 @@
+         android:layout_height="match_parent"
+         android:background="?layer2" />
+ 
++    <app.hinagi.ui.PageFrame
++        android:id="@+id/previewFrame"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:visibility="gone" />
++
+     <androidx.compose.ui.platform.ComposeView
+         android:id="@+id/composableTopToolbar"
+         android:layout_width="match_parent"

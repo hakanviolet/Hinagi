@@ -1,0 +1,22 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateDetailsPanel.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateDetailsPanel.kt
+index 1189d644..1eb0a2c7 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateDetailsPanel.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/trustpanel/ui/CertificateDetailsPanel.kt
+@@ -92,7 +92,7 @@ internal fun CertificateDetailsPanel(
+             modifier =
+                 Modifier.fillMaxWidth()
+                     .clip(shape = MaterialTheme.shapes.large)
+-                    .background(color = MaterialTheme.colorScheme.surfaceBright)
++                    .background(color = MaterialTheme.colorScheme.surfaceContainerHighest)
+                     .padding(
+                         horizontal = FirefoxTheme.layout.space.static200,
+                         vertical = FirefoxTheme.layout.space.static150,
+@@ -131,7 +131,7 @@ internal fun CertificateDetailsPanel(
+ private fun EuTrustMark() {
+     // The colors of the EU trust mark must not be altered, so the inverted asset is used on dark backgrounds instead
+     // of tinting it.
+-    val isDarkBackground = MaterialTheme.colorScheme.surfaceBright.luminance() < DARK_BACKGROUND_LUMINANCE
++    val isDarkBackground = MaterialTheme.colorScheme.surfaceContainerHighest.luminance() < DARK_BACKGROUND_LUMINANCE
+     val trustMark =
+         if (isDarkBackground) {
+             supportUtilsR.drawable.eu_trust_mark_inverted

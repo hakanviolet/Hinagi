@@ -1,0 +1,109 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/search/SearchEngineShortcuts.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/search/SearchEngineShortcuts.kt
+index 117dd4d5..ac87bfe2 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/search/SearchEngineShortcuts.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/search/SearchEngineShortcuts.kt
+@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.defaultMinSize
+ import androidx.compose.foundation.layout.fillMaxSize
+-import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.lazy.LazyColumn
+-import androidx.compose.foundation.lazy.items
+ import androidx.compose.material3.Checkbox
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.Surface
+@@ -37,6 +35,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import androidx.compose.ui.unit.DpOffset
+ import androidx.compose.ui.unit.dp
+ import androidx.core.graphics.createBitmap
++import app.hinagi.frame.GroupCard
++import app.hinagi.frame.groupCard
+ import mozilla.components.browser.state.search.DefaultSearchEngineProvider
+ import mozilla.components.browser.state.search.SearchEngine
+ import mozilla.components.browser.state.state.BrowserState
+@@ -54,7 +54,6 @@ import mozilla.components.compose.base.theme.Theme
+ import mozilla.components.lib.state.ext.observeAsComposableState
+ import mozilla.components.ui.icons.R as iconsR
+ import org.mozilla.fenix.R
+-import org.mozilla.fenix.compose.settings.SettingsSectionHeader
+ import org.mozilla.fenix.theme.FirefoxTheme
+ 
+ /**
+@@ -88,30 +87,25 @@ fun SearchEngineShortcuts(
+ 
+     Surface {
+         LazyColumn(modifier = Modifier.fillMaxSize()) {
+-            item {
+-                Spacer(modifier = Modifier.height(8.dp))
+-
+-                Title(title = categoryTitle)
+-
+-                Spacer(modifier = Modifier.height(16.dp))
+-            }
+-
+-            items(
+-                items = searchEngines,
+-                key = { engine -> engine.id },
+-            ) {
+-                SearchItem(
+-                    engine = it,
+-                    name = it.name,
+-                    isEnabled = !disabledShortcutsIds.contains(it.id),
+-                    onCheckboxClicked = onCheckboxClicked,
+-                    onEditEngineClicked = onEditEngineClicked,
+-                    onDeleteEngineClicked = onDeleteEngineClicked,
+-                )
+-            }
++            groupCard(
++                title = categoryTitle,
++                rows =
++                    searchEngines.map {
++                        @Composable {
++                            SearchItem(
++                                engine = it,
++                                name = it.name,
++                                isEnabled = !disabledShortcutsIds.contains(it.id),
++                                onCheckboxClicked = onCheckboxClicked,
++                                onEditEngineClicked = onEditEngineClicked,
++                                onDeleteEngineClicked = onDeleteEngineClicked,
++                            )
++                        }
++                    },
++            )
+ 
+             item {
+-                AddEngineButton(onAddEngineClicked = onAddEngineClicked)
++                GroupCard { AddEngineButton(onAddEngineClicked = onAddEngineClicked) }
+             }
+         }
+     }
+@@ -128,14 +122,6 @@ internal object SearchEngineShortcutsTestTag {
+     fun checkbox(engineName: String) = "$SHORTCUTS_LIST.checkbox.$engineName"
+ }
+ 
+-@Composable
+-private fun Title(title: String) {
+-    SettingsSectionHeader(
+-        text = title,
+-        modifier = Modifier.padding(horizontal = 16.dp),
+-    )
+-}
+-
+ @Suppress("LongMethod")
+ @Composable
+ private fun SearchItem(
+@@ -218,9 +204,9 @@ private fun SearchItem(
+ @Composable
+ private fun AddEngineButton(onAddEngineClicked: () -> Unit) {
+     Row(
+-        modifier = Modifier.defaultMinSize(minHeight = 56.dp).padding(start = 4.dp).clickable { onAddEngineClicked() }
++        modifier = Modifier.defaultMinSize(minHeight = 56.dp).clickable { onAddEngineClicked() }
+     ) {
+-        Spacer(modifier = Modifier.width(68.dp))
++        Spacer(modifier = Modifier.width(16.dp))
+ 
+         Icon(
+             modifier = Modifier.size(24.dp).align(Alignment.CenterVertically),

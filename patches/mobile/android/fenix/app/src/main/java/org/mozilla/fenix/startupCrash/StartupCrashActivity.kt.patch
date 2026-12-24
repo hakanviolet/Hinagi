@@ -1,0 +1,14 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/startupCrash/StartupCrashActivity.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/startupCrash/StartupCrashActivity.kt
+index 3bad592f..2c85a469 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/startupCrash/StartupCrashActivity.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/startupCrash/StartupCrashActivity.kt
+@@ -31,7 +31,8 @@ class StartupCrashActivity : AppCompatActivity() {
+                 StartupCrashScreen(
+                     store =
+                         StartupCrashStore(
+-                            initialState = StartupCrashState(UiState.Idle),
++                            // There is nobody to send a report to.
++                            initialState = StartupCrashState(UiState.Finished),
+                             middleware =
+                                 listOf(
+                                     StartupCrashMiddleware(

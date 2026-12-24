@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Gets multiplied by a colour. The line around it is for white. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="4dp">
+    <shape>
+        <corners android:radius="13dp" />
+        <solid android:color="@android:color/white" />
+        <stroke
+            android:width="1dp"
+            android:color="#d0d0d0" />
+    </shape>
+</inset>

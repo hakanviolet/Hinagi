@@ -1,0 +1,61 @@
+{
+  "name": "Hinagi",
+  "applicationId": "app.hinagi.browser",
+  "version": "0.1.2",
+  "languages": [
+    "en",
+    "tr"
+  ],
+  "firefox": {
+    "version": "162.0.2",
+    "buildId": "20261218144139",
+    "channel": "release",
+    "source": "https://archive.mozilla.org/pub/firefox/releases/162.0.2/source/firefox-162.0.2.source.tar.xz",
+    "sha256": "179f6e2001555ac363f766f7cd1d846799e134b45f27edf870491ad776fd33e9"
+  },
+  "android": {
+    "platform": "platforms;android-37.2",
+    "buildTools": "37.0.0"
+  },
+  "gleanParser": "22.1.1",
+  "remove": [
+    "mobile/android/fenix/app/src/main/ic_launcher*-web.webp",
+    "mobile/android/fenix/app/src/main/res/drawable*/ic_launcher_*_cool.xml",
+    "mobile/android/fenix/app/src/main/res/drawable*/ic_launcher_*_cuddling.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_launcher_foreground_*.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_launcher_gradient_*.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_launcher_solid_*.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_retro_2004.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_pixelated.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_cuddling.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_pride.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_flaming.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_minimal.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_momo.xml",
+    "mobile/android/fenix/app/src/main/res/drawable/ic_cool.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_*alternative.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_gradient_*.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_solid_*.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_retro_2004.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_pixelated.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_cuddling.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_pride.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_flaming.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_minimal.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_momo.xml",
+    "mobile/android/fenix/app/src/main/res/mipmap-anydpi/ic_launcher_cool.xml",
+    "mobile/android/fenix/app/src/main/res/drawable-*/ic_logo_wordmark_*",
+    "mobile/android/fenix/app/src/main/res/drawable-*/ic_wordmark_*",
+    "mobile/android/fenix/app/src/main/res/drawable-*/*search_widget*",
+    "mobile/android/fenix/app/src/main/res/drawable-*/*search_bar_*widget_preview*",
+    "mobile/android/fenix/app/src/main/res/drawable-*/nova_onboarding_*",
+    "mobile/android/fenix/app/src/main/res/drawable-nodpi/firefox_as_default_banner_illustration.xml",
+    "mobile/android/fenix/app/src/main/res/drawable-nodpi/kit_sleeping_under_laptop.webp",
+    "mobile/android/fenix/app/src/main/res/drawable-*/fenix_error_1.webp",
+    "mobile/android/fenix/app/src/main/res/drawable-*/team_badge_*.webp",
+    "mobile/android/fenix/app/longfox",
+    "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/logo/LogoController.kt",
+    "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/home/logo/LogoControllerTest.kt",
+    "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/trackingprotection/TrackersBlockedCardTest.kt"
+  ]
+}

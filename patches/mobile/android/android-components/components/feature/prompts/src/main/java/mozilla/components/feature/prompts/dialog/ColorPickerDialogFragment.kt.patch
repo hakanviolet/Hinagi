@@ -1,0 +1,33 @@
+diff --git a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/ColorPickerDialogFragment.kt b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/ColorPickerDialogFragment.kt
+index 2cf4339c..c63479fb 100644
+--- a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/ColorPickerDialogFragment.kt
++++ b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/ColorPickerDialogFragment.kt
+@@ -14,7 +14,7 @@ import android.view.View
+ import androidx.annotation.ColorInt
+ import androidx.annotation.VisibleForTesting
+ import androidx.core.graphics.toColorInt
+-import androidx.recyclerview.widget.LinearLayoutManager
++import androidx.recyclerview.widget.GridLayoutManager
+ import androidx.recyclerview.widget.RecyclerView
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder
+ import mozilla.components.feature.prompts.R
+@@ -23,6 +23,7 @@ import mozilla.components.ui.widgets.withCenterAlignedButtons
+ private const val KEY_SELECTED_COLOR = "KEY_SELECTED_COLOR"
+ 
+ private const val RGB_BIT_MASK = 0xffffff
++private const val COLUMNS = 5
+ 
+ /** [androidx.fragment.app.DialogFragment] implementation for a color picker dialog. */
+ internal class ColorPickerDialogFragment : PromptDialogFragment(), DialogInterface.OnClickListener {
+@@ -92,10 +93,7 @@ internal class ColorPickerDialogFragment : PromptDialogFragment(), DialogInterfa
+     private fun setupRecyclerView(view: View) {
+         listAdapter = BasicColorAdapter(this::onColorChange)
+         view.findViewById<RecyclerView>(R.id.recyclerView).apply {
+-            layoutManager =
+-                LinearLayoutManager(context, RecyclerView.VERTICAL, false).apply {
+-                    stackFromEnd = true
+-                }
++            layoutManager = GridLayoutManager(context, COLUMNS)
+             adapter = listAdapter
+             setHasFixedSize(true)
+             itemAnimator = null

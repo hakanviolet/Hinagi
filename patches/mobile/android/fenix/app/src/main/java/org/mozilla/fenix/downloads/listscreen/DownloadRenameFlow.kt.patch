@@ -1,0 +1,44 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/listscreen/DownloadRenameFlow.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/listscreen/DownloadRenameFlow.kt
+index 5b38a3a8..f20acad5 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/listscreen/DownloadRenameFlow.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/downloads/listscreen/DownloadRenameFlow.kt
+@@ -6,11 +6,10 @@ package org.mozilla.fenix.downloads.listscreen
+ 
+ import androidx.annotation.VisibleForTesting
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+-import androidx.compose.material3.OutlinedTextField
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextField
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+@@ -30,6 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import java.io.File
+ import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.AlertDialog
++import mozilla.components.compose.base.textfield.fieldColors
+ import mozilla.components.compose.base.theme.PreviewThemeProvider
+ import mozilla.components.compose.base.theme.Theme
+ import mozilla.components.compose.base.theme.ThemedValue
+@@ -211,7 +212,7 @@ fun DownloadRenameDialogTextField(
+             else -> null
+         }
+ 
+-    OutlinedTextField(
++    TextField(
+         value = fileNameState,
+         onValueChange = onFileNameChange,
+         label = { Text(stringResource(R.string.download_rename_dialog_label)) },
+@@ -237,6 +238,8 @@ fun DownloadRenameDialogTextField(
+                 }
+             },
+         singleLine = true,
++        shape = MaterialTheme.shapes.medium,
++        colors = fieldColors(),
+         modifier =
+             modifier
+                 .fillMaxWidth()

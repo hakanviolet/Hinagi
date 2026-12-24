@@ -1,0 +1,75 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/root/DohSettingsScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/root/DohSettingsScreen.kt
+index afb7d40f..2bb2677b 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/root/DohSettingsScreen.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/root/DohSettingsScreen.kt
+@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.HorizontalDivider
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+@@ -37,6 +36,7 @@ import androidx.compose.ui.text.style.TextDecoration
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import androidx.compose.ui.unit.dp
++import app.hinagi.frame.GroupCard
+ import mozilla.components.compose.base.Dropdown
+ import mozilla.components.compose.base.LinkText
+ import mozilla.components.compose.base.LinkTextState
+@@ -44,6 +44,7 @@ import mozilla.components.compose.base.annotation.FlexibleWindowPreview
+ import mozilla.components.compose.base.button.IconButton
+ import mozilla.components.compose.base.button.RadioButton
+ import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.AlertDialog
+ import mozilla.components.compose.base.menu.MenuItem
+ import mozilla.components.compose.base.text.Text
+ import mozilla.components.compose.base.textfield.TextField
+@@ -90,20 +91,24 @@ internal fun DohSettingsScreen(
+         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+             DohSummary(onLearnMoreClicked = onLearnMoreClicked)
+ 
+-            DohSelection(
+-                state = state,
+-                onDohOptionSelected = onDohOptionSelected,
+-                onCustomClicked = onCustomClicked,
+-                onCustomCancelClicked = onCustomCancelClicked,
+-                onCustomAddClicked = onCustomAddClicked,
+-                onDefaultInfoClicked = onDefaultInfoClicked,
+-                onIncreasedInfoClicked = onIncreasedInfoClicked,
+-                onMaxInfoClicked = onMaxInfoClicked,
+-            )
+-
+-            HorizontalDivider(modifier = Modifier.padding(8.dp))
++            Spacer(modifier = Modifier.height(8.dp))
++
++            GroupCard {
++                Spacer(modifier = Modifier.height(6.dp))
++                DohSelection(
++                    state = state,
++                    onDohOptionSelected = onDohOptionSelected,
++                    onCustomClicked = onCustomClicked,
++                    onCustomCancelClicked = onCustomCancelClicked,
++                    onCustomAddClicked = onCustomAddClicked,
++                    onDefaultInfoClicked = onDefaultInfoClicked,
++                    onIncreasedInfoClicked = onIncreasedInfoClicked,
++                    onMaxInfoClicked = onMaxInfoClicked,
++                )
++                Spacer(modifier = Modifier.height(6.dp))
++            }
+ 
+-            ExceptionsRow(onExceptionsClicked = onExceptionsClicked)
++            GroupCard { ExceptionsRow(onExceptionsClicked = onExceptionsClicked) }
+         }
+     }
+ }
+@@ -162,7 +167,7 @@ private fun DohProtectionLevel(
+         verticalAlignment = Alignment.CenterVertically,
+         modifier =
+             modifier.padding(
+-                start = 72.dp,
++                start = 4.dp,
+                 top = 6.dp,
+                 end = 16.dp,
+                 bottom = 6.dp,

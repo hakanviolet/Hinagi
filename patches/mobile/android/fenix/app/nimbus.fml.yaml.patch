@@ -1,0 +1,110 @@
+diff --git a/mobile/android/fenix/app/nimbus.fml.yaml b/mobile/android/fenix/app/nimbus.fml.yaml
+index c24d9e20..00cf8645 100644
+--- a/mobile/android/fenix/app/nimbus.fml.yaml
++++ b/mobile/android/fenix/app/nimbus.fml.yaml
+@@ -44,13 +44,13 @@ features:
+         type: Map<HomeScreenSection, Boolean>
+         default:
+           {
+-            "top-sites": true,
+-            "jump-back-in": true,
+-            "pocket": true,
+-            "pocket-sponsored-stories": true,
+-            "synced-tabs": true,
+-            "collections": true,
+-            "privacy-report": true,
++            "top-sites": false,
++            "jump-back-in": false,
++            "pocket": false,
++            "pocket-sponsored-stories": false,
++            "synced-tabs": false,
++            "collections": false,
++            "privacy-report": false,
+           }
+     defaults:
+       - channel: nightly
+@@ -218,7 +218,7 @@ features:
+       enabled:
+         type: Boolean
+         description: If true, shake to summarize will be enabled
+-        default: true
++        default: false
+     defaults:
+       - channel: developer
+         value:
+@@ -270,7 +270,7 @@ features:
+       enabled:
+         type: Boolean
+         description: If true, the install data will be stored in Block Store and reported to Glean.
+-        default: true
++        default: false
+ 
+   setup-checklist:
+     description: A feature on the home page that allows the user to track onboarding setup progress.
+@@ -998,7 +998,7 @@ features:
+       enabled:
+         description: If false, the marketing onboarding card will never be shown.
+         type: Boolean
+-        default: true
++        default: false
+ 
+   suppress-sponsored-top-sites:
+     description: Suppress sponsored top sites for new users for 14 days.
+@@ -1055,7 +1055,7 @@ features:
+       enabled:
+         description: When enabled we show the custom review prompt UI. Otherwise we try to directly show the Play Store in-app review prompt.
+         type: Boolean
+-        default: true
++        default: false
+ 
+   default-browser-prompt:
+     description: Feature that controls when the default browser prompt is shown.
+@@ -1063,7 +1063,7 @@ features:
+       enabled:
+         description: Whether or not to enable the default browser prompt.
+         type: Boolean
+-        default: true
++        default: false
+       daysBetweenPrompts:
+         description: The minimum number of days between showing the prompt.
+         type: Option<Int>
+@@ -1095,7 +1095,7 @@ features:
+       enabled:
+         description: If true, Email Mask feature is enabled.
+         type: Boolean
+-        default: true
++        default: false
+ 
+   ip-protection:
+     description: Feature to enable IP Protection (VPN) for users on Firefox on Android.
+@@ -1103,7 +1103,7 @@ features:
+       enabled:
+         description: If true, IP Protection feature is enabled.
+         type: Boolean
+-        default: true
++        default: false
+       show-beta-badge:
+         description: If true, a BETA badge is shown next to the IP Protection entry in the settings list.
+         type: Boolean
+@@ -1268,21 +1268,6 @@ features:
+         value:
+           enabled: true
+ 
+-  longfox:
+-    description: Flag to enable Longfox for users on Firefox Android.
+-    variables:
+-      enabled:
+-        description: If true, users will see a CTA for launching Longfox on the home screen.
+-        type: Boolean
+-        default: false
+-    defaults:
+-      - channel: nightly
+-        value:
+-          enabled: false
+-      - channel: developer
+-        value:
+-          enabled: true
+-
+   uninstall-survey:
+     description: Feature that controls the visibility and handling of the uninstall survey app shortcut.
+     variables:

@@ -1,0 +1,19 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/SettingsSearchProviders.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/SettingsSearchProviders.kt
+index 15298f02..384ee66d 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/SettingsSearchProviders.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/SettingsSearchProviders.kt
+@@ -4,7 +4,6 @@
+ 
+ package org.mozilla.fenix.components
+ 
+-import org.mozilla.fenix.settings.ToolbarShortcutSettingsSearchProvider
+ import org.mozilla.fenix.settings.ai.AIControlsSearchProvider
+ import org.mozilla.fenix.settings.datachoices.DataChoicesSearchProvider
+ import org.mozilla.fenix.settings.labs.FirefoxLabsSettingsSearchProvider
+@@ -33,6 +32,5 @@ internal fun settingsSearchProviders(
+         AIControlsSearchProvider,
+         PageSummariesSettingsSearchProvider(summarizationFeatureConfiguration),
+         FirefoxLabsSettingsSearchProvider(),
+-        ToolbarShortcutSettingsSearchProvider,
+         GoogleLensSettingsSearchProvider,
+     )

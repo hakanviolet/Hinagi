@@ -1,0 +1,9 @@
+diff --git a/mobile/android/fenix/app/glean_index.yaml b/mobile/android/fenix/app/glean_index.yaml
+index eb0df715..ef92bb57 100644
+--- a/mobile/android/fenix/app/glean_index.yaml
++++ b/mobile/android/fenix/app/glean_index.yaml
+@@ -11,4 +11,3 @@ tag_files:
+   - mobile/android/fenix/app/tags.yaml
+ metrics_files:
+   - mobile/android/fenix/app/metrics.yaml
+-  - mobile/android/fenix/app/longfox/metrics.yaml

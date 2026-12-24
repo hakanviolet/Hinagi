@@ -1,0 +1,12 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* A page that may do harm looks the same in every Space, by day and by night. */
+:root {
+  --panel: #9a2233;
+  --ink: #fff;
+  --muted: #f6d9dc;
+  --accent: #fff;
+  --on-accent: #6b1220;
+}

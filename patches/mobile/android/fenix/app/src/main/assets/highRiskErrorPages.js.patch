@@ -1,0 +1,12 @@
+diff --git a/mobile/android/fenix/app/src/main/assets/highRiskErrorPages.js b/mobile/android/fenix/app/src/main/assets/highRiskErrorPages.js
+index 310252f2..eaa62988 100644
+--- a/mobile/android/fenix/app/src/main/assets/highRiskErrorPages.js
++++ b/mobile/android/fenix/app/src/main/assets/highRiskErrorPages.js
+@@ -23,6 +23,7 @@ function injectValues(queryMap) {
+   document.title = queryMap.title;
+   document.getElementById("errorTitleText").innerHTML = queryMap.title;
+   document.getElementById("errorShortDesc").innerHTML = queryMap.description;
++  document.getElementById("backButton").textContent = queryMap.backButton;
+ 
+   // If no image is passed in, remove the element so as not to leave an empty iframe
+   const errorImage = document.getElementById("errorImage");

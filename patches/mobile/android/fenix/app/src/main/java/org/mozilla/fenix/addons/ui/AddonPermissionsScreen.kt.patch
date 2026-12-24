@@ -1,0 +1,315 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/ui/AddonPermissionsScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/ui/AddonPermissionsScreen.kt
+index 6e20fe75..f30f9781 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/ui/AddonPermissionsScreen.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/ui/AddonPermissionsScreen.kt
+@@ -9,14 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.LazyListScope
+-import androidx.compose.foundation.lazy.items
+-import androidx.compose.material3.HorizontalDivider
+ import androidx.compose.material3.Surface
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.tooling.preview.PreviewLightDark
+ import androidx.compose.ui.unit.dp
++import app.hinagi.frame.GroupCard
++import app.hinagi.frame.groupCard
+ import mozilla.components.compose.base.InfoCard
+ import mozilla.components.compose.base.InfoType
+ import mozilla.components.compose.base.LinkText
+@@ -30,7 +30,6 @@ import org.mozilla.fenix.R
+ import org.mozilla.fenix.addons.AddonPermissionsUpdateRequest
+ import org.mozilla.fenix.compose.list.SwitchListItem
+ import org.mozilla.fenix.compose.list.TextListItem
+-import org.mozilla.fenix.compose.settings.SettingsSectionHeader
+ import org.mozilla.fenix.theme.FirefoxTheme
+ 
+ /** The permissions screen for an addon which allows a user to edit the optional permissions. */
+@@ -72,14 +71,12 @@ fun AddonPermissionsScreen(
+                 pendingUpdateItem(hasPendingUpdate, onReviewUpdateClick, onCancelUpdateClick)
+ 
+                 item {
+-                    TextListItem(
+-                        label = stringResource(R.string.addons_does_not_require_permissions),
+-                        maxLabelLines = Int.MAX_VALUE,
+-                    )
+-                }
+-
+-                item {
+-                    HorizontalDivider()
++                    GroupCard {
++                        TextListItem(
++                            label = stringResource(R.string.addons_does_not_require_permissions),
++                            maxLabelLines = Int.MAX_VALUE,
++                        )
++                    }
+                 }
+ 
+                 item {
+@@ -91,133 +88,91 @@ fun AddonPermissionsScreen(
+         LazyColumn(modifier = modifier.padding(vertical = 8.dp)) {
+             pendingUpdateItem(hasPendingUpdate, onReviewUpdateClick, onCancelUpdateClick)
+ 
+-            if (permissions.isNotEmpty()) {
+-                // Required Permissions Header
+-                item {
+-                    SectionHeader(label = stringResource(R.string.addons_permissions_heading_required_permissions))
+-                }
+-
+-                // Required Permissions
+-                items(items = permissions) { permission ->
+-                    TextListItem(
+-                        label = permission,
+-                        maxLabelLines = Int.MAX_VALUE,
+-                    )
+-                }
+-
+-                item {
+-                    HorizontalDivider()
+-                }
+-            }
+-
+-            // Optional Section
+-            if (optionalPermissions.isNotEmpty() || originPermissions.isNotEmpty()) {
+-                // Optional Section Header
+-                item {
+-                    SectionHeader(label = stringResource(id = R.string.addons_permissions_heading_optional_permissions))
+-                }
+-
+-                // All Sites Toggle if needed
+-                if (isAllSitesSwitchVisible) {
+-                    item {
+-                        AllSitesToggle(
+-                            enabledAllowForAll = isAllSitesEnabled,
+-                            onAddAllSitesPermissions,
+-                            onRemoveAllSitesPermissions,
+-                        )
+-                    }
+-                }
+-
+-                // Optional Permissions
+-                items(
+-                    items = optionalPermissions,
+-                    key = {
+-                        it.localizedName
++            groupCard(
++                title = R.string.addons_permissions_heading_required_permissions,
++                rows =
++                    permissions.map { permission ->
++                        @Composable {
++                            TextListItem(
++                                label = permission,
++                                maxLabelLines = Int.MAX_VALUE,
++                            )
++                        }
+                     },
+-                ) { optionalPermission ->
+-
+-                    // Hide <all_urls> permission and use the all_urls toggle instead
+-                    if (!optionalPermission.permission.isAllURLsPermission()) {
+-                        OptionalPermissionSwitch(
+-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+-                            localizedPermission = optionalPermission,
+-                            type = OptionalPermissionType.PERMISSION,
+-                            addOptionalPermission = onAddOptionalPermissions,
+-                            removeOptionalPermission = onRemoveOptionalPermissions,
+-                        )
+-                    }
+-                }
++            )
+ 
+-                // Origin Permissions
+-                items(
+-                    items = originPermissions,
+-                    key = {
+-                        it.permission.name
++            groupCard(
++                title = R.string.addons_permissions_heading_optional_permissions,
++                rows =
++                    buildList<@Composable () -> Unit> {
++                        // All Sites Toggle if needed
++                        if (isAllSitesSwitchVisible) {
++                            add {
++                                AllSitesToggle(
++                                    enabledAllowForAll = isAllSitesEnabled,
++                                    onAddAllSitesPermissions,
++                                    onRemoveAllSitesPermissions,
++                                )
++                            }
++                        }
++
++                        // Hide <all_urls> permission and use the all_urls toggle instead
++                        optionalPermissions
++                            .filterNot { it.permission.isAllURLsPermission() }
++                            .forEach { optionalPermission ->
++                                add {
++                                    OptionalPermissionSwitch(
++                                        localizedPermission = optionalPermission,
++                                        type = OptionalPermissionType.PERMISSION,
++                                        addOptionalPermission = onAddOptionalPermissions,
++                                        removeOptionalPermission = onRemoveOptionalPermissions,
++                                    )
++                                }
++                            }
++
++                        // Hide host permissions when a user has enabled all_urls permission.
++                        // Also hide permissions that match all_urls because they are replaced by the all_urls toggle.
++                        originPermissions
++                            .filterNot { it.permission.isAllURLsPermission() }
++                            .forEach { originPermission ->
++                                add {
++                                    OptionalPermissionSwitch(
++                                        localizedPermission = originPermission,
++                                        type = OptionalPermissionType.ORIGIN,
++                                        isEnabled = !isAllSitesEnabled,
++                                        addOptionalPermission = onAddOptionalPermissions,
++                                        removeOptionalPermission = onRemoveOptionalPermissions,
++                                    )
++                                }
++                            }
+                     },
+-                ) { originPermission ->
+-                    // Hide host permissions when a user has enabled all_urls permission.
+-                    // Also hide permissions that match all_urls because they are replaced by the all_urls toggle.
+-                    if (!originPermission.permission.isAllURLsPermission()) {
+-                        OptionalPermissionSwitch(
+-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+-                            localizedPermission = originPermission,
+-                            type = OptionalPermissionType.ORIGIN,
+-                            isEnabled = !isAllSitesEnabled,
+-                            addOptionalPermission = onAddOptionalPermissions,
+-                            removeOptionalPermission = onRemoveOptionalPermissions,
+-                        )
+-                    }
+-                }
+-
+-                item {
+-                    HorizontalDivider()
+-                }
+-            }
++            )
+ 
+             if (requiredDataCollectionPermissions.isNotEmpty() || hasNoneDataCollection) {
+-                // Optional Section Header
+-                item {
+-                    SectionHeader(
+-                        label = stringResource(id = R.string.addons_permissions_heading_required_data_collection)
+-                    )
+-                }
+-
+                 item {
+-                    DataCollectionPermission(
+-                        hasNoneDataCollection,
+-                        requiredDataCollectionPermissions,
+-                    )
+-                }
+-
+-                item {
+-                    HorizontalDivider()
++                    GroupCard(title = R.string.addons_permissions_heading_required_data_collection) {
++                        DataCollectionPermission(
++                            hasNoneDataCollection,
++                            requiredDataCollectionPermissions,
++                        )
++                    }
+                 }
+             }
+ 
+-            if (optionalDataCollectionPermissions.isNotEmpty()) {
+-                item {
+-                    SectionHeader(
+-                        label = stringResource(id = R.string.addons_permissions_heading_optional_data_collection)
+-                    )
+-                }
+-
+-                items(
+-                    items = optionalDataCollectionPermissions,
+-                    key = { it.localizedName },
+-                ) { optionalPermission ->
+-                    OptionalPermissionSwitch(
+-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+-                        localizedPermission = optionalPermission,
+-                        type = OptionalPermissionType.DATA_COLLECTION,
+-                        addOptionalPermission = onAddOptionalPermissions,
+-                        removeOptionalPermission = onRemoveOptionalPermissions,
+-                    )
+-                }
+-
+-                item {
+-                    HorizontalDivider()
+-                }
+-            }
++            groupCard(
++                title = R.string.addons_permissions_heading_optional_data_collection,
++                rows =
++                    optionalDataCollectionPermissions.map { optionalPermission ->
++                        @Composable {
++                            OptionalPermissionSwitch(
++                                localizedPermission = optionalPermission,
++                                type = OptionalPermissionType.DATA_COLLECTION,
++                                addOptionalPermission = onAddOptionalPermissions,
++                                removeOptionalPermission = onRemoveOptionalPermissions,
++                            )
++                        }
++                    },
++            )
+ 
+             item {
+                 LearnMoreItem(learnMoreUrl, onLearnMoreClick)
+@@ -260,7 +215,6 @@ private fun DataCollectionPermission(
+                 )
+             },
+         maxLabelLines = Int.MAX_VALUE,
+-        modifier = Modifier.padding(vertical = 8.dp),
+     )
+ }
+ 
+@@ -277,7 +231,6 @@ private fun AllSitesToggle(
+     SwitchListItem(
+         label = stringResource(R.string.addons_permissions_allow_for_all_sites),
+         checked = enabledAllowForAll,
+-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+         maxLabelLines = Int.MAX_VALUE,
+         description = stringResource(R.string.addons_permissions_allow_for_all_sites_subtitle),
+         maxDescriptionLines = Int.MAX_VALUE,
+@@ -291,13 +244,6 @@ private fun AllSitesToggle(
+     }
+ }
+ 
+-@Composable
+-private fun SectionHeader(label: String) {
+-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+-        SettingsSectionHeader(text = label)
+-    }
+-}
+-
+ @Composable
+ private fun LearnMoreItem(learnMoreUrl: String, onLearnMoreClick: (String) -> Unit) {
+     val learnMoreText = stringResource(addonsR.string.mozac_feature_addons_learn_more)
+@@ -310,7 +256,7 @@ private fun LearnMoreItem(learnMoreUrl: String, onLearnMoreClick: (String) -> Un
+             },
+         )
+ 
+-    Row(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
++    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp)) {
+         LinkText(
+             text = learnMoreText,
+             linkTextStates = listOf(learnMoreState),
+@@ -327,7 +273,6 @@ enum class OptionalPermissionType {
+ 
+ @Composable
+ private fun OptionalPermissionSwitch(
+-    modifier: Modifier,
+     localizedPermission: Addon.LocalizedPermission,
+     type: OptionalPermissionType,
+     isEnabled: Boolean = true,
+@@ -337,7 +282,6 @@ private fun OptionalPermissionSwitch(
+     SwitchListItem(
+         label = localizedPermission.localizedName,
+         checked = localizedPermission.permission.granted,
+-        modifier = modifier,
+         enabled = isEnabled,
+         showSwitchAfter = true,
+     ) { enabled ->

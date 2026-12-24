@@ -1,0 +1,22 @@
+diff --git a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogFragment.kt b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogFragment.kt
+index 1093e124..9d5e94e5 100644
+--- a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogFragment.kt
++++ b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/address/AddressSaveDialogFragment.kt
+@@ -16,7 +16,7 @@ import androidx.fragment.compose.content
+ import com.google.android.material.R as materialR
+ import com.google.android.material.bottomsheet.BottomSheetBehavior
+ import com.google.android.material.bottomsheet.BottomSheetDialog
+-import mozilla.components.compose.base.theme.AcornTheme
++import mozilla.components.compose.base.theme.HostTheme
+ import mozilla.components.concept.storage.Address
+ import mozilla.components.feature.prompts.R
+ import mozilla.components.feature.prompts.dialog.KEY_PROMPT_UID
+@@ -69,7 +69,7 @@ internal class AddressSaveDialogFragment : PromptDialogFragment() {
+         container: ViewGroup?,
+         savedInstanceState: Bundle?,
+     ) = content {
+-        AcornTheme {
++        HostTheme {
+             AddressSaveDialogContent(
+                 address = address,
+                 isUpdate = isUpdate,

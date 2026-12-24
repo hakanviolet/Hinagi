@@ -1,0 +1,78 @@
+diff --git a/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml b/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml
+index 1b39442a..896bd5e7 100644
+--- a/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml
++++ b/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml
+@@ -7,51 +7,62 @@
+     xmlns:app="http://schemas.android.com/apk/res-auto">
+     <androidx.preference.Preference
+         android:key="@string/pref_key_wallpapers"
+-        android:title="@string/customize_wallpapers" />
++        android:title="@string/customize_wallpapers"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+         android:key="@string/pref_key_show_top_sites"
+-        android:title="@string/top_sites_toggle_top_recent_sites_4" />
++        android:title="@string/top_sites_toggle_top_recent_sites_4"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.CheckBoxPreference
+         android:dependency="@string/pref_key_show_top_sites"
+         android:layout="@layout/checkbox_left_sub_preference"
+         android:key="@string/pref_key_enable_contile"
+-        android:title="@string/customize_toggle_contile" />
++        android:title="@string/customize_toggle_contile"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+       android:key="@string/pref_key_show_homepage_weather_widget"
+-      android:title="@string/customize_toggle_weather" />
++      android:title="@string/customize_toggle_weather"
++      app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+         android:key="@string/pref_key_privacy_report"
+-        android:title="@string/customize_toggle_privacy_report" />
++        android:title="@string/customize_toggle_privacy_report"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+         android:key="@string/pref_key_recent_tabs"
+-        android:title="@string/customize_toggle_continue" />
++        android:title="@string/customize_toggle_continue"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+         android:key="@string/pref_key_show_homepage_wrexham_widget"
+-        android:title="@string/customize_toggle_wrexham_widget" />
++        android:title="@string/customize_toggle_wrexham_widget"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+         android:key="@string/pref_key_customization_bookmarks"
+-        android:title="@string/customize_toggle_bookmarks" />
++        android:title="@string/customize_toggle_bookmarks"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+         android:key="@string/pref_key_history_metadata_feature"
+-        android:title="@string/customize_toggle_recently_visited" />
++        android:title="@string/customize_toggle_recently_visited"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.SwitchPreferenceCompat
+         android:key="@string/pref_key_pocket_homescreen_recommendations"
+-        android:title="@string/customize_toggle_pocket_3" />
++        android:title="@string/customize_toggle_pocket_3"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.CheckBoxPreference
+         android:dependency="@string/pref_key_pocket_homescreen_recommendations"
+         android:layout="@layout/checkbox_left_sub_preference"
+         android:key="@string/pref_key_pocket_sponsored_stories"
+-        android:title="@string/customize_toggle_pocket_sponsored" />
++        android:title="@string/customize_toggle_pocket_sponsored"
++        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.PreferenceCategory
+         android:layout="@layout/preference_cat_style"

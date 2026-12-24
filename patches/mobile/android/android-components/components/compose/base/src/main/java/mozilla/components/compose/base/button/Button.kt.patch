@@ -1,0 +1,66 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/Button.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/Button.kt
+index caabf2e7..04b9ad54 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/Button.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/button/Button.kt
+@@ -104,6 +104,7 @@ fun FilledButton(
+         onClick = onClick,
+         modifier = modifier,
+         enabled = enabled,
++        shape = MaterialTheme.shapes.medium,
+         contentPadding = AcornTheme.buttonContentPadding(),
+         colors =
+             ButtonDefaults.buttonColors(
+@@ -138,6 +139,7 @@ fun FilledButton(
+         onClick = onClick,
+         modifier = modifier,
+         enabled = enabled,
++        shape = MaterialTheme.shapes.medium,
+         contentPadding = AcornTheme.buttonContentPadding(),
+         colors =
+             ButtonDefaults.buttonColors(
+@@ -167,9 +169,9 @@ fun OutlinedButton(
+     text: String,
+     modifier: Modifier = Modifier,
+     enabled: Boolean = true,
+-    contentColor: Color = MaterialTheme.colorScheme.primary,
+-    containerColor: Color = ButtonDefaults.outlinedButtonColors().containerColor,
+-    outlineColor: Color = MaterialTheme.colorScheme.outline,
++    contentColor: Color = MaterialTheme.colorScheme.onSurface,
++    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
++    outlineColor: Color = Color.Transparent,
+     icon: Painter? = null,
+     iconModifier: Modifier = Modifier,
+     onClick: () -> Unit,
+@@ -178,6 +180,7 @@ fun OutlinedButton(
+         onClick = onClick,
+         modifier = modifier,
+         enabled = enabled,
++        shape = MaterialTheme.shapes.medium,
+         colors =
+             ButtonDefaults.outlinedButtonColors(
+                 contentColor = contentColor,
+@@ -208,7 +211,7 @@ fun DestructiveButton(
+     modifier: Modifier = Modifier,
+     enabled: Boolean = true,
+     contentColor: Color = MaterialTheme.colorScheme.error,
+-    containerColor: Color = ButtonDefaults.outlinedButtonColors().containerColor,
++    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+     icon: Painter? = null,
+     iconModifier: Modifier = Modifier,
+     onClick: () -> Unit,
+@@ -217,13 +220,14 @@ fun DestructiveButton(
+         onClick = onClick,
+         modifier = modifier,
+         enabled = enabled,
++        shape = MaterialTheme.shapes.medium,
+         colors =
+             ButtonDefaults.outlinedButtonColors(
+                 contentColor = contentColor,
+                 containerColor = containerColor,
+             ),
+         contentPadding = AcornTheme.buttonContentPadding(),
+-        border = enabled.getBorderColor(contentColor),
++        border = null,
+     ) {
+         ButtonContent(text = text, icon = icon, modifier = iconModifier)
+     }

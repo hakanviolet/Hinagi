@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <!-- The windows for a date and a time look like every other window that asks something. -->
+    <style name="MaterialCalendar" parent="ThemeOverlay.Material3.MaterialCalendar">
+        <item name="android:backgroundDimAmount">0.36</item>
+        <!-- Material would tint them with the accent colour. -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialCalendarStyle">@style/Hinagi.Calendar</item>
+        <item name="materialCalendarHeaderLayout">@style/Hinagi.Calendar.Header</item>
+        <item name="materialCalendarHeaderTitle">@style/Hinagi.Card.Label</item>
+        <item name="materialCalendarHeaderSelection">@style/Hinagi.Card.Title</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Hinagi.Card.Button</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Hinagi.Card.Button.Quiet</item>
+    </style>
+
+    <style name="Hinagi.Calendar" parent="Widget.Material3.MaterialCalendar">
+        <item name="shapeAppearance">@style/MaterialAlertDialogShapeAppearance</item>
+    </style>
+
+    <style name="Hinagi.Calendar.Header" parent="Widget.Material3.MaterialCalendar.HeaderLayout">
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
+    <style name="Normal.MaterialTimePicker" parent="ThemeOverlay.Material3.MaterialTimePicker">
+        <item name="android:backgroundDimAmount">0.36</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="chipStyle">@style/Hinagi.Clock.Digits</item>
+        <item name="materialTimePickerStyle">@style/Hinagi.Clock</item>
+        <item name="materialTimePickerTitleStyle">@style/Hinagi.Card.Title</item>
+        <item name="textInputStyle">@style/Hinagi.Clock.Field</item>
+    </style>
+
+    <style name="Private.MaterialTimePicker" parent="Normal.MaterialTimePicker" />
+
+    <style name="Hinagi.Clock" parent="Widget.Material3.MaterialTimePicker">
+        <item name="shapeAppearance">@style/MaterialAlertDialogShapeAppearance</item>
+    </style>
+
+    <style name="Hinagi.Clock.Digits" parent="Widget.Material3.MaterialTimePicker.Display">
+        <item name="shapeAppearance">@style/Hinagi.Clock.Corners</item>
+    </style>
+
+    <style name="Hinagi.Clock.Field" parent="Widget.Material3.MaterialTimePicker.Display.TextInputLayout">
+        <item name="shapeAppearance">@style/Hinagi.Clock.Corners</item>
+    </style>
+
+    <style name="Hinagi.Clock.Corners" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">13dp</item>
+    </style>
+
+    <!-- On top of the bars with saved addresses and cards. -->
+    <style name="SelectPromptHeaderTextStyle" parent="Hinagi.Card.ButtonText">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+</resources>

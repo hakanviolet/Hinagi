@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<app.hinagi.frame.RowCard xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/permissions_blocked_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="14dp"
+    android:padding="16dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <TextView
+        style="@style/Hinagi.Card.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/phone_feature_blocked_by_android" />
+
+    <TextView
+        style="@style/Hinagi.Card.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/phone_feature_blocked_intro" />
+
+    <TextView
+        style="@style/Hinagi.Card.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/phone_feature_blocked_step_settings" />
+
+    <TextView
+        android:id="@+id/blocked_by_android_permissions_label"
+        style="@style/Hinagi.Card.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" />
+
+    <TextView
+        android:id="@+id/blocked_by_android_feature_label"
+        style="@style/Hinagi.Card.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/settings_button"
+        style="@style/NeutralButton"
+        android:layout_marginTop="16dp"
+        android:text="@string/phone_feature_go_to_settings"
+        app:backgroundTint="?attr/colorSurface" />
+</app.hinagi.frame.RowCard>

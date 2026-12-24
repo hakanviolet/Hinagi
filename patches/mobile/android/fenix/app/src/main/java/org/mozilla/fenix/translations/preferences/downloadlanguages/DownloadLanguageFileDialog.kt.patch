@@ -1,0 +1,170 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguageFileDialog.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguageFileDialog.kt
+index e879f4f3..a574a2e8 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguageFileDialog.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/translations/preferences/downloadlanguages/DownloadLanguageFileDialog.kt
+@@ -4,13 +4,11 @@
+ 
+ package org.mozilla.fenix.translations.preferences.downloadlanguages
+ 
+-import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.defaultMinSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.selection.toggleable
+ import androidx.compose.material3.Checkbox
+@@ -29,8 +27,8 @@ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.window.Dialog
+-import mozilla.components.compose.base.button.FilledButton
+ import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.AlertDialog
+ import mozilla.components.compose.base.theme.PreviewThemeProvider
+ import mozilla.components.compose.base.theme.Theme
+ import mozilla.components.feature.downloads.DefaultFileSizeFormatter
+@@ -61,78 +59,57 @@ fun DownloadLanguageFileDialog(
+     onConfirmDownload: () -> Unit,
+     onCancel: () -> Unit,
+ ) {
+-    Dialog(onDismissRequest = {}) {
+-        Column(
+-            modifier =
+-                Modifier.background(
+-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+-                        shape = MaterialTheme.shapes.small,
+-                    )
+-                    .padding(16.dp)
+-        ) {
+-            val title =
+-                if (downloadLanguageDialogType is DownloadLanguageFileDialogType.TranslationRequest) {
++    val isEverything =
++        downloadLanguageDialogType is DownloadLanguageFileDialogType.AllLanguages ||
++            downloadLanguageDialogType is DownloadLanguageFileDialogType.TranslationRequest
++    AlertDialog(
++        onDismissRequest = {},
++        confirmButton = {
++            TextButton(
++                text =
+                     stringResource(
+-                        R.string.translations_download_language_file_dialog_title,
+-                        fileSizeFormatter.formatSizeInBytes(fileSize ?: 0L),
+-                    )
+-                } else {
++                        if (isEverything) {
++                            R.string.download_language_file_dialog_positive_button_text_all_languages
++                        } else {
++                            R.string.download_language_file_dialog_positive_button_text
++                        }
++                    ),
++                onClick = onConfirmDownload,
++            )
++        },
++        dismissButton = {
++            TextButton(
++                text = stringResource(id = R.string.download_language_file_dialog_negative_button_text),
++                onClick = onCancel,
++            )
++        },
++        title = {
++            Text(
++                text =
+                     stringResource(
+-                        R.string.download_language_file_dialog_title,
++                        if (downloadLanguageDialogType is DownloadLanguageFileDialogType.TranslationRequest) {
++                            R.string.translations_download_language_file_dialog_title
++                        } else {
++                            R.string.download_language_file_dialog_title
++                        },
+                         fileSizeFormatter.formatSizeInBytes(fileSize ?: 0L),
+-                    )
+-                }
+-            Text(
+-                text = title,
++                    ),
+                 modifier = Modifier.semantics { heading() },
+-                color = MaterialTheme.colorScheme.onSurface,
+-                style = FirefoxTheme.typography.headline5,
+             )
++        },
++        text = {
++            Column {
++                if (isEverything) {
++                    Text(text = stringResource(R.string.download_language_file_dialog_message_all_languages))
++                }
+ 
+-            if (
+-                downloadLanguageDialogType is DownloadLanguageFileDialogType.AllLanguages ||
+-                    downloadLanguageDialogType is DownloadLanguageFileDialogType.TranslationRequest
+-            ) {
+-                Text(
+-                    text = stringResource(R.string.download_language_file_dialog_message_all_languages),
+-                    modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                    style = FirefoxTheme.typography.body2,
++                DownloadLanguageFileDialogCheckbox(
++                    isCheckBoxEnabled = isCheckBoxEnabled,
++                    onSavingModeStateChange = onSavingModeStateChange,
+                 )
+             }
+-
+-            DownloadLanguageFileDialogCheckbox(
+-                isCheckBoxEnabled = isCheckBoxEnabled,
+-                onSavingModeStateChange = onSavingModeStateChange,
+-            )
+-
+-            val primaryButtonText: String =
+-                if (
+-                    downloadLanguageDialogType is DownloadLanguageFileDialogType.AllLanguages ||
+-                        downloadLanguageDialogType is DownloadLanguageFileDialogType.TranslationRequest
+-                ) {
+-                    stringResource(id = R.string.download_language_file_dialog_positive_button_text_all_languages)
+-                } else {
+-                    stringResource(id = R.string.download_language_file_dialog_positive_button_text)
+-                }
+-
+-            FilledButton(
+-                text = primaryButtonText,
+-                modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
+-                onClick = {
+-                    onConfirmDownload()
+-                },
+-            )
+-
+-            TextButton(
+-                text = stringResource(id = R.string.download_language_file_dialog_negative_button_text),
+-                modifier = Modifier.fillMaxWidth(),
+-                onClick = {
+-                    onCancel()
+-                },
+-            )
+-        }
+-    }
++        },
++    )
+ }
+ 
+ @Composable
+@@ -148,15 +125,16 @@ private fun DownloadLanguageFileDialogCheckbox(
+                     role = Role.Checkbox,
+                     onValueChange = onSavingModeStateChange,
+                 )
+-                .defaultMinSize(minHeight = 56.dp)
++                .fillMaxWidth()
++                .defaultMinSize(minHeight = 48.dp)
+     ) {
+         Checkbox(
+             modifier = Modifier.align(Alignment.CenterVertically).clearAndSetSemantics {},
+             checked = isCheckBoxEnabled,
+-            onCheckedChange = onSavingModeStateChange,
++            onCheckedChange = null,
+         )
+ 
+-        Spacer(modifier = Modifier.width(20.dp))
++        Spacer(modifier = Modifier.width(12.dp))
+ 
+         Text(
+             modifier = Modifier.align(Alignment.CenterVertically),

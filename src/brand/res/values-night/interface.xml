@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <!-- The same by night. -->
+    <color name="fx_mobile_primary">#F48A64</color>
+    <color name="fx_mobile_on_primary">#1E1F25</color>
+    <color name="fx_mobile_primary_container">#493633</color>
+    <color name="fx_mobile_on_primary_container">#F5F3F0</color>
+    <color name="fx_mobile_primary_inverse">#B6522D</color>
+    <color name="fx_mobile_secondary">#AAA8A8</color>
+    <color name="fx_mobile_on_secondary">#242428</color>
+    <color name="fx_mobile_secondary_container">#493633</color>
+    <color name="fx_mobile_on_secondary_container">#F5F3F0</color>
+    <color name="fx_mobile_tertiary">#F48A64</color>
+    <color name="fx_mobile_on_tertiary">#1E1F25</color>
+    <color name="fx_mobile_tertiary_container">#493633</color>
+    <color name="fx_mobile_on_tertiary_container">#F5F3F0</color>
+    <color name="fx_mobile_information">#F48A64</color>
+    <color name="fx_mobile_on_information">#1E1F25</color>
+    <color name="fx_mobile_information_container">#493633</color>
+    <color name="fx_mobile_on_information_container">#F5F3F0</color>
+    <color name="fx_mobile_background">#242428</color>
+    <color name="fx_mobile_on_background">#F5F3F0</color>
+    <color name="fx_mobile_surface">#242428</color>
+    <color name="fx_mobile_on_surface">#F5F3F0</color>
+    <color name="fx_mobile_surface_variant">#2D2D31</color>
+    <color name="fx_mobile_on_surface_variant">#AAA8A8</color>
+    <color name="fx_mobile_surface_inverse">#F7F6F4</color>
+    <color name="fx_mobile_on_surface_inverse">#1E1F25</color>
+    <color name="fx_mobile_outline">#636264</color>
+    <color name="fx_mobile_outline_variant">#3D3D40</color>
+    <color name="fx_mobile_sheet_outline">#242428</color>
+    <color name="fx_mobile_surface_bright">#242428</color>
+    <color name="fx_mobile_surface_dim">#2D2D31</color>
+    <color name="fx_mobile_surface_container">#242428</color>
+    <color name="fx_mobile_surface_container_high">#242428</color>
+    <color name="fx_mobile_surface_container_highest">#2D2D31</color>
+    <color name="fx_mobile_surface_container_low">#242428</color>
+    <color name="fx_mobile_surface_container_lowest">#242428</color>
+    <color name="fx_mobile_surface_container_selected">#493633</color>
+    <color name="fx_mobile_icon_private">#AFA0DA</color>
+    <color name="fx_mobile_action_color_primary_disabled">#2D2D31</color>
+    <color name="fx_mobile_text_color_action_primary_disabled">#818081</color>
+    <color name="fx_mobile_autofill_text">#2EF48A64</color>
+    <color name="fx_mobile_selected_text">#47F48A64</color>
+    <color name="accent_normal_theme">#F48A64</color>
+    <color name="prompt_login_edit_text_cursor_color_normal_theme">#F48A64</color>
+    <color name="fx_mobile_icon_color_accent_violet">#F48A64</color>
+    <color name="search_bar_widget_background">#242428</color>
+    <color name="search_bar_widget_button_background">#2D2D31</color>
+    <color name="search_bar_widget_divider">#3D3D40</color>
+    <color name="protections_dashboard_chip_background">#493633</color>
+    <color name="protections_dashboard_chip_text">#F5F3F0</color>
+    <color name="protections_dashboard_progress_bar">#F48A64</color>
+    <color name="protections_dashboard_gradient_start">#2D2D31</color>
+    <color name="protections_dashboard_gradient_end">#493633</color>
+    <color name="fx_mobile_splashscreen_background">#17171B</color>
+</resources>

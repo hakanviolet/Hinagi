@@ -1,0 +1,46 @@
+diff --git a/mobile/android/fenix/app/messaging-evergreen-messages.fml.yaml b/mobile/android/fenix/app/messaging-evergreen-messages.fml.yaml
+index 7c21cdbd..db4d0d02 100644
+--- a/mobile/android/fenix/app/messaging-evergreen-messages.fml.yaml
++++ b/mobile/android/fenix/app/messaging-evergreen-messages.fml.yaml
+@@ -22,41 +22,6 @@ import:
+     channel: release
+     features:
+       messaging:
+-        # This message displays on the homescreen, asking the user to set Firefox as the default.
+-        # It is triggered after a minimum of 4 launches of the app.
+-        - value:
+-            messages:
+-              default-browser:
+-                title: default_browser_experiment_card_title
+-                text: default_browser_experiment_card_text
+-                surface: homescreen
+-                action: "MAKE_DEFAULT_BROWSER"
+-                trigger-if-all:
+-                  - USER_ESTABLISHED_INSTALL
+-                  - ANDROID_API_BELOW_29
+-                exclude-if-any:
+-                  - I_AM_DEFAULT_BROWSER
+-                style: PERSISTENT
+-                button-label: preferences_set_as_default_browser
+-            triggers:
+-              USER_ESTABLISHED_INSTALL: "number_of_app_launches >=4"
+-              ANDROID_API_BELOW_29: "android_version < 29"
+-
+-        # This message displays as a 'push' notification, asking the user to set Firefox as the default.
+-        # It is triggered three days after install.
+-        - value:
+-            messages:
+-              default-browser-notification:
+-                title: nimbus_notification_default_browser_title
+-                text: nimbus_notification_default_browser_text
+-                surface: notification
+-                style: NOTIFICATION
+-                trigger-if-all:
+-                  - DAY_3_AFTER_INSTALL
+-                exclude-if-any:
+-                  - I_AM_DEFAULT_BROWSER
+-                action: MAKE_DEFAULT_BROWSER
+-
+         # This message displays as a microsurvey prompt after the user taps on the `Print` menu.
+         - channel: developer
+           value:

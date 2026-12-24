@@ -1,0 +1,136 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
+index 7da500bd..9e0efe22 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
+@@ -32,7 +32,6 @@ import androidx.annotation.IdRes
+ import androidx.annotation.VisibleForTesting
+ import androidx.appcompat.app.ActionBar
+ import androidx.appcompat.widget.Toolbar
+-import androidx.core.app.NotificationManagerCompat
+ import androidx.core.net.toUri
+ import androidx.core.os.BundleCompat
+ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+@@ -46,6 +45,10 @@ import androidx.navigation.NavDirections
+ import androidx.navigation.fragment.NavHostFragment
+ import androidx.navigation.ui.AppBarConfiguration
+ import androidx.navigation.ui.NavigationUI
++import app.hinagi.frame.Tailor
++import app.hinagi.shell.Shell
++import app.hinagi.shell.coverPage
++import app.hinagi.split.Panes
+ import java.util.Locale
+ import kotlinx.coroutines.Dispatchers.IO
+ import kotlinx.coroutines.Dispatchers.Main
+@@ -126,9 +129,7 @@ import org.mozilla.fenix.components.appstate.SupportedMenuNotifications
+ import org.mozilla.fenix.components.menu.MenuAccessPoint
+ import org.mozilla.fenix.components.menu.share.QRCodeDialogFragment
+ import org.mozilla.fenix.components.metrics.BreadcrumbsRecorder
+-import org.mozilla.fenix.components.metrics.GrowthDataWorker
+ import org.mozilla.fenix.components.metrics.InstallReferrerHandlingService
+-import org.mozilla.fenix.components.metrics.fonts.FontEnumerationWorker
+ import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
+ import org.mozilla.fenix.components.share.SEND_TO_DEVICES_ACTION
+ import org.mozilla.fenix.components.share.SendToDevicesDialogFragment
+@@ -178,9 +179,7 @@ import org.mozilla.fenix.home.topsites.DefaultPinnedSitesBinding
+ import org.mozilla.fenix.ipprotection.store.ErrorMessages
+ import org.mozilla.fenix.ipprotection.store.IPProtectionInfoPrompter
+ import org.mozilla.fenix.messaging.FenixMessageSurfaceId
+-import org.mozilla.fenix.messaging.MessageNotificationWorker
+ import org.mozilla.fenix.nimbus.FxNimbus
+-import org.mozilla.fenix.onboarding.ensureMarketingChannelExists
+ import org.mozilla.fenix.onboarding.seedOnboardingCompletedTimestampForDebugIfNeeded
+ import org.mozilla.fenix.pbmlock.DefaultPrivateBrowsingLockStorage
+ import org.mozilla.fenix.pbmlock.PrivateBrowsingLockFeature
+@@ -225,6 +224,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+     lateinit var themeManager: ThemeManager
+     lateinit var browsingModeManager: BrowsingModeManager
+ 
++    /** Everything around the page. Custom tabs do without it. */
++    var shell: Shell? = null
++        private set
++
+     private var isVisuallyComplete = false
+ 
+     @VisibleForTesting internal var isDeferringIntentsUntilOnboardingCompletes = false
+@@ -604,7 +607,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+             }
+         }
+ 
++        Tailor(this)
+         setContentView(binding.root)
++        if (this !is ExternalAppBrowserActivity) {
++            shell = Shell(this, navHost.navController, savedInstanceState)
++        }
+         ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
+ 
+         privateNotificationObserver =
+@@ -791,6 +798,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+ 
+     final override fun onSaveInstanceState(outState: Bundle) {
+         super.onSaveInstanceState(outState)
++        shell?.save(outState)
+         pendingSendToDevicesTab?.let {
+             outState.putParcelable(PENDING_SEND_TO_DEVICES_TAB_KEY, it)
+         }
+@@ -879,24 +887,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+                 Events.defaultBrowserChanged.record(NoExtras())
+             }
+ 
+-            GrowthDataWorker.sendActivatedSignalIfNeeded(applicationContext)
+-            FontEnumerationWorker.sendActivatedSignalIfNeeded(applicationContext)
+-
+             if (components.core.sentFromFirefoxManager.shouldShowSnackbar) {
+                 components.appStore.dispatch(ShareAction.ShareToWhatsApp)
+             }
+         }
+ 
+-        lifecycleScope.launch(IO) {
+-            // Register the [MARKETING_CHANNEL_ID] channel so that it appears in the Android Settings App.
+-            ensureMarketingChannelExists(applicationContext)
+-            if (NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {
+-                MessageNotificationWorker.setMessageNotificationWorker(applicationContext)
+-            } else {
+-                MessageNotificationWorker.cancelMessageNotificationWorker(applicationContext)
+-            }
+-        }
+-
+         onBackPressedCallback.isEnabled = true
+ 
+         // This was done in order to refresh search engines when app is running in background
+@@ -927,13 +922,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+ 
+         ProfilerMarkers.homeActivityOnStart(binding.rootContainer, components.core.engine.profiler)
+ 
+-        if (components.settings.longfoxPeekAnimationShownCount < Settings.LONGFOX_PEEK_ANIMATION_MAX_SHOWS) {
+-            components.settings.appLaunchCount++
+-            components.appStore.dispatch(
+-                AppAction.UpdateShowFoxPeekAnimation(components.settings.shouldShowLongfoxPeekAnimationThisTime())
+-            )
+-        }
+-
+         components.core.engine.profiler?.addMarker(
+             MarkersActivityLifecycleCallbacks.MARKER_NAME,
+             startProfilerTime,
+@@ -1073,6 +1061,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+     /** Handles intents received when the activity is open. */
+     final override fun onNewIntent(intent: Intent) {
+         super.onNewIntent(intent)
++        // Coming back from the launcher changes nothing on screen.
++        if (intent.action != Intent.ACTION_MAIN) shell?.clear()
+         handleNewIntent(intent)
+         startupPathProvider.onIntentReceived(intent)
+     }
+@@ -1251,8 +1241,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+     ): View? =
+         when (name) {
+             EngineView::class.java.name ->
+-                components.core.engine
+-                    .createView(context, attrs)
++                Panes(context, attrs) {
++                        components.core.engine.createView(context).apply {
++                            coverPage(isPrivate = browsingModeManager.mode.isPrivate)
++                        }
++                    }
+                     .apply {
+                         selectionActionDelegate =
+                             DefaultSelectionActionDelegate(

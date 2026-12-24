@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="14dp"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/mozac_ic_passkey_24"
+            app:tint="?attr/colorPrimary" />
+
+        <TextView
+            android:id="@+id/message"
+            style="@style/Hinagi.Card.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            tools:text="example.com wants to create a passkey for rp.example.com." />
+    </LinearLayout>
+
+    <app.hinagi.frame.ButtonRow
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp">
+
+        <Button
+            android:id="@+id/allow_button"
+            style="@style/Hinagi.Card.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/deny_button"
+            style="@style/Hinagi.Card.Button.Quiet"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </app.hinagi.frame.ButtonRow>
+</LinearLayout>

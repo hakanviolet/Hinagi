@@ -1,0 +1,20 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/BrowserMenuConfiguration.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/BrowserMenuConfiguration.kt
+index bc96f73c..7529f08b 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/BrowserMenuConfiguration.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/BrowserMenuConfiguration.kt
+@@ -30,7 +30,6 @@ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Passwords
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Print
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Quit
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Refresh
+-import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.ReportBrokenSite
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.SaveAsPdf
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.SaveToCollection
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Settings
+@@ -175,7 +174,6 @@ object BrowserMenuConfiguration {
+                                     Translate,
+                                     SummarizePage,
+                                     MoveToNormalTabs,
+-                                    ReportBrokenSite,
+                                     Shortcut,
+                                     AddToHomeScreen,
+                                     TabGroup,

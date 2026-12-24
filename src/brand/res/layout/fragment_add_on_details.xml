@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="14dp">
+
+        <TextView
+            android:id="@+id/details"
+            style="@style/Hinagi.Card.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="28dp"
+            android:layout_marginBottom="18dp"
+            android:textColorLink="?attr/colorPrimary"
+            tools:text="@tools:sample/lorem/random" />
+
+        <!-- Firefox hides the lines between the rows along with them. There are none here. -->
+        <app.hinagi.frame.RowCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/author_label"
+                    style="@style/Hinagi.Card.Fact"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mozac_feature_addons_author" />
+
+                <TextView
+                    android:id="@+id/author_text"
+                    style="@style/Hinagi.Card.Fact.Value"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    tools:text="Deniz" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/author_divider"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/version_label"
+                    style="@style/Hinagi.Card.Fact"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mozac_feature_addons_version" />
+
+                <TextView
+                    android:id="@+id/version_text"
+                    style="@style/Hinagi.Card.Fact.Value"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    tools:text="1.2.3" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/version_divider"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/last_updated_label"
+                    style="@style/Hinagi.Card.Fact"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mozac_feature_addons_last_updated" />
+
+                <TextView
+                    android:id="@+id/last_updated_text"
+                    style="@style/Hinagi.Card.Fact.Value"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    tools:text="16 Eki 2026" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/last_updated_divider"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/rating_label"
+                    style="@style/Hinagi.Card.Fact"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/mozac_feature_addons_rating" />
+
+                <RatingBar
+                    android:id="@+id/rating_view"
+                    style="@style/Widget.AppCompat.RatingBar.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:isIndicator="true"
+                    android:numStars="5" />
+
+                <TextView
+                    android:id="@+id/review_count"
+                    style="@style/Hinagi.Card.Fact.Value"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="8dp"
+                    tools:text="591.642" />
+            </LinearLayout>
+        </app.hinagi.frame.RowCard>
+
+        <app.hinagi.frame.RowCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginEnd="12dp">
+
+            <TextView
+                android:id="@+id/home_page_label"
+                style="@style/Hinagi.Card.Fact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/mozac_feature_addons_home_page"
+                android:textColor="?attr/colorPrimary" />
+
+            <View
+                android:id="@+id/home_page_divider"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <View
+                android:id="@+id/detail_url_divider"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/detail_url"
+                style="@style/Hinagi.Card.Fact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="@string/mozac_feature_addons_more_info_link_2"
+                android:textColor="?attr/colorPrimary" />
+        </app.hinagi.frame.RowCard>
+    </LinearLayout>
+</ScrollView>

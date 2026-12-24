@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/iconpicker/ui/AppIconSelection.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/iconpicker/ui/AppIconSelection.kt
+index b884bdd3..10bda06d 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/iconpicker/ui/AppIconSelection.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/iconpicker/ui/AppIconSelection.kt
+@@ -398,7 +398,7 @@ private fun AppIconOptionPreview(@PreviewParameter(PreviewThemeProvider::class)
+ @Composable
+ private fun AppIconOptionWithSubtitlePreview(@PreviewParameter(PreviewThemeProvider::class) theme: Theme) {
+     FirefoxTheme(theme) {
+-        AppIconOption(AppIcon.AppMomo, false) {}
++        AppIconOption(AppIcon.AppDefault, true) {}
+     }
+ }
+ 

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:foreground="@drawable/hinagi_window_edge"
+    android:orientation="@integer/mtrl_calendar_header_orientation"
+    tools:viewBindingIgnore="true">
+
+    <include layout="@layout/mtrl_picker_header_dialog" />
+
+    <LinearLayout
+        android:id="@+id/mtrl_calendar_main_pane"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/mtrl_calendar_frame"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="@dimen/mtrl_calendar_content_padding"
+            android:paddingEnd="@dimen/mtrl_calendar_content_padding"
+            android:paddingBottom="@dimen/mtrl_calendar_bottom_padding" />
+
+        <include
+            layout="@layout/mtrl_picker_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
+</LinearLayout>

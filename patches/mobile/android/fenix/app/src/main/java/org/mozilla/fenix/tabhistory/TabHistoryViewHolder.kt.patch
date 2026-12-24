@@ -1,0 +1,30 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabhistory/TabHistoryViewHolder.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabhistory/TabHistoryViewHolder.kt
+index 73ae2156..d6fc8280 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabhistory/TabHistoryViewHolder.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabhistory/TabHistoryViewHolder.kt
+@@ -5,11 +5,10 @@
+ package org.mozilla.fenix.tabhistory
+ 
+ import androidx.recyclerview.widget.RecyclerView
+-import com.google.android.material.R as materialR
+ import mozilla.components.browser.icons.BrowserIcons
+-import mozilla.components.support.ktx.android.content.getColorFromAttr
+ import mozilla.components.support.ktx.util.URLStringUtils
+ import mozilla.components.ui.widgets.WidgetSiteItemView
++import org.mozilla.fenix.R
+ import org.mozilla.fenix.ext.components
+ import org.mozilla.fenix.ext.loadIntoView
+ 
+@@ -31,10 +30,7 @@ class TabHistoryViewHolder(
+         view.setText(label = item.title, caption = URLStringUtils.toLosslessDisplayUrl(item.url))
+         icons.loadIntoView(view.iconView, item.url)
+ 
+-        if (item.isSelected) {
+-            view.setBackgroundColor(view.context.getColorFromAttr(materialR.attr.colorPrimaryContainer))
+-        } else {
+-            view.background = null
+-        }
++        view.isSelected = item.isSelected
++        view.setBackgroundResource(R.drawable.hinagi_row)
+     }
+ }

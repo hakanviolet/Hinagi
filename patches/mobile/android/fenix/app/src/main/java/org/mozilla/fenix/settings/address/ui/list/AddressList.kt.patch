@@ -1,0 +1,69 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/list/AddressList.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/list/AddressList.kt
+index 52866e9e..274f7046 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/list/AddressList.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/address/ui/list/AddressList.kt
+@@ -4,16 +4,16 @@
+ 
+ package org.mozilla.fenix.settings.address.ui.list
+ 
+-import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.lazy.LazyColumn
+-import androidx.compose.foundation.lazy.items
+ import androidx.compose.material3.Surface
+ import androidx.compose.runtime.Composable
+-import androidx.compose.ui.Modifier
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.tooling.preview.PreviewParameter
+ import androidx.compose.ui.unit.dp
++import app.hinagi.frame.GroupCard
++import app.hinagi.frame.groupCard
+ import mozilla.components.compose.base.annotation.FlexibleWindowPreview
+ import mozilla.components.compose.base.theme.PreviewThemeProvider
+ import mozilla.components.compose.base.theme.Theme
+@@ -38,23 +38,29 @@ fun AddressList(
+     onAddressClick: (Address) -> Unit,
+     onAddAddressButtonClick: () -> Unit,
+ ) {
+-    LazyColumn {
+-        items(addresses) { address ->
+-            TextListItem(
+-                label = address.name,
+-                modifier = Modifier.padding(start = 56.dp),
+-                description = address.getAddressLabel(),
+-                maxDescriptionLines = 2,
+-                onClick = { onAddressClick(address) },
+-            )
+-        }
++    LazyColumn(contentPadding = PaddingValues(top = 14.dp)) {
++        groupCard(
++            rows =
++                addresses.map { address ->
++                    @Composable {
++                        TextListItem(
++                            label = address.name,
++                            description = address.getAddressLabel(),
++                            maxDescriptionLines = 2,
++                            onClick = { onAddressClick(address) },
++                        )
++                    }
++                }
++        )
+ 
+         item {
+-            IconListItem(
+-                label = stringResource(R.string.preferences_addresses_add_address),
+-                beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
+-                onClick = onAddAddressButtonClick,
+-            )
++            GroupCard {
++                IconListItem(
++                    label = stringResource(R.string.preferences_addresses_add_address),
++                    beforeIconPainter = painterResource(iconsR.drawable.mozac_ic_plus_24),
++                    onClick = onAddAddressButtonClick,
++                )
++            }
+         }
+     }
+ }

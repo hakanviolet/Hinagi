@@ -1,0 +1,28 @@
+diff --git a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/identitycredential/SelectProviderDialogFragment.kt b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/identitycredential/SelectProviderDialogFragment.kt
+index d0a5d881..b6adda31 100644
+--- a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/identitycredential/SelectProviderDialogFragment.kt
++++ b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/identitycredential/SelectProviderDialogFragment.kt
+@@ -8,12 +8,9 @@ import android.app.Dialog
+ import android.content.DialogInterface
+ import android.os.Bundle
+ import androidx.annotation.VisibleForTesting
+-import androidx.compose.foundation.isSystemInDarkTheme
+-import androidx.compose.material3.MaterialTheme
+-import androidx.compose.material3.darkColorScheme
+-import androidx.compose.material3.lightColorScheme
+ import androidx.fragment.compose.content
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder
++import mozilla.components.compose.base.theme.HostTheme
+ import mozilla.components.concept.identitycredential.Provider
+ import mozilla.components.feature.prompts.dialog.KEY_PROMPT_UID
+ import mozilla.components.feature.prompts.dialog.KEY_SESSION_ID
+@@ -41,8 +38,7 @@ internal class SelectProviderDialogFragment : PromptDialogFragment() {
+     }
+ 
+     internal fun createDialogContentView() = content {
+-        val colors = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+-        MaterialTheme(colors) {
++        HostTheme {
+             SelectProviderDialog(
+                 providers = providers,
+                 onProviderClick = ::onProviderChange,

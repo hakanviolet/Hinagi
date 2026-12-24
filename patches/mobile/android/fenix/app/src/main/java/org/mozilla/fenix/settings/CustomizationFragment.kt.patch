@@ -1,0 +1,56 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
+index b1eec0ca..3cd0e5d7 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
+@@ -19,6 +19,7 @@ import androidx.preference.Preference
+ import androidx.preference.PreferenceCategory
+ import androidx.preference.PreferenceFragmentCompat
+ import androidx.preference.SwitchPreferenceCompat
++import app.hinagi.shell.shell
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.launch
+@@ -123,6 +124,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+         bindLightTheme()
+         bindAutoBatteryTheme()
+         setupRadioGroups()
++        setupSidebarCategory()
+         bindHomepageSearchPosition()
+         setupToolbarCategory()
+         updateHomepageSearchPositionVisibility()
+@@ -142,6 +144,18 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+         )
+     }
+ 
++    /** Without room to pin the sidebar it always stays out of the way, and there is nothing to choose. */
++    private fun setupSidebarCategory() {
++        val shell = requireContext().shell
++        requirePreference<PreferenceCategory>(R.string.pref_key_hinagi_category_sidebar).isVisible =
++            shell?.hasRoomForSidebar == true
++        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_hinagi_compact_mode)
++            .setOnPreferenceChangeListener { _, isCompact ->
++                shell?.chooseCompact(isCompact as Boolean)
++                true
++            }
++    }
++
+     private fun updateToolbarShortcut() {
+         val category = requirePreference<PreferenceCategory>(R.string.pref_key_customization_category_toolbar_shortcut)
+         val settings = requireComponents.settings
+@@ -378,7 +392,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+ 
+     private fun setupToolbarLayout() {
+         (requirePreference(R.string.pref_key_customization_category_toolbar_layout) as PreferenceCategory).apply {
+-            isVisible = isTallWindow() && !isWideWindow()
++            isVisible = false
+         }
+ 
+         val layoutToggle = requirePreference<ToggleRadioButtonPreference>(R.string.pref_key_toolbar_expanded)
+@@ -460,6 +474,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+ 
+     override fun onConfigurationChanged(newConfig: Configuration) {
+         super.onConfigurationChanged(newConfig)
++        setupSidebarCategory()
+         setupToolbarLayout()
+         updateToolbarShortcut()
+     }

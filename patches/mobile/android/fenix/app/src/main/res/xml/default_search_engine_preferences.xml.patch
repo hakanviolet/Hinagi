@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/res/xml/default_search_engine_preferences.xml b/mobile/android/fenix/app/src/main/res/xml/default_search_engine_preferences.xml
+index 6e738ef8..9768788e 100644
+--- a/mobile/android/fenix/app/src/main/res/xml/default_search_engine_preferences.xml
++++ b/mobile/android/fenix/app/src/main/res/xml/default_search_engine_preferences.xml
+@@ -25,7 +25,7 @@
+     <PreferenceCategory
+         android:selectable="false"
+         app:iconSpaceReserved="false"
+-        android:layout="@layout/preference_category_no_icon_style">
++        android:layout="@layout/preference_category_empty">
+         <Preference
+             android:key="@string/pref_key_add_search_engine"
+             android:title="@string/search_engine_add_custom_search_engine_title"

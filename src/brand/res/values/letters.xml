@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <!-- What stands in for the icon of a site without one. -->
+    <array name="mozac_browser_icons_photon_palette">
+        <item>#B06057</item>
+        <item>#9D6C25</item>
+        <item>#6F7C2D</item>
+        <item>#258460</item>
+        <item>#00808E</item>
+        <item>#4577B0</item>
+        <item>#7F69AD</item>
+        <item>#A5608B</item>
+    </array>
+</resources>

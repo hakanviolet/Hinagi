@@ -1,0 +1,18 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
+index dd13cf15..13031622 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FeatureFlags.kt
+@@ -20,10 +20,8 @@ object FeatureFlags {
+     const val FX_SUGGEST = true
+ 
+     /**
+-     * Disables the Onboarding feature for debug builds by default. Set this to `true` if you need to access the
+-     * Onboarding feature for development purposes.
+-     *
+-     * ⚠️ DO NOT MODIFY THIS FLAG IN PRODUCTION.
++     * Firefox's first run asks people to accept Mozilla's terms and to share data with Mozilla. Hinagi has neither, so
++     * it starts with an empty Space.
+      */
+-    val onboardingFeatureEnabled = !Config.channel.isDebug
++    val onboardingFeatureEnabled = false
+ }

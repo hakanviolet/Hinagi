@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="14dp">
+
+        <app.hinagi.frame.RowCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioGroup
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <RadioButton
+                    android:id="@+id/ask_to_allow_radio"
+                    style="@style/Hinagi.Card.Setting.Option"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    tools:text="@string/preference_option_phone_feature_ask_to_allow" />
+
+                <RadioButton
+                    android:id="@+id/block_radio"
+                    style="@style/Hinagi.Card.Setting.Option"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    tools:text="@string/preference_option_phone_feature_blocked" />
+
+                <RadioButton
+                    android:id="@+id/third_radio"
+                    style="@style/Hinagi.Card.Setting.Option"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <RadioButton
+                    android:id="@+id/fourth_radio"
+                    style="@style/Hinagi.Card.Setting.Option"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </RadioGroup>
+        </app.hinagi.frame.RowCard>
+
+        <include layout="@layout/component_permissions_blocked_by_android" />
+    </LinearLayout>
+</ScrollView>

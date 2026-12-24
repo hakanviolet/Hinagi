@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/search_engine_scrollview"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/search_engine_wrapper"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/search_add_custom_engine_form_description"
+        android:importantForAutofill="noExcludeDescendants"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="14dp">
+
+        <TextView
+            style="@style/Hinagi.Card.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:labelFor="@id/edit_engine_name"
+            android:text="@string/search_add_custom_engine_name_label" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/custom_search_engine_name_field"
+            style="@style/Hinagi.Card.Input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:errorEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/edit_engine_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/search_add_custom_engine_name_hint_2"
+                android:inputType="text"
+                android:minHeight="@dimen/accessibility_min_height"
+                android:paddingStart="14dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="13dp"
+                android:textColorHint="?attr/colorOnSurfaceVariant" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            style="@style/Hinagi.Card.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:labelFor="@id/edit_search_string"
+            android:text="@string/search_add_custom_engine_url_label" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/custom_search_engine_search_string_field"
+            style="@style/Hinagi.Card.Input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:errorEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/edit_search_string"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/search_add_custom_engine_search_string_hint_2"
+                android:inputType="text"
+                android:minHeight="@dimen/accessibility_min_height"
+                android:paddingStart="14dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="13dp"
+                android:textColorHint="?attr/colorOnSurfaceVariant" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:id="@+id/custom_search_engines_learn_more_wrapper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="4dp">
+
+            <TextView
+                style="@style/Hinagi.Card.Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/search_add_custom_engine_search_string_example"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <org.mozilla.fenix.utils.LinkTextView
+                android:id="@+id/custom_search_engines_learn_more"
+                style="@style/Hinagi.Card.Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/accessibility_min_height"
+                android:text="@string/exceptions_empty_message_learn_more_link"
+                android:textColor="?attr/colorPrimary" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Hinagi.Card.Heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:labelFor="@id/edit_suggest_string"
+            android:text="@string/search_add_custom_engine_suggest_url_label" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/custom_search_engine_suggest_string_field"
+            style="@style/Hinagi.Card.Input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:errorEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/edit_suggest_string"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/search_add_custom_engine_suggest_string_hint"
+                android:inputType="text"
+                android:minHeight="@dimen/accessibility_min_height"
+                android:paddingStart="14dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="13dp"
+                android:textColorHint="?attr/colorOnSurfaceVariant" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:id="@+id/custom_search_suggestions_learn_more_wrapper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="4dp">
+
+            <TextView
+                style="@style/Hinagi.Card.Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/search_add_custom_engine_suggest_string_example_2"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <org.mozilla.fenix.utils.LinkTextView
+                android:id="@+id/custom_search_suggestions_learn_more"
+                style="@style/Hinagi.Card.Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/accessibility_min_height"
+                android:text="@string/exceptions_empty_message_learn_more_link"
+                android:textColor="?attr/colorPrimary" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/save_button"
+            style="@style/PositiveButton"
+            android:text="@string/search_custom_engine_save_button" />
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="@style/Widget.AppCompat.ProgressBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

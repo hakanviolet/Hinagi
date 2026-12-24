@@ -1,0 +1,149 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/PrivateSuggestionsCard.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/PrivateSuggestionsCard.kt
+index 3ef20429..f37dcf21 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/PrivateSuggestionsCard.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/PrivateSuggestionsCard.kt
+@@ -4,31 +4,21 @@
+ 
+ package org.mozilla.fenix.search.awesomebar
+ 
+-import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.Row
+-import androidx.compose.foundation.layout.Spacer
+-import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.width
+-import androidx.compose.material3.HorizontalDivider
+-import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.dp
+ import mozilla.components.compose.base.LinkText
+ import mozilla.components.compose.base.LinkTextState
+-import mozilla.components.compose.base.button.FilledButton
+ import mozilla.components.compose.base.button.TextButton
++import mozilla.components.compose.base.dialog.DialogButtons
+ import mozilla.components.compose.base.theme.Theme
+-import mozilla.components.ui.icons.R as iconsR
+ import org.mozilla.fenix.R
+ import org.mozilla.fenix.theme.FirefoxTheme
+ 
+@@ -50,76 +40,46 @@ internal fun PrivateSuggestionsCard(
+     onLearnMoreClick: () -> Unit = {},
+ ) {
+     Surface(modifier = modifier) {
+-        Column {
+-            Row(
+-                modifier =
+-                    Modifier.padding(
+-                        top = 20.dp,
+-                        start = 20.dp,
+-                        end = 20.dp,
+-                        bottom = 10.dp,
+-                    )
+-            ) {
+-                Icon(
+-                    painter = painterResource(iconsR.drawable.mozac_ic_information_24),
+-                    contentDescription = null,
+-                )
+-
+-                Spacer(modifier = Modifier.width(8.dp))
++        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
++            Text(
++                text = stringResource(R.string.search_suggestions_onboarding_title),
++                style = FirefoxTheme.typography.headline5,
++            )
+ 
+-                Column {
+-                    Text(
+-                        text = stringResource(R.string.search_suggestions_onboarding_title),
+-                        style = FirefoxTheme.typography.subtitle1,
+-                        maxLines = 2,
+-                    )
++            Text(
++                text = stringResource(R.string.search_suggestions_onboarding_text, stringResource(R.string.app_name)),
++                modifier = Modifier.padding(top = 8.dp),
++                style = FirefoxTheme.typography.body2,
++            )
+ 
+-                    Spacer(modifier = Modifier.height(12.dp))
++            LinkText(
++                text = stringResource(id = R.string.exceptions_empty_message_learn_more_link),
++                linkTextStates =
++                    listOf(
++                        LinkTextState(
++                            text = stringResource(id = R.string.exceptions_empty_message_learn_more_link),
++                            url = "",
++                            onClick = { onLearnMoreClick() },
++                        )
++                    ),
++                linkTextColor = MaterialTheme.colorScheme.tertiary,
++            )
+ 
+-                    Text(
+-                        text =
+-                            stringResource(
+-                                R.string.search_suggestions_onboarding_text,
+-                                stringResource(R.string.app_name),
+-                            ),
+-                        style = FirefoxTheme.typography.body2,
+-                        maxLines = 2,
+-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
++            DialogButtons(
++                confirmButton = {
++                    TextButton(
++                        text = stringResource(R.string.search_suggestions_onboarding_allow_button),
++                        onClick = onSearchSuggestionsInPrivateModeAllowed,
+                     )
+-
+-                    LinkText(
+-                        text = stringResource(id = R.string.exceptions_empty_message_learn_more_link),
+-                        linkTextStates =
+-                            listOf(
+-                                LinkTextState(
+-                                    text = stringResource(id = R.string.exceptions_empty_message_learn_more_link),
+-                                    url = "",
+-                                    onClick = { onLearnMoreClick() },
+-                                )
+-                            ),
+-                        linkTextColor = MaterialTheme.colorScheme.tertiary,
++                },
++                modifier = Modifier.padding(top = 14.dp),
++                dismissButton = {
++                    TextButton(
++                        text = stringResource(R.string.search_suggestions_onboarding_do_not_allow_button),
++                        onClick = onSearchSuggestionsInPrivateModeBlocked,
+                     )
+-
+-                    Spacer(modifier = Modifier.height(12.dp))
+-
+-                    Row(
+-                        modifier = Modifier.fillMaxWidth(),
+-                        horizontalArrangement = Arrangement.End,
+-                    ) {
+-                        TextButton(
+-                            text = stringResource(R.string.search_suggestions_onboarding_do_not_allow_button),
+-                            onClick = onSearchSuggestionsInPrivateModeBlocked,
+-                        )
+-
+-                        FilledButton(
+-                            text = stringResource(R.string.search_suggestions_onboarding_allow_button),
+-                            onClick = onSearchSuggestionsInPrivateModeAllowed,
+-                        )
+-                    }
+-                }
+-            }
+-
+-            HorizontalDivider()
++                },
++            )
+         }
+     }
+ }

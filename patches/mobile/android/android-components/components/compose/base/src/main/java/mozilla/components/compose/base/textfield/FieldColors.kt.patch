@@ -1,0 +1,33 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/FieldColors.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/FieldColors.kt
+new file mode 100644
+index 00000000..4725ba26
+--- /dev/null
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/FieldColors.kt
+@@ -0,0 +1,27 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++package mozilla.components.compose.base.textfield
++
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.TextFieldColors
++import androidx.compose.material3.TextFieldDefaults
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.graphics.Color
++
++/** The colors of a field that is a filled box without a line below or around it. */
++@Composable
++fun fieldColors(): TextFieldColors {
++    val box = MaterialTheme.colorScheme.surfaceContainerHighest
++    return TextFieldDefaults.colors(
++        focusedContainerColor = box,
++        unfocusedContainerColor = box,
++        disabledContainerColor = box,
++        errorContainerColor = box,
++        focusedIndicatorColor = Color.Transparent,
++        unfocusedIndicatorColor = Color.Transparent,
++        disabledIndicatorColor = Color.Transparent,
++        errorIndicatorColor = Color.Transparent,
++    )
++}

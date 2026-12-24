@@ -1,0 +1,185 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/dialog/AlertDialog.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/dialog/AlertDialog.kt
+new file mode 100644
+index 00000000..214b05d7
+--- /dev/null
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/dialog/AlertDialog.kt
+@@ -0,0 +1,179 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++package mozilla.components.compose.base.dialog
++
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.material3.BasicAlertDialog
++import androidx.compose.material3.Button
++import androidx.compose.material3.ButtonDefaults
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.ProvideTextStyle
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.material3.contentColorFor
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.SideEffect
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.Layout
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.unit.Constraints
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.window.DialogWindowProvider
++import mozilla.components.compose.base.theme.AcornTheme
++
++/**
++ * A window that asks something, laid out as a card. It takes the place of [androidx.compose.material3.AlertDialog].
++ *
++ * @param onDismissRequest Invoked when the user wants to close the window without an answer.
++ * @param confirmButton The main button, see [DialogButtons].
++ * @param modifier [Modifier] to be applied to the card.
++ * @param dismissButton The other button, if there is one.
++ * @param icon Optional icon next to the title.
++ * @param title Optional title, in a few words.
++ * @param text Optional text below the title.
++ */
++@OptIn(ExperimentalMaterial3Api::class)
++@Composable
++fun AlertDialog(
++    onDismissRequest: () -> Unit,
++    confirmButton: @Composable () -> Unit,
++    modifier: Modifier = Modifier,
++    dismissButton: @Composable () -> Unit = {},
++    icon: (@Composable () -> Unit)? = null,
++    title: (@Composable () -> Unit)? = null,
++    text: (@Composable () -> Unit)? = null,
++) {
++    BasicAlertDialog(onDismissRequest = onDismissRequest) {
++        (LocalView.current.parent as? DialogWindowProvider)?.window?.let { SideEffect { it.setDimAmount(DIM) } }
++
++        // Next to the card is outside of it, although the window goes on there.
++        val closeOnTap = Modifier.pointerInput(onDismissRequest) { detectTapGestures { onDismissRequest() } }
++        Box(closeOnTap.padding(horizontal = 24.dp)) {
++            Surface(
++                modifier = modifier.widthIn(max = 400.dp),
++                shape = MaterialTheme.shapes.extraLarge,
++                color = MaterialTheme.colorScheme.surfaceContainerHigh,
++                contentColor = MaterialTheme.colorScheme.onSurface,
++                shadowElevation = 8.dp,
++                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++            ) {
++                Column(Modifier.padding(20.dp)) {
++                    if (icon != null || title != null) {
++                        Row(
++                            modifier = Modifier.padding(bottom = 8.dp),
++                            horizontalArrangement = Arrangement.spacedBy(12.dp),
++                            verticalAlignment = Alignment.CenterVertically,
++                        ) {
++                            icon?.invoke()
++                            title?.let { ProvideTextStyle(AcornTheme.typography.headline5, it) }
++                        }
++                    }
++
++                    text?.let {
++                        Box(Modifier.weight(1f, fill = false)) { ProvideTextStyle(AcornTheme.typography.body2, it) }
++                    }
++
++                    DialogButtons(confirmButton, Modifier.padding(top = 18.dp), dismissButton)
++                }
++            }
++        }
++    }
++}
++
++/**
++ * The buttons below a question. Every [mozilla.components.compose.base.button.TextButton] among them gets a surface.
++ *
++ * They share the width if what they say fits. Otherwise each gets a line of its own, the main one on top.
++ *
++ * @param confirmButton The main button.
++ * @param modifier [Modifier] to be applied to the buttons as a whole.
++ * @param dismissButton The other button, if there is one.
++ */
++@Composable
++fun DialogButtons(
++    confirmButton: @Composable () -> Unit,
++    modifier: Modifier = Modifier,
++    dismissButton: @Composable () -> Unit = {},
++) {
++    Layout(
++        content = {
++            CompositionLocalProvider(LocalDialogButton provides DialogButton.MAIN, confirmButton)
++            CompositionLocalProvider(LocalDialogButton provides DialogButton.QUIET, dismissButton)
++        },
++        modifier = modifier,
++    ) { measurables, constraints ->
++        val gap = 8.dp.roundToPx()
++        val gaps = gap * (measurables.size - 1).coerceAtLeast(0)
++        val share = (constraints.maxWidth - gaps) / measurables.size.coerceAtLeast(1)
++        val isRow = measurables.all { it.maxIntrinsicWidth(Constraints.Infinity) <= share }
++        val buttons = measurables.map { it.measure(Constraints.fixedWidth(if (isRow) share else constraints.maxWidth)) }
++        val height = if (isRow) buttons.maxOfOrNull { it.height } ?: 0 else buttons.sumOf { it.height } + gaps
++
++        layout(constraints.maxWidth, height) {
++            var y = 0
++            buttons.forEachIndexed { index, button ->
++                if (isRow) {
++                    button.placeRelative((buttons.lastIndex - index) * (share + gap), 0)
++                } else {
++                    button.placeRelative(0, y)
++                    y += button.height + gap
++                }
++            }
++        }
++    }
++}
++
++/** What a [mozilla.components.compose.base.button.TextButton] stands for below a question. */
++internal enum class DialogButton {
++    MAIN,
++    QUIET,
++}
++
++/** Set below a question, null everywhere else. */
++internal val LocalDialogButton = staticCompositionLocalOf<DialogButton?> { null }
++
++/** Draws a [mozilla.components.compose.base.button.TextButton] whose label has the color [accent] below a question. */
++@Composable
++internal fun DialogButton(
++    kind: DialogButton,
++    text: String,
++    onClick: () -> Unit,
++    modifier: Modifier,
++    enabled: Boolean,
++    accent: Color,
++) {
++    val colors = MaterialTheme.colorScheme
++    val isMain = kind == DialogButton.MAIN
++    val surface = if (isMain) accent else colors.surfaceContainerHighest
++    val label = if (isMain) colors.contentColorFor(accent) else colors.onSurface
++    Button(
++        onClick = onClick,
++        modifier = modifier.heightIn(min = 46.dp),
++        enabled = enabled,
++        shape = MaterialTheme.shapes.medium,
++        colors = ButtonDefaults.buttonColors(surface, label),
++        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
++    ) {
++        Text(text = text, textAlign = TextAlign.Center, style = AcornTheme.typography.button)
++    }
++}
++
++private const val DIM = 0.36f

@@ -1,0 +1,19 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornTypography.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornTypography.kt
+index 1e6ad229..18d7b74e 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornTypography.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/AcornTypography.kt
+@@ -87,10 +87,10 @@ val defaultTypography =
+     AcornTypography(
+         headline5 =
+             DefaultTextStyle.copy(
+-                fontSize = 24.sp,
+-                fontWeight = FontWeight.W400,
+-                letterSpacing = 0.18.sp,
+-                lineHeight = 32.sp,
++                fontSize = 17.sp,
++                fontWeight = FontWeight.W500,
++                letterSpacing = 0.sp,
++                lineHeight = 22.sp,
+             ),
+         headline6 =
+             DefaultTextStyle.copy(

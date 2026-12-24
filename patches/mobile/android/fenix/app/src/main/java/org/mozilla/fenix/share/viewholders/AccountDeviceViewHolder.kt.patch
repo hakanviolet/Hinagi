@@ -1,0 +1,32 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/viewholders/AccountDeviceViewHolder.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/viewholders/AccountDeviceViewHolder.kt
+index ec703db4..cc3bc25a 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/viewholders/AccountDeviceViewHolder.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/share/viewholders/AccountDeviceViewHolder.kt
+@@ -8,9 +8,10 @@ import android.content.Context
+ import android.view.View
+ import androidx.annotation.LayoutRes
+ import androidx.annotation.VisibleForTesting
+-import androidx.core.content.ContextCompat.getColor
+ import androidx.recyclerview.widget.RecyclerView
++import com.google.android.material.R as materialR
+ import mozilla.components.concept.sync.DeviceType
++import mozilla.components.support.ktx.android.content.getColorFromAttr
+ import mozilla.components.ui.icons.R as iconsR
+ import org.mozilla.fenix.R
+ import org.mozilla.fenix.databinding.AccountShareListItemBinding
+@@ -46,13 +47,12 @@ class AccountDeviceViewHolder(
+     }
+ 
+     private fun bindView(option: SyncShareOption) {
+-        val (name, drawableRes, colorRes) = getNameIconBackground(context, option)
++        val (name, drawableRes) = getNameIconBackground(context, option)
+         val binding = AccountShareListItemBinding.bind(itemView)
+ 
+         binding.deviceIcon.apply {
+             setImageResource(drawableRes)
+-            background.setTint(getColor(context, colorRes))
+-            drawable.setTint(getColor(context, R.color.device_foreground))
++            drawable.setTint(context.getColorFromAttr(materialR.attr.colorOnSurface))
+         }
+         itemView.isClickable = option != SyncShareOption.Offline
+         binding.deviceName.text = name

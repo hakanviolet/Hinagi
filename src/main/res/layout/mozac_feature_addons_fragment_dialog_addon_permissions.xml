@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!-- Asks whether an extension may be installed, updated or given more permissions. The fragment comes from Firefox and
+     finds everything by id. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="18dp"
+            android:paddingBottom="6dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="44dp"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/hinagi_tile">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/icon"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        app:srcCompat="@drawable/mozac_ic_extension_24" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/title"
+                    style="@style/Hinagi.Card.Title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    tools:text="Add uBlock Origin" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/intro_text"
+                style="@style/Hinagi.Card.Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:visibility="gone"
+                tools:text="@string/mozac_feature_addons_updater_permissions_dialog_description"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/optional_or_required_text"
+                style="@style/Hinagi.Card.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="16dp"
+                android:accessibilityHeading="true"
+                tools:text="Required permissions:" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/permissions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/hinagi_group"
+                android:nestedScrollingEnabled="false"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="7dp" />
+
+            <TextView
+                android:id="@+id/optional_or_required_data_collection_text"
+                style="@style/Hinagi.Card.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:accessibilityHeading="true"
+                android:text="@string/mozac_feature_addons_permissions_dialog_heading_required_data_collection" />
+
+            <LinearLayout
+                android:id="@+id/data_collection_permissions_item"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/hinagi_group"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp">
+
+                <TextView
+                    android:id="@+id/data_collection_permissions"
+                    style="@style/Hinagi.Card.Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    tools:text="The developer says this extension collects: location, health information." />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/optional_settings_title"
+                style="@style/Hinagi.Card.Label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:accessibilityHeading="true"
+                android:text="@string/mozac_feature_addons_permissions_dialog_heading_optional_settings" />
+
+            <androidx.appcompat.widget.AppCompatCheckBox
+                android:id="@+id/allow_in_private_browsing"
+                style="@style/Hinagi.Card.Switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/mozac_feature_addons_settings_allow_in_private_browsing_2" />
+
+            <androidx.appcompat.widget.AppCompatCheckBox
+                android:id="@+id/technical_and_interaction_data"
+                style="@style/Hinagi.Card.Switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/mozac_feature_addons_permissions_dialog_technical_and_interaction_data"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <TextView
+                android:id="@+id/learn_more_link"
+                style="@style/Hinagi.Card.Link"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:minHeight="44dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/mozac_feature_addons_permissions_dialog_learn_more" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="18dp">
+
+        <Button
+            android:id="@+id/deny_button"
+            style="@style/Hinagi.Card.Button.Quiet"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="@string/mozac_feature_addons_permissions_dialog_cancel"
+            tools:ignore="ButtonStyle" />
+
+        <Button
+            android:id="@+id/allow_button"
+            style="@style/Hinagi.Card.Button"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/mozac_feature_addons_permissions_dialog_add"
+            tools:ignore="ButtonStyle" />
+    </LinearLayout>
+</LinearLayout>

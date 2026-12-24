@@ -1,0 +1,16 @@
+diff --git a/mobile/android/gradle/mozconfig.gradle b/mobile/android/gradle/mozconfig.gradle
+index f3b9f144..e8a975a7 100644
+--- a/mobile/android/gradle/mozconfig.gradle
++++ b/mobile/android/gradle/mozconfig.gradle
+@@ -242,7 +242,10 @@ def topobjdirProvider = providers.of(TopobjdirValueSource) {
+     }
+ }
+ 
+-def topobjdir = topobjdirProvider.get()
++// Hinagi: scripts/prepare.py writes the few files Gradle needs into obj-hinagi, so neither mach nor
++// the native toolchain is required. Fall back to mach when that directory is absent.
++def hinagiObjdir = new File(topsrcdir, 'obj-hinagi')
++def topobjdir = hinagiObjdir.isDirectory() ? hinagiObjdir.absolutePath : topobjdirProvider.get()
+ logger.debug("mozconfig.gradle> topobjdir=${topobjdir}")
+ 
+ def machEnvFile = new File(topobjdir, 'config.status.json')

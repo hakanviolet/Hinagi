@@ -1,0 +1,28 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerIntegration.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerIntegration.kt
+index 303e2774..37778b10 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerIntegration.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TranslationsBannerIntegration.kt
+@@ -42,6 +42,7 @@ import org.mozilla.fenix.utils.Settings
+  * @param browserScreenStore [BrowserScreenStore] to sync the current translations status from.
+  * @param binding [FragmentBrowserBinding] to inflate the banner into when needed.
+  * @param onExpand invoked when user wants to expand the translations controls.
++ * @param onShow invoked when the banner is about to be shown.
+  * @param mainDispatcher The [CoroutineDispatcher] on which the state observation and updates will occur. Defaults to
+  *   [Dispatchers.Main].
+  */
+@@ -51,6 +52,7 @@ class TranslationsBannerIntegration(
+     private val browserScreenStore: BrowserScreenStore,
+     private val binding: FragmentBrowserBinding,
+     private val onExpand: () -> Unit = {},
++    private val onShow: () -> Unit = {},
+     mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+ ) : AbstractBinding<BrowserScreenState>(browserScreenStore, mainDispatcher) {
+ 
+@@ -71,6 +73,7 @@ class TranslationsBannerIntegration(
+                 if (it.pageTranslationStatus.isTranslated) {
+                     observeFullScreenMediaState()
+                     getViewOrInflate().let { banner ->
++                        onShow()
+                         banner.isVisible = true
+                         banner.behavior =
+                             TranslationsBannerBehavior(

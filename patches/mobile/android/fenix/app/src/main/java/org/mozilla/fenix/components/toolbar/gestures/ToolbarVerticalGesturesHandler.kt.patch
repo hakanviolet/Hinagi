@@ -1,0 +1,24 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarVerticalGesturesHandler.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarVerticalGesturesHandler.kt
+index df88f055..a18111df 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarVerticalGesturesHandler.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarVerticalGesturesHandler.kt
+@@ -12,6 +12,7 @@ import androidx.core.graphics.toPoint
+ import androidx.core.view.ViewCompat
+ import androidx.core.view.WindowInsetsCompat
+ import androidx.navigation.NavController
++import app.hinagi.shell.shell
+ import kotlin.math.abs
+ import mozilla.telemetry.glean.private.NoExtras
+ import org.mozilla.fenix.GleanMetrics.Events
+@@ -93,6 +94,11 @@ class ToolbarVerticalGesturesHandler(
+         if (isSwipeValid()) {
+             Events.toolbarTabstraySwipe.record(NoExtras())
+ 
++            toolbarLayout.context.shell?.let {
++                it.showSidebar()
++                return false
++            }
++
+             navController.nav(
+                 navController.currentDestination?.id,
+                 NavGraphDirections.actionGlobalTabManagementFragment(

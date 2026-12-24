@@ -1,0 +1,111 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The colors come from the Space in front, see errorPageColors.js. The others are for a page that got none. */
+:root {
+  --panel: var(--day-panel, #fdf6f0);
+  --ink: var(--day-ink, #1f1b1a);
+  --muted: var(--day-muted, #6d645f);
+  --raised: var(--day-raised, #eae5de);
+  --accent: var(--day-accent, #ad5a1c);
+  --on-accent: var(--day-on-accent, #ffffff);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: var(--night-panel, #2a2529);
+    --ink: var(--night-ink, #f3ede9);
+    --muted: var(--night-muted, #b0a6a3);
+    --raised: var(--night-raised, #383237);
+    --accent: var(--night-accent, #ec9159);
+    --on-accent: var(--night-on-accent, #241a14);
+  }
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--panel);
+  color: var(--ink);
+  font: 14px / 1.55 sans-serif;
+  -moz-text-size-adjust: none;
+}
+
+#errorPageContainer {
+  align-content: center;
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 416px;
+  min-height: 100%;
+  overflow-wrap: break-word;
+  padding: 32px 28px;
+}
+
+#errorImage {
+  display: block;
+  height: 80px;
+  margin: 0 0 24px;
+  width: 80px;
+}
+
+h1 {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 28px;
+  margin: 0 0 10px;
+}
+
+p {
+  margin: 10px 0;
+}
+
+ul {
+  margin: 12px 0 0;
+  padding: 0;
+  padding-inline-start: 18px;
+}
+
+li {
+  margin: 6px 0;
+}
+
+li::marker {
+  color: var(--accent);
+}
+
+a {
+  color: var(--accent);
+}
+
+button {
+  background: var(--accent);
+  border: 0;
+  border-radius: 13px;
+  box-sizing: border-box;
+  color: var(--on-accent);
+  display: block;
+  font: 500 14px / 20px sans-serif;
+  margin: 8px 0 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  width: 100%;
+}
+
+button:active {
+  opacity: 0.82;
+}
+
+.buttonSecondary {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+#errorLongContent {
+  margin-bottom: 26px;
+}

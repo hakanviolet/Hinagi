@@ -1,0 +1,48 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarHorizontalGesturesHandler.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarHorizontalGesturesHandler.kt
+index ee3f5a7c..1a877d72 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarHorizontalGesturesHandler.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/gestures/ToolbarHorizontalGesturesHandler.kt
+@@ -17,13 +17,15 @@ import androidx.core.graphics.contains
+ import androidx.core.graphics.toPoint
+ import androidx.core.view.isVisible
+ import androidx.interpolator.view.animation.LinearOutSlowInInterpolator
++import app.hinagi.shell.shell
+ import kotlin.math.abs
+ import kotlin.math.max
+ import kotlin.math.min
+-import mozilla.components.browser.state.selector.getNormalOrPrivateTabs
++import mozilla.components.browser.state.selector.findTab
++import mozilla.components.browser.state.selector.normalTabs
++import mozilla.components.browser.state.selector.privateTabs
+ import mozilla.components.browser.state.selector.selectedTab
+ import mozilla.components.browser.state.state.TabSessionState
+-import mozilla.components.browser.state.state.isActive
+ import mozilla.components.browser.state.store.BrowserStore
+ import mozilla.components.feature.tabs.TabsUseCases
+ import mozilla.components.support.ktx.android.content.pixelSizeFor
+@@ -39,7 +41,6 @@ import org.mozilla.fenix.browser.SwipeGestureListener
+ import org.mozilla.fenix.browser.TabPreview
+ import org.mozilla.fenix.components.toolbar.gestures.ToolbarHorizontalGesturesHandler.Companion.GESTURE_FINISH_PERCENT
+ import org.mozilla.fenix.ext.components
+-import org.mozilla.fenix.ext.maxActiveTime
+ 
+ /** Handles intercepting touch events on the toolbar for swipe gestures and executes the necessary animations. */
+ @Suppress("LargeClass", "TooManyFunctions")
+@@ -177,10 +178,14 @@ class ToolbarHorizontalGesturesHandler(
+     private fun getDestination(): Destination {
+         val isLtr = activity.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_LTR
+         val currentTab = store.state.selectedTab ?: return Destination.None
++        val spaces = activity.components.spaces.current
+         val tabs =
+-            store.state.getNormalOrPrivateTabs(currentTab.content.private).filter {
+-                it.isActive(maxActiveTime)
+-            }
++            if (currentTab.content.private) {
++                store.state.privateTabs
++            } else {
++                // In the order of the sidebar, and no further than the Space goes.
++                spaces.inOrder(store.state.normalTabs.map { it.id }).mapNotNull(store.state::findTab)
++            }.filterNot { it.id == activity.shell?.splits?.of(currentTab.id)?.partnerOf(currentTab.id) }
+ 
+         val currentIndex = tabs.indexOfFirst { it.id == currentTab.id }
+ 

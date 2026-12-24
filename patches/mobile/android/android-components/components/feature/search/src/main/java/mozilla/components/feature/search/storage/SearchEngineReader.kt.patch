@@ -1,0 +1,14 @@
+diff --git a/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineReader.kt b/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineReader.kt
+index b85f067e..8197cfbd 100644
+--- a/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineReader.kt
++++ b/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/storage/SearchEngineReader.kt
+@@ -444,7 +444,8 @@ internal class SearchEngineReader(
+         val uriBuilder = template.toUri().buildUpon()
+         for (param in params) {
+             if (param.value == "{partnerCode}") {
+-                partnerCode?.let { uriBuilder.appendQueryParameter(param.name, it) }
++                // These codes tell a search engine that Mozilla sent the search. Hinagi is not Mozilla.
++                continue
+             } else if (param.value == "{acceptLanguages}") {
+                 uriBuilder.appendQueryParameter(param.name, applicationContext.getAcceptLanguage())
+             } else if (param.value != null) {

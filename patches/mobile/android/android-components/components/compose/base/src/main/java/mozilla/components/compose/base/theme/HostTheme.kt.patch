@@ -1,0 +1,25 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/HostTheme.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/HostTheme.kt
+new file mode 100644
+index 00000000..aa51c157
+--- /dev/null
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/theme/HostTheme.kt
+@@ -0,0 +1,19 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++package mozilla.components.compose.base.theme
++
++import androidx.compose.runtime.Composable
++
++/**
++ * The theme for what a component shows by itself, such as its windows. Each of them starts a composition of its own, so
++ * the theme of the app around it does not reach it.
++ *
++ * An app that does not look like [AcornTheme] says so by setting [provider] before it shows anything.
++ */
++object HostTheme {
++    var provider: @Composable (content: @Composable () -> Unit) -> Unit = { content -> AcornTheme(content = content) }
++
++    @Composable operator fun invoke(content: @Composable () -> Unit) = provider(content)
++}

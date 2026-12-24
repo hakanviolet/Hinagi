@@ -1,0 +1,22 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/info/InfoScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/info/InfoScreen.kt
+index e9eab748..8727ed41 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/info/InfoScreen.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/doh/info/InfoScreen.kt
+@@ -86,7 +86,7 @@ private fun Title(title: String) {
+     Row(
+         modifier =
+             Modifier.padding(
+-                start = 72.dp,
++                start = 16.dp,
+                 top = 6.dp,
+                 end = 16.dp,
+                 bottom = 6.dp,
+@@ -112,7 +112,7 @@ private fun BulletTextWithOptionalLink(
+     Row(
+         modifier =
+             modifier.padding(
+-                start = 72.dp,
++                start = 16.dp,
+                 top = 6.dp,
+                 end = 16.dp,
+                 bottom = 6.dp,

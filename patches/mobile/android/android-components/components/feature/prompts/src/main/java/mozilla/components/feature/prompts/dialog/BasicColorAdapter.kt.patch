@@ -1,0 +1,60 @@
+diff --git a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/BasicColorAdapter.kt b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/BasicColorAdapter.kt
+index e15b90e0..27486953 100644
+--- a/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/BasicColorAdapter.kt
++++ b/mobile/android/android-components/components/feature/prompts/src/main/java/mozilla/components/feature/prompts/dialog/BasicColorAdapter.kt
+@@ -5,13 +5,10 @@
+ package mozilla.components.feature.prompts.dialog
+ 
+ import android.graphics.Color
+-import android.graphics.Rect
+ import android.graphics.drawable.Drawable
+-import android.util.TypedValue
+ import android.view.LayoutInflater
+ import android.view.View
+ import android.view.ViewGroup
+-import android.widget.TextView
+ import androidx.annotation.ColorInt
+ import androidx.annotation.VisibleForTesting
+ import androidx.appcompat.content.res.AppCompatResources
+@@ -23,6 +20,7 @@ import androidx.recyclerview.widget.ListAdapter
+ import androidx.recyclerview.widget.RecyclerView
+ import mozilla.components.feature.prompts.R
+ import mozilla.components.support.utils.ColorUtils
++import mozilla.components.ui.icons.R as iconsR
+ 
+ /**
+  * Represents an item in the [BasicColorAdapter] list.
+@@ -65,23 +63,7 @@ internal class ColorViewHolder(
+     @VisibleForTesting @ColorInt internal var color: Int = Color.BLACK
+ 
+     private val checkDrawable: Drawable? by lazy {
+-        // Get the height of the row
+-        val typedValue = TypedValue()
+-        itemView.context.theme.resolveAttribute(
+-            android.R.attr.listPreferredItemHeight,
+-            typedValue,
+-            true,
+-        )
+-        var height = typedValue.getDimension(itemView.context.resources.displayMetrics).toInt()
+-
+-        // Remove padding for the shadow
+-        val backgroundPadding = Rect()
+-        AppCompatResources.getDrawable(itemView.context, R.drawable.color_picker_row_bg)?.getPadding(backgroundPadding)
+-        height -= backgroundPadding.top + backgroundPadding.bottom
+-
+-        AppCompatResources.getDrawable(itemView.context, R.drawable.color_picker_checkmark)?.apply {
+-            setBounds(0, 0, height, height)
+-        }
++        AppCompatResources.getDrawable(itemView.context, iconsR.drawable.mozac_ic_checkmark_24)?.mutate()
+     }
+ 
+     init {
+@@ -114,7 +96,7 @@ internal class ColorViewHolder(
+                 null
+             }
+         itemView.isActivated = colorItem.selected
+-        (itemView as TextView).setCompoundDrawablesRelative(check, null, null, null)
++        itemView.foreground = check
+     }
+ 
+     override fun onClick(v: View?) {

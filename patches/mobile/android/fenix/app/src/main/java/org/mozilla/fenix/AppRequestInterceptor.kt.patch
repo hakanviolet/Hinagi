@@ -1,0 +1,31 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt
+index 81166bea..348498f2 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/AppRequestInterceptor.kt
+@@ -6,12 +6,15 @@ package org.mozilla.fenix
+ 
+ import android.content.Context
+ import android.net.ConnectivityManager
++import android.net.Uri
+ import androidx.annotation.VisibleForTesting
+ import androidx.core.content.getSystemService
+ import androidx.core.net.toUri
+ import androidx.navigation.NavController
++import app.hinagi.frame.errorPageColors
+ import java.lang.ref.WeakReference
+ import mozilla.components.browser.errorpages.ErrorPages
++import mozilla.components.browser.errorpages.R as errorpagesR
+ import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
+ import mozilla.components.concept.engine.EngineSession
+ import mozilla.components.concept.engine.request.ErrorType
+@@ -107,7 +110,9 @@ class AppRequestInterceptor(
+                 archiveActionEnabled = archiveActionEnabled,
+             )
+ 
+-        return RequestInterceptor.ErrorResponse(errorPageUri)
++        val back = context.getString(errorpagesR.string.mozac_browser_errorpages_security_bad_cert_back)
++        val colors = errorPageColors(context.components.spaces.state.value.active.field, isPrivate)
++        return RequestInterceptor.ErrorResponse("$errorPageUri&backButton=${Uri.encode(back)}$colors")
+     }
+ 
+     /**

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <string name="about_content">%1$s, Firefox’un açık kaynak koduyla yapılmış bağımsız bir tarayıcıdır. Mozilla’nın ürünü değildir.</string>
+    <string name="firefox_suggest_header">Öneriler</string>
+    <string name="firefox_suggest_online_header">Öneriler</string>
+    <string name="preference_search_address_bar_fx_suggest">Adres çubuğu önerileri</string>
+    <string name="inactive_tabs_auto_close_message_description">Hinagi, son bir ayda görüntülemediğiniz sekmeleri kapatabilir.</string>
+    <string name="default_browser_experiment_card_text">Web sitelerindeki, e-postalardaki ve mesajlardaki bağlantılar otomatik olarak Hinagi’de açılsın.</string>
+    <string name="sign_in_create_account_text"><![CDATA[Hesabınız yok mu? Cihazlarınız arasında eşitlemek için <u>hesap açın</u>.]]></string>
+    <string name="startup_crash_body">%s açılırken bir sorun oluştu. Hiçbir yere bir şey gönderilmedi.</string>
+</resources>

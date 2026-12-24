@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<resources>
+    <!-- Sidebar -->
+    <string name="hinagi_sidebar_show">Show the sidebar</string>
+    <string name="hinagi_sidebar_hide">Hide the sidebar</string>
+    <string name="hinagi_address_hint">Search or enter address</string>
+    <string name="hinagi_site_info">Site information</string>
+    <string name="hinagi_page_menu">Page menu</string>
+    <string name="hinagi_paste">Paste</string>
+    <string name="hinagi_paste_and_go">Paste and go</string>
+    <string name="hinagi_new_tab">New tab</string>
+    <string name="hinagi_clear">Clear</string>
+    <string name="hinagi_private_tabs">Private tabs</string>
+    <string name="hinagi_places">Bookmarks, history and more</string>
+    <string name="hinagi_passwords">Passwords</string>
+    <string name="hinagi_extensions">Extensions</string>
+    <string name="hinagi_synced_tabs">Tabs from other devices</string>
+    <string name="hinagi_closed">Tab closed</string>
+    <string name="hinagi_undo">Undo</string>
+
+    <!-- Page menu. Leads from the extensions in the menu to the screen where they are switched off or removed. -->
+    <string name="hinagi_menu_manage">Manage</string>
+
+    <!-- A tab or pinned site -->
+    <string name="hinagi_entry_menu">Show options</string>
+    <!-- %1$s is the title of a tab. -->
+    <string name="hinagi_close_entry">Close %1$s</string>
+    <string name="hinagi_playing">Playing sound</string>
+    <string name="hinagi_pin">Pin</string>
+    <string name="hinagi_unpin">Unpin</string>
+    <string name="hinagi_pin_return">Back to the pinned page</string>
+    <string name="hinagi_pin_here">Pin this page instead</string>
+    <string name="hinagi_essential_add">Add to Essentials</string>
+    <string name="hinagi_essential_remove">Remove from Essentials</string>
+    <string name="hinagi_move_to_space">Move to Space</string>
+    <string name="hinagi_split">Open in split view</string>
+    <string name="hinagi_duplicate">Duplicate</string>
+    <string name="hinagi_copy_link">Copy link</string>
+    <string name="hinagi_share">Share</string>
+    <string name="hinagi_close">Close</string>
+    <string name="hinagi_cancel">Cancel</string>
+
+    <!-- Spaces. A Space is a set of tabs with a name, a symbol and colours. -->
+    <string name="hinagi_space_personal">Personal</string>
+    <string name="hinagi_space_work">Work</string>
+    <string name="hinagi_space_add">New Space</string>
+    <!-- %1$s is the name of a Space. -->
+    <string name="hinagi_space_menu">Options for %1$s</string>
+    <string name="hinagi_space_edit">Edit Space</string>
+    <string name="hinagi_space_move_back">Move left</string>
+    <string name="hinagi_space_move_on">Move right</string>
+    <string name="hinagi_space_remove">Delete Space</string>
+    <!-- %1$s is the name of a Space. -->
+    <string name="hinagi_space_remove_warning">Delete %1$s with all its tabs and pinned sites?</string>
+    <string name="hinagi_space_empty">Nothing open here yet</string>
+
+    <!-- Space editor -->
+    <string name="hinagi_editor_name">Name</string>
+    <string name="hinagi_editor_symbol">Symbol</string>
+    <string name="hinagi_editor_emoji">Emoji</string>
+    <string name="hinagi_editor_colors">Colours</string>
+    <string name="hinagi_editor_color_add">Add a colour</string>
+    <string name="hinagi_editor_color_remove">Remove a colour</string>
+    <string name="hinagi_editor_shuffle">Surprise me</string>
+    <string name="hinagi_editor_depth">Depth</string>
+    <string name="hinagi_editor_texture">Texture</string>
+    <string name="hinagi_editor_logins">Separate logins</string>
+    <string name="hinagi_editor_logins_note">Sites opened here from now on do not share cookies with other Spaces.</string>
+    <string name="hinagi_editor_done">Done</string>
+    <string name="hinagi_texture_none">None</string>
+    <string name="hinagi_texture_grain">Grain</string>
+    <string name="hinagi_texture_linen">Linen</string>
+    <string name="hinagi_texture_washi">Washi</string>
+
+    <!-- Colour presets -->
+    <string name="hinagi_preset_dawn">Dawn</string>
+    <string name="hinagi_preset_tide">Tide</string>
+    <string name="hinagi_preset_moss">Moss</string>
+    <string name="hinagi_preset_wisteria">Wisteria</string>
+    <string name="hinagi_preset_persimmon">Persimmon</string>
+    <string name="hinagi_preset_plum">Plum</string>
+    <string name="hinagi_preset_harvest">Harvest</string>
+    <string name="hinagi_preset_lagoon">Lagoon</string>
+    <string name="hinagi_preset_dusk">Dusk</string>
+    <string name="hinagi_preset_mist">Mist</string>
+    <string name="hinagi_preset_ink">Ink</string>
+
+    <!-- Peek: a page shown on top of another one for a quick look. -->
+    <string name="hinagi_peek">Peek</string>
+    <string name="hinagi_peek_open">Open as a tab</string>
+    <string name="hinagi_peek_close">Close</string>
+
+    <!-- Two pages on screen at once. -->
+    <string name="hinagi_split_menu">Split view options</string>
+    <string name="hinagi_split_swap">Swap pages</string>
+    <string name="hinagi_split_end">Close split view</string>
+
+    <!-- Settings -->
+    <string name="hinagi_settings_sidebar">Sidebar</string>
+    <string name="hinagi_settings_compact">Compact mode</string>
+    <string name="hinagi_settings_compact_note">The sidebar stays out of the way on large screens, too.</string>
+</resources>

@@ -1,0 +1,21 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/HomeMenuConfiguration.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/HomeMenuConfiguration.kt
+index a1f49adb..285df6e5 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/HomeMenuConfiguration.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/configuration/HomeMenuConfiguration.kt
+@@ -6,7 +6,6 @@ package org.mozilla.fenix.components.menu.configuration
+ 
+ import androidx.annotation.VisibleForTesting
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Bookmarks
+-import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.CustomizeHomepage
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.DefaultBrowserBanner
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Downloads
+ import org.mozilla.fenix.components.menu.configuration.FenixMenuItem.Extensions
+@@ -54,7 +53,7 @@ object HomeMenuConfiguration {
+             MenuSectionConfiguration(
+                 id = ACCOUNTS_AND_SETTINGS_GROUP_ID,
+                 presentationMode = Row,
+-                items = listOf(MozillaAccount, CustomizeHomepage, Settings),
++                items = listOf(MozillaAccount, Settings),
+             ),
+             MenuSectionConfiguration(
+                 id = QUIT_GROUP_ID,

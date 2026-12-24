@@ -1,0 +1,65 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt
+index e5df5024..de03b1f9 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt
+@@ -130,10 +130,12 @@ class AwesomeBarComposable(
+             }
+         val isSearchActive = appStore.observeAsComposableState { it.searchState.isSearchActive }.value
+         val state = searchStore.observeAsComposableState { it }.value
++        // The address panel has a background and a scrim of its own, and the text field is always at its top.
++        val isInPanel = activity.shell != null
+         val orientation by
+             remember(state.searchSuggestionsOrientedAtBottom) {
+                 derivedStateOf {
+-                    when (searchStore.state.searchSuggestionsOrientedAtBottom) {
++                    when (searchStore.state.searchSuggestionsOrientedAtBottom && !isInPanel) {
+                         true -> AwesomeBarOrientation.BOTTOM
+                         false -> AwesomeBarOrientation.TOP
+                     }
+@@ -210,22 +212,21 @@ class AwesomeBarComposable(
+                 )
+             }
+             if (state.shouldShowSearchSuggestions) {
+-                Box(
+-                    modifier =
+-                        modifier.background(MaterialTheme.colorScheme.surface).fillMaxSize().pointerInput(
+-                            WindowInsets.isImeVisible
+-                        ) {
+-                            detectTapGestures(
+-                                onPress = {
+-                                    view.hideKeyboard()
+-                                },
+-                                onTap = {
+-                                    focusManager.clearFocus()
+-                                    appStore.dispatch(SearchEnded)
+-                                },
+-                            )
+-                        }
+-                ) {
++                val screen =
++                    modifier.background(MaterialTheme.colorScheme.surface).fillMaxSize().pointerInput(
++                        WindowInsets.isImeVisible
++                    ) {
++                        detectTapGestures(
++                            onPress = {
++                                view.hideKeyboard()
++                            },
++                            onTap = {
++                                focusManager.clearFocus()
++                                appStore.dispatch(SearchEnded)
++                            },
++                        )
++                    }
++                Box(if (isInPanel) modifier else screen) {
+                     val currentTabDetailsToShow =
+                         when (state.query.isBlank() && showCurrentTabData) {
+                             true -> state.currentTabData
+@@ -264,7 +265,7 @@ class AwesomeBarComposable(
+                         )
+                     }
+                 }
+-            } else if (showScrimWhenNoSuggestions) {
++            } else if (showScrimWhenNoSuggestions && !isInPanel) {
+                 Spacer(
+                     modifier =
+                         modifier.background(Color(MATERIAL_DESIGN_SCRIM.toColorInt())).fillMaxSize().pointerInput(

@@ -1,0 +1,19 @@
+diff --git a/mobile/android/fenix/app/src/main/res/xml/tracking_protection_preferences.xml b/mobile/android/fenix/app/src/main/res/xml/tracking_protection_preferences.xml
+index c6f6f630..5f1944e3 100644
+--- a/mobile/android/fenix/app/src/main/res/xml/tracking_protection_preferences.xml
++++ b/mobile/android/fenix/app/src/main/res/xml/tracking_protection_preferences.xml
+@@ -128,12 +128,10 @@
+         android:defaultValue="false"
+         android:key="@string/pref_key_privacy_enable_global_privacy_control"
+         android:title="@string/preference_enhanced_tracking_protection_custom_global_privacy_control" />
+-    <Preference
+-        android:layout="@layout/preference_divider"
++    <PreferenceCategory
++        android:layout="@xml/preference_category_divider"
+         android:selectable="false" />
+     <Preference
+-        android:icon="@drawable/mozac_ic_globe_24"
+         android:key="@string/pref_key_tracking_protection_exceptions"
+-        android:layout="@layout/preference_no_widget"
+         android:title="@string/preferences_tracking_protection_exceptions" />
+ </androidx.preference.PreferenceScreen>

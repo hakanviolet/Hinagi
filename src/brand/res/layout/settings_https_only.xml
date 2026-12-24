@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="14dp">
+
+    <app.hinagi.frame.RowCard
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="14dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/https_only_title"
+                style="@style/Hinagi.Card.Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:text="@string/preferences_https_only_title"
+                android:textSize="16sp"
+                app:layout_constraintEnd_toStartOf="@id/https_only_switch"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <TextView
+                android:id="@+id/https_only_summary"
+                style="@style/Hinagi.Card.Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textColorLink="?attr/colorPrimary"
+                app:layout_constraintEnd_toEndOf="@id/https_only_title"
+                app:layout_constraintStart_toStartOf="@id/https_only_title"
+                app:layout_constraintTop_toBottomOf="@id/https_only_title"
+                tools:text="@string/preferences_https_only_summary" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/https_only_switch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/preferences_https_only_title"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </app.hinagi.frame.RowCard>
+
+    <app.hinagi.frame.RowCard
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioGroup
+            android:id="@+id/https_only_modes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <org.mozilla.fenix.settings.PreferenceBackedRadioButton
+                android:id="@+id/https_only_all_tabs"
+                style="@style/Hinagi.Card.Setting.Option"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/preferences_https_only_in_all_tabs"
+                app:preferenceKey="@string/pref_key_https_only_in_all_tabs"
+                app:preferenceKeyDefaultValue="true" />
+
+            <org.mozilla.fenix.settings.PreferenceBackedRadioButton
+                android:id="@+id/https_only_private_tabs"
+                style="@style/Hinagi.Card.Setting.Option"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/preferences_https_only_in_private_tabs"
+                app:preferenceKey="@string/pref_key_https_only_in_private_tabs"
+                app:preferenceKeyDefaultValue="false" />
+        </RadioGroup>
+    </app.hinagi.frame.RowCard>
+</LinearLayout>

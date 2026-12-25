@@ -166,6 +166,10 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         }
         activity.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
+                override fun onStop(owner: LifecycleOwner) {
+                    spaces.flush()
+                }
+
                 override fun onDestroy(owner: LifecycleOwner) = closePeek()
             }
         )
@@ -409,7 +413,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         val start = metrics.bars.start + if (isSidebarPinned) Sizes.pinnedSidebar else 0.dp
         val insets = metrics.copy(bars = metrics.bars.copy(start = start)).padding
         key(peek) {
-            PeekCard(peek.title, peek.url, peek.progress, insets, ::closePeek, ::keepPeek) {
+            PeekCard(peek.title, peek.url, peek.progress, insets, ::closePeek, ::keepPeek, isSecure = peek.isSecure) {
                 AndroidView(factory = { peek.createView(it).asView() }, modifier = Modifier.fillMaxSize())
             }
         }

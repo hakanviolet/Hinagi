@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.hinagi.sidebar.siteOf
 import app.hinagi.ui.AddressPill
 import app.hinagi.ui.Backdrop
 import app.hinagi.ui.Dock
@@ -73,6 +74,7 @@ fun PageDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
                 label = state.pageOrigin.label(),
                 hint = stringResource(state.pageOrigin.hint),
                 progress = state.progressBarConfig?.progress?.takeIf { it in 1..99 }?.let { it / 100f },
+                isSite = state.pageOrigin.site() != null,
                 onClick = actions.editAddress,
                 onLongClick = { isMenuOpen = true },
                 start = { state.pageActionsStart.forEach { PageAction(it, actions.onEvent) } },
@@ -170,12 +172,20 @@ private fun PageAction(action: Action, onEvent: (BrowserToolbarEvent) -> Unit) {
 }
 
 /** The host, or the words of a search. Null while there is nothing to show. */
-internal fun PageOrigin.label(): String? {
-    val text = url?.toString()?.ifBlank { null } ?: return null
+internal fun PageOrigin.label(): String? = site() ?: url?.toString()?.trim()?.ifBlank { null }
+
+/** The host in an address, with its port if it has one. Null for everything else. */
+internal fun PageOrigin.site(): String? {
     // Fenix marks the domain in addresses. Search terms come without a mark.
-    val isAddress = (url as? Spanned)?.run { getSpans(0, length, Any::class.java).isNotEmpty() } == true
-    return if (isAddress) text.substringBefore('/').ifBlank { text } else text
+    val text = (url as? Spanned)?.takeIf { it.getSpans(0, it.length, Any::class.java).isNotEmpty() } ?: return null
+    val address = text.trim().toString()
+    // Fenix leaves out "https://" at the beginning, but not after "blob:".
+    siteOf(address)?.let { return it }
+    return AUTHORITY.matchEntire(address.takeWhile { it !in "/\\?#" })?.groupValues?.get(1)
 }
+
+/** The host and port an address begins with. "about:blank" has none, for no port is called "blank". */
+private val AUTHORITY = Regex("""(?:.*@)?((?:\[[^]]+]|[^:@]+)(?::\d+)?)""")
 
 private val ContextualMenuOption.label: Int
     get() =

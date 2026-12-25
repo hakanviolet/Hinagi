@@ -12,7 +12,12 @@ abi=${2:-arm64-v8a}
 version=$(python3 -c "import json; print(json.load(open('fork.json'))['version'])")
 
 if [ "$variant" = release ] && [ ! -f signing.properties ]; then
-    echo "No signing.properties: the APK will be signed with the debug key of this computer." >&2
+    if [ "${HINAGI_ALLOW_DEBUG_SIGNING:-0}" = "1" ]; then
+        echo "No signing.properties: HINAGI_ALLOW_DEBUG_SIGNING=1 is set, signing with the debug key." >&2
+    else
+        echo "No signing.properties found for release build. Add signing.properties or set HINAGI_ALLOW_DEBUG_SIGNING=1." >&2
+        exit 1
+    fi
 fi
 
 options=(-PhinagiAbi="$abi" -PallowWarnings -PdisableLeakCanary)

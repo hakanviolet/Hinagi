@@ -9,8 +9,6 @@ import app.hinagi.space.Layout
 import app.hinagi.space.Pin
 import app.hinagi.space.Space
 import app.hinagi.split.Split
-import java.net.URI
-import java.net.URISyntaxException
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.selector.privateTabs
@@ -61,6 +59,7 @@ enum class SplitChoice {
  * The page on screen.
  *
  * @property label Its site, or what was searched for.
+ * @property isSite Whether [label] is the name of a site.
  * @property progress 0 to 1 while it loads, null otherwise.
  */
 @Immutable
@@ -71,6 +70,7 @@ data class PageState(
     val canGoBack: Boolean,
     val canGoForward: Boolean,
     val progress: Float?,
+    val isSite: Boolean = true,
 )
 
 /** Everything the sidebar shows. */
@@ -180,21 +180,28 @@ private fun TabSessionState.toPageState() =
         canGoBack = content.canGoBack,
         canGoForward = content.canGoForward,
         progress = if (content.loading) content.progress / 100f else null,
+        isSite = content.searchTerms.isBlank() && siteOf(content.url) != null,
     )
 
 private fun TabSessionState.displayTitle() = content.title.ifBlank { siteLabel(content.url) }
 
 /** The part of [url] people know a site by, or all of it if there is no such part. */
-fun siteLabel(url: String): String {
-    val host =
-        try {
-            URI(url).host
-        } catch (_: URISyntaxException) {
-            // Pages may well have addresses that are not valid URIs. The host is still where it always is.
-            url.substringAfter("://", "").takeWhile { it != '/' && it != '?' && it != '#' }.substringAfterLast('@')
-        }
-    return host?.removePrefix("www.")?.ifBlank { null } ?: url
+fun siteLabel(url: String): String = siteOf(url) ?: url.trim()
+
+/**
+ * The host [url] leads to, or null if it is not the address of a site.
+ *
+ * Only this part of an address is out of a page's hands. Whatever comes after it, and all of an address like
+ * "about:blank#bank.example", can name any other site.
+ */
+fun siteOf(url: String): String? {
+    val authority = WEB_ADDRESS.find(url.trim())?.groupValues?.get(1)?.substringAfterLast('@') ?: return null
+    val host = if (authority.startsWith('[')) authority.substringBefore(']') + "]" else authority.substringBefore(':')
+    return host.removePrefix("www.").ifBlank { null }
 }
+
+/** A page made by a script has the address of the site it came from after "blob:". A backslash counts as a slash. */
+private val WEB_ADDRESS = Regex("""^(?:blob:)?https?://([^/\\?#]*)""", RegexOption.IGNORE_CASE)
 
 /** Whether two addresses lead to the same page, give or take a trailing slash and the place on it. */
 private fun samePage(first: String, second: String): Boolean {

@@ -5,6 +5,7 @@
 package app.hinagi.split
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -12,7 +13,10 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,7 +33,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -41,8 +47,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.hinagi.ui.LocalLook
 import app.hinagi.ui.MenuRow
+import app.hinagi.ui.Origin
 import app.hinagi.ui.PanelMenu
 import app.hinagi.ui.Sizes
+import app.hinagi.ui.Type
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -54,14 +62,25 @@ import org.mozilla.fenix.R
 private const val SNAP = 0.04f
 
 /**
- * What lies on top of two pages: a ring around the one in use, and the handle between them.
+ * What lies on top of two pages: a ring around the one in use, the origin of the other one, and the handle between
+ * them.
  *
  * @param front Where the page in use is.
  * @param side Where the other one is, below or above [front] or to one side of it.
  * @param onResize Called with the share of the page that comes first in the direction of reading.
+ * @param sideUrl The address of the other page. Whose it is stays visible on it.
+ * @param isSideSecure Whether the connection to the other page is secure, null as long as that is not known.
  */
 @Composable
-fun SplitLayer(front: IntRect, side: IntRect, onResize: (Float) -> Unit, onSwap: () -> Unit, onEnd: () -> Unit) {
+fun SplitLayer(
+    front: IntRect,
+    side: IntRect,
+    onResize: (Float) -> Unit,
+    onSwap: () -> Unit,
+    onEnd: () -> Unit,
+    sideUrl: String? = null,
+    isSideSecure: Boolean? = null,
+) {
     val look = LocalLook.current
     val isStacked = front.left == side.left
     Box(
@@ -78,6 +97,7 @@ fun SplitLayer(front: IntRect, side: IntRect, onResize: (Float) -> Unit, onSwap:
             },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
+        if (!sideUrl.isNullOrBlank()) SideOrigin(side, sideUrl, isSideSecure)
         val gap =
             if (isStacked) {
                 IntRect(side.left, min(front.bottom, side.bottom), side.right, max(front.top, side.top))
@@ -86,6 +106,31 @@ fun SplitLayer(front: IntRect, side: IntRect, onResize: (Float) -> Unit, onSwap:
             }
         val length = if (isStacked) max(front.bottom, side.bottom) else max(front.right, side.right)
         Handle(gap, isStacked, length, onResize, onSwap, onEnd)
+    }
+}
+
+@Composable
+private fun SideOrigin(side: IntRect, url: String, isSecure: Boolean?) {
+    val look = LocalLook.current
+    Box(
+        modifier =
+            Modifier.absoluteOffset { IntOffset(side.left, side.top) }
+                .width(with(LocalDensity.current) { side.width.toDp() })
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Origin(
+            url = url,
+            isSecure = isSecure,
+            color = look.onPanel,
+            style = Type.label,
+            modifier =
+                Modifier.widthIn(max = 220.dp)
+                    .clip(CircleShape)
+                    .background(look.panel.copy(alpha = 0.92f))
+                    .border(1.dp, look.panelHairline, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+        )
     }
 }
 

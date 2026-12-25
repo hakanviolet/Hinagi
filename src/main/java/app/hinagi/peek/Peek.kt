@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.children
 import app.hinagi.shell.coverPage
+import app.hinagi.sidebar.siteOf
 import java.security.cert.X509Certificate
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
@@ -65,6 +66,10 @@ class Peek(
     var title by mutableStateOf("")
         private set
 
+    /** Null until the connection stands. */
+    var isSecure by mutableStateOf<Boolean?>(null)
+        private set
+
     /** 0 to 1 while the page loads, null once it is there. */
     var progress by mutableStateOf<Float?>(0f)
         private set
@@ -81,10 +86,10 @@ class Peek(
 
     init {
         session.register(observer)
-        load(url)
+        session.loadUrl(url)
     }
 
-    private fun load(url: String) =
+    private fun loadFallback(url: String) =
         session.loadUrl(url, flags = LoadUrlFlags.select(LoadUrlFlags.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
 
     fun goBack() = session.goBack()
@@ -116,7 +121,12 @@ class Peek(
         news.values.forEach { session.notifyObservers(it) }
     }
 
-    fun close() = release { it.close() }
+    fun close() {
+        session.unregister(observer)
+        view?.release()
+        view = null
+        session.close()
+    }
 
     private inner class Observer : EngineSession.Observer {
         private fun note(kind: String, event: PageEvent) {
@@ -126,6 +136,8 @@ class Peek(
         }
 
         override fun onLocationChange(url: String, hasUserGesture: Boolean) {
+            // Another site means another connection. News of that one follows.
+            if (siteOf(url) != siteOf(this@Peek.url)) isSecure = null
             this@Peek.url = url
             note("location") { onLocationChange(url, hasUserGesture) }
         }
@@ -153,8 +165,10 @@ class Peek(
             if (canGoForward != null) note("forward") { onNavigationStateChange(canGoForward = canGoForward) }
         }
 
-        override fun onSecurityChange(secure: Boolean, host: String?, issuer: String?, certificate: X509Certificate?) =
+        override fun onSecurityChange(secure: Boolean, host: String?, issuer: String?, certificate: X509Certificate?) {
+            isSecure = secure
             note("security") { onSecurityChange(secure, host, issuer, certificate) }
+        }
 
         override fun onHistoryStateChanged(historyList: List<HistoryItem>, currentIndex: Int) =
             note("history") { onHistoryStateChanged(historyList, currentIndex) }
@@ -204,7 +218,7 @@ class Peek(
             sourceUrl: String?,
         ) {
             // Whoever takes a look wants to stay here, so no other app takes over.
-            listOfNotNull(url, fallbackUrl).firstOrNull { it.isWebAddress() }?.let(::load)
+            listOfNotNull(url, fallbackUrl).firstOrNull { it.isWebAddress() }?.let(::loadFallback)
         }
 
         override fun onExternalResource(
@@ -218,19 +232,23 @@ class Peek(
             skipConfirmation: Boolean,
             openInApp: Boolean,
             response: Response?,
-        ) = host.handBack {
-            onExternalResource(
-                url,
-                fileName,
-                contentLength,
-                contentType,
-                cookie,
-                userAgent,
-                isPrivate,
-                skipConfirmation,
-                openInApp,
-                response,
-            )
+        ) {
+            val event: PageEvent = {
+                onExternalResource(
+                    url,
+                    fileName,
+                    contentLength,
+                    contentType,
+                    cookie,
+                    userAgent,
+                    isPrivate,
+                    skipConfirmation,
+                    openInApp,
+                    response,
+                )
+            }
+            // Whether to save a file is asked over the page that offers it. Without a page here it is the one below.
+            if ("location" in news) host.outgrow(event) else host.handBack(event)
         }
 
         override fun onCrash() = host.end()

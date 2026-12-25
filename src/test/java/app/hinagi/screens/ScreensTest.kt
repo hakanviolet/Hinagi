@@ -229,7 +229,7 @@ class ScreensTest {
         val insets = PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR)
         compose.stage(Look(personal.field, isDark = false)) { backdrop ->
             Page(backdrop)
-            PeekCard("Moda iskelesi yeniden açıldı", "https://sehir.example/moda", 0.6f, insets, {}, {}) {
+            PeekCard("Moda iskelesi yeniden açıldı", "https://sehir.example/moda", 0.6f, insets, {}, {}, isSecure = true) {
                 PretendPage(backdrop, Modifier.fillMaxSize(), hasFrame = false)
             }
         }
@@ -251,7 +251,7 @@ class ScreensTest {
                     it.show(backdrop)
                     it.divide(listOf(top.toAndroidRect(), bottom.toAndroidRect()))
                 }
-                SplitLayer(front = bottom, side = top, {}, {}, {})
+                SplitLayer(front = bottom, side = top, {}, {}, {}, sideUrl = "https://sehir.example/moda", isSideSecure = true)
             }
             Box(Modifier.fillMaxSize().padding(bottom = GESTURE_BAR), contentAlignment = Alignment.BottomCenter) {
                 PageDock(backdrop, display, dock)

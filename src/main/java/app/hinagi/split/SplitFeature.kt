@@ -12,6 +12,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toComposeIntRect
 import androidx.compose.ui.unit.IntRect
 import androidx.core.view.isVisible
+import app.hinagi.ui.isSecureIfKnown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,10 +40,17 @@ class SplitFeature(
     private val binding: FragmentBrowserBinding,
     private val onChange: () -> Unit,
 ) {
-    private data class Partner(val tabId: String, val session: EngineSession?, val isCrashed: Boolean, val split: Split)
+    private data class Partner(
+        val tabId: String,
+        val session: EngineSession?,
+        val isCrashed: Boolean,
+        val url: String,
+        val isSecure: Boolean?,
+        val split: Split,
+    )
 
     private val panes = binding.engineView as Panes
-    private var partner: Partner? = null
+    private var partner by mutableStateOf<Partner?>(null)
     private var places by mutableStateOf<Pair<IntRect, IntRect>?>(null)
     private var hasLayer = false
 
@@ -59,7 +67,14 @@ class SplitFeature(
         val selected = state.selectedTab ?: return null
         val split = splits.of(selected.id) ?: return null
         val tab = state.findTab(split.partnerOf(selected.id)) ?: return null
-        return Partner(tab.id, tab.engineState.engineSession, tab.engineState.crashed, split)
+        return Partner(
+            tabId = tab.id,
+            session = tab.engineState.engineSession,
+            isCrashed = tab.engineState.crashed,
+            url = tab.content.url,
+            isSecure = tab.content.securityInfo.isSecureIfKnown(),
+            split = split,
+        )
     }
 
     private fun show(partner: Partner?) {
@@ -88,12 +103,15 @@ class SplitFeature(
         binding.splitLayer.setContent {
             FirefoxTheme {
                 places?.let { (front, side) ->
+                    val current = partner
                     SplitLayer(
                         front = front,
                         side = side,
                         onResize = { share -> partner?.let { splits.resize(it.tabId, share) } },
                         onSwap = { partner?.let { splits.swap(it.tabId) } },
                         onEnd = { partner?.let { splits.end(it.tabId) } },
+                        sideUrl = current?.url,
+                        isSideSecure = current?.isSecure,
                     )
                 }
             }

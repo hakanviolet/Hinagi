@@ -105,6 +105,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
+                android:filterTouchesWhenObscured="true"
                 android:text="@string/mozac_feature_sitepermissions_allow"
                 tools:ignore="ButtonStyle" />
         </LinearLayout>

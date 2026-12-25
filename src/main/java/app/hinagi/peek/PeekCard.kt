@@ -41,12 +41,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.hinagi.sidebar.siteLabel
 import app.hinagi.ui.IconPebble
 import app.hinagi.ui.LocalLook
+import app.hinagi.ui.Origin
 import app.hinagi.ui.Sizes
 import app.hinagi.ui.Type
 import kotlinx.coroutines.launch
@@ -59,6 +58,7 @@ import org.mozilla.fenix.R
  * Its handle is at the bottom, where the thumb already is. Pulled down the card goes away, pushed up it becomes a tab.
  *
  * @param progress How much of the page is there, null once it all is.
+ * @param isSecure Whether the connection is secure, null as long as that is not known.
  */
 @Composable
 fun PeekCard(
@@ -68,6 +68,7 @@ fun PeekCard(
     insets: PaddingValues,
     onDismiss: () -> Unit,
     onKeep: () -> Unit,
+    isSecure: Boolean? = null,
     page: @Composable () -> Unit,
 ) {
     val look = LocalLook.current
@@ -140,8 +141,12 @@ fun PeekCard(
                     onClick = onDismiss,
                 )
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PeekLine(title.ifBlank { siteLabel(url) }, isTitle = true)
-                    if (title.isNotBlank()) PeekLine(siteLabel(url), isTitle = false)
+                    if (title.isBlank()) {
+                        Origin(url, isSecure, look.onPanel, Type.row)
+                    } else {
+                        Text(title, color = look.onPanel, style = Type.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Origin(url, isSecure, look.onPanelMuted, Type.label)
+                    }
                 }
                 IconPebble(
                     icon = R.drawable.hinagi_ic_keep_24,
@@ -152,19 +157,6 @@ fun PeekCard(
             }
         }
     }
-}
-
-@Composable
-private fun PeekLine(text: String, isTitle: Boolean) {
-    val look = LocalLook.current
-    Text(
-        text = text,
-        color = if (isTitle) look.onPanel else look.onPanelMuted,
-        style = if (isTitle) Type.row else Type.label,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 private const val SCRIM = 0.42f

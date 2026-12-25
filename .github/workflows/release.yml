@@ -43,24 +43,22 @@ jobs:
               stop "The secrets SIGNING_KEY and SIGNING_PASSWORD are missing. The README tells how to add them."
           fi
           umask 077
+          tmp_key=$(mktemp)
+          trap 'rm -f "$tmp_key"' EXIT
           # Copying it may have added spaces or line breaks.
           key=$(tr -cd 'A-Za-z0-9+/=' <<< "$SIGNING_KEY")
-          base64 --decode <<< "$key" > hinagi.jks 2> /dev/null ||
+          base64 --decode <<< "$key" > "$tmp_key" 2> /dev/null ||
               stop "SIGNING_KEY is damaged or incomplete, ${#key} characters arrived. Copy the whole output of base64 again."
-          certificate=$(keytool -exportcert -keystore hinagi.jks -storepass:env SIGNING_PASSWORD -alias hinagi |
+          certificate=$(keytool -exportcert -keystore "$tmp_key" -storepass:env SIGNING_PASSWORD -alias hinagi |
               sha256sum | cut -d ' ' -f 1) ||
               stop "SIGNING_PASSWORD does not open SIGNING_KEY. One of them is wrong or incomplete (${#key} characters of the key arrived), or the key is not called hinagi."
-          cat > signing.properties <<END
-          storeFile=hinagi.jks
-          storePassword=$SIGNING_PASSWORD
-          keyAlias=hinagi
-          keyPassword=$SIGNING_PASSWORD
-          END
 
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "CERTIFICATE=$certificate" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/prepare
+        with:
+          cache: 'false'
 
       # Gradle keeps the memory it took for compiling, and shrinking the app needs a lot of it.
       - name: Compile
@@ -70,10 +68,26 @@ jobs:
           ./gradlew --stop
 
       - name: Shrink, package and sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
+          umask 077
+          trap 'rm -f hinagi.jks signing.properties' EXIT
+          key=$(tr -cd 'A-Za-z0-9+/=' <<< "$SIGNING_KEY")
+          base64 --decode <<< "$key" > hinagi.jks
+          cat > signing.properties <<END
+          storeFile=hinagi.jks
+          storePassword=$SIGNING_PASSWORD
+          keyAlias=hinagi
+          keyPassword=$SIGNING_PASSWORD
+          END
+
           scripts/build.sh release arm64-v8a
           tools=$(python3 -c "import json; print(json.load(open('fork.json'))['android']['buildTools'])")
-          "$ANDROID_HOME/build-tools/$tools/apksigner" verify --print-certs build/*.apk | grep "$CERTIFICATE"
+          for apk in build/*.apk; do
+              "$ANDROID_HOME/build-tools/$tools/apksigner" verify --print-certs "$apk" | grep -F "$CERTIFICATE"
+          done
 
       - name: Publish
         env:
@@ -82,4 +96,5 @@ jobs:
           # The first release has nothing to compare with and gets no list.
           last=$(git describe --tags --abbrev=0 2> /dev/null || echo HEAD)
           git log --no-merges --format='- %s' "$last..HEAD" > notes.md
-          gh release create "v$VERSION" build/*.apk --target "$GITHUB_SHA" --title "Hinagi $VERSION" --notes-file notes.md
+          (cd build && sha256sum *.apk > SHA256SUMS)
+          gh release create "v$VERSION" build/*.apk build/SHA256SUMS --target "$GITHUB_SHA" --title "Hinagi $VERSION" --notes-file notes.md

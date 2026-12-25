@@ -65,8 +65,12 @@ class SpaceMiddleware(private val spaces: Spaces) : Middleware<BrowserState, Bro
     private fun file(tab: TabSessionState): TabSessionState {
         if (tab.content.private) return tab
         spaces.edit { adopt(tab.id, tab.parentId) }
-        val home = spaces.current.run { space(homeOf(tab.id)) }
-        return if (tab.contextId == null && home?.contextId != null) tab.copy(contextId = home.contextId) else tab
+        val expected = spaces.current.run { space(homeOf(tab.id)) }?.contextId
+        return if (tab.engineState.engineSession == null && tab.contextId != expected) {
+            tab.copy(contextId = expected)
+        } else {
+            tab
+        }
     }
 
     /** Every tab that cannot be seen from the Space [tabId] is in. */

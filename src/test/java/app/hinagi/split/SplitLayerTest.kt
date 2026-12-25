@@ -81,4 +81,24 @@ class SplitLayerTest {
         assertEquals(1, ends)
         assertTrue(shares.isEmpty())
     }
+
+    @Test
+    fun `the inactive page shows its origin`() {
+        compose.setContent {
+            HinagiTheme(Look.Private) {
+                SplitLayer(
+                    front = IntRect(0, 0, 300, 195),
+                    side = IntRect(0, 205, 300, 400),
+                    onResize = {},
+                    onSwap = {},
+                    onEnd = {},
+                    sideUrl = "https://other.example/there",
+                    isSideSecure = true,
+                )
+            }
+        }
+
+        compose.onNodeWithText("other.example").assertExists()
+        compose.onNodeWithContentDescription("Secure connection").assertExists()
+    }
 }

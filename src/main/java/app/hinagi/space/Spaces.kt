@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -39,6 +41,7 @@ class Spaces(
 ) {
     private val logger = Logger("Spaces")
     private val storage = AtomicFile(file)
+    private val writeLock = Mutex()
     private val layout = MutableStateFlow(read() ?: initial())
 
     val state: StateFlow<Layout> = layout.asStateFlow()
@@ -74,19 +77,21 @@ class Spaces(
         }
 
     private suspend fun write(value: Layout) =
-        withContext(io) {
-            storage.baseFile.parentFile?.mkdirs()
-            try {
-                val stream = storage.startWrite()
+        writeLock.withLock {
+            withContext(io) {
+                storage.baseFile.parentFile?.mkdirs()
                 try {
-                    stream.write(json.encodeToString(value).encodeToByteArray())
-                    storage.finishWrite(stream)
+                    val stream = storage.startWrite()
+                    try {
+                        stream.write(json.encodeToString(value).encodeToByteArray())
+                        storage.finishWrite(stream)
+                    } catch (e: IOException) {
+                        storage.failWrite(stream)
+                        throw e
+                    }
                 } catch (e: IOException) {
-                    storage.failWrite(stream)
-                    throw e
+                    logger.error("Could not save the Spaces", e)
                 }
-            } catch (e: IOException) {
-                logger.error("Could not save the Spaces", e)
             }
         }
 

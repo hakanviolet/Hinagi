@@ -37,7 +37,7 @@ scripts/test.sh                 # Hinagi's own tests
 
 ### Signing
 
-Packages for release are signed with the key named in `signing.properties`. Without that file the build uses the debug key of your computer.
+Packages for release are signed with the key named in `signing.properties`. Without that file the build stops, unless you set `HINAGI_ALLOW_DEBUG_SIGNING=1` to use the debug key of your computer.
 
 ```properties
 storeFile=hinagi.jks

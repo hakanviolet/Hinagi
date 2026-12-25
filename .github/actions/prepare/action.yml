@@ -1,6 +1,12 @@
 name: Prepare
 description: Sets up the tools, unpacks Firefox's source and applies the patches.
 
+inputs:
+  cache:
+    description: Whether to restore and save Gradle/Maven caches.
+    required: false
+    default: 'true'
+
 runs:
   using: composite
   steps:
@@ -30,7 +36,8 @@ runs:
         END
 
     # What Gradle has downloaded and compiled before.
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    - if: ${{ inputs.cache == 'true' }}
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.gradle/wrapper

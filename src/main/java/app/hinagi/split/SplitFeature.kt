@@ -109,6 +109,7 @@ class SplitFeature(
                         front = front,
                         side = side,
                         onResize = { share -> partner?.let { splits.resize(it.tabId, share) } },
+                        onTapPage = { panes.tap(it.x, it.y) },
                         onSwap = { partner?.let { splits.swap(it.tabId) } },
                         onEnd = { partner?.let { splits.end(it.tabId) } },
                         sideUrl = current?.url,

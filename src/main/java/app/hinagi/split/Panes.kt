@@ -8,7 +8,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -132,6 +134,20 @@ class Panes(context: Context, attrs: AttributeSet?, private val createView: () -
             onReach()
         }
         return super.dispatchTouchEvent(event)
+    }
+
+    /** Taps the page that is at this place. This is for taps that hit something above the pages. */
+    fun tap(x: Float, y: Float) {
+        val now = SystemClock.uptimeMillis()
+        val (left, top) = IntArray(2).also(::getLocationOnScreen)
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            // Gecko learns from every touch where on the screen the page is.
+            val event = MotionEvent.obtain(now, now, action, left + x, top + y, 0)
+            event.offsetLocation(-left.toFloat(), -top.toFloat())
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            dispatchTouchEvent(event)
+            event.recycle()
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

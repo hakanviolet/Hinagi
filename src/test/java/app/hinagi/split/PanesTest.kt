@@ -6,9 +6,12 @@ package app.hinagi.split
 
 import android.content.Context
 import android.graphics.Rect
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.MeasureSpec
+import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.mockk
@@ -19,6 +22,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class PanesTest {
@@ -119,6 +124,31 @@ class PanesTest {
         panes.showNextTo(Neighbour(a, isFirst = true, share = 0.5f))
         layOut()
         assertEquals(listOf(a, b), shown())
+    }
+
+    @Test
+    fun `a tap from above reaches the page below it`() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val frame = FrameLayout(activity).apply { setPadding(30, 50, 0, 0) }
+        frame.addView(panes, 400, 810)
+        activity.setContentView(frame)
+        panes.render(a)
+        panes.showNextTo(Neighbour(b, isFirst = false, share = 0.5f))
+        shadowOf(Looper.getMainLooper()).idle()
+        val page = views[1]
+        val actions = mutableListOf<Int>()
+        page.setOnTouchListener { _, event ->
+            val (left, top) = IntArray(2).also(page::getLocationOnScreen)
+            assertTrue("$left, $top", left >= 30 && top >= 50 + page.top)
+            assertEquals(200f to 700f - page.top, event.x to event.y)
+            assertEquals(left + event.x to top + event.y, event.rawX to event.rawY)
+            actions.add(event.actionMasked)
+        }
+
+        panes.tap(200f, 700f)
+
+        assertEquals(listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP), actions)
+        assertEquals(1, reached)
     }
 
     @Test

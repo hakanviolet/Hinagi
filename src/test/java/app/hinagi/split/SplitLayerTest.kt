@@ -5,9 +5,11 @@
 package app.hinagi.split
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntRect
@@ -25,13 +27,16 @@ class SplitLayerTest {
     @get:Rule val compose = createComposeRule()
 
     private val shares = mutableListOf<Float>()
+    private val taps = mutableListOf<Offset>()
     private var swaps = 0
     private var ends = 0
     private val handle = compose.onNodeWithContentDescription("Split view options")
 
     private fun show(front: IntRect, side: IntRect) =
         compose.setContent {
-            HinagiTheme(Look.Private) { SplitLayer(front, side, { shares += it }, { swaps++ }, { ends++ }) }
+            HinagiTheme(Look.Private) {
+                SplitLayer(front, side, { shares += it }, { taps += it }, { swaps++ }, { ends++ })
+            }
         }
 
     private fun drag(by: Offset) =
@@ -83,6 +88,31 @@ class SplitLayerTest {
     }
 
     @Test
+    fun `a tap next to the handle is for the page`() {
+        show(front = IntRect(0, 0, 145, 300), side = IntRect(155, 0, 300, 300))
+
+        compose.onRoot().performTouchInput { click(Offset(130f, 140f)) }
+        compose.onRoot().performTouchInput { click(Offset(170f, 160f)) }
+
+        assertEquals(listOf(Offset(130f, 140f), Offset(170f, 160f)), taps)
+        compose.onNodeWithText("Swap pages").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the handle can be taken hold of on the edge of a page`() {
+        show(front = IntRect(0, 0, 145, 300), side = IntRect(155, 0, 300, 300))
+
+        compose.onRoot().performTouchInput {
+            down(Offset(130f, 150f))
+            repeat(10) { moveBy(Offset(-6f, 0f)) }
+            up()
+        }
+
+        assertTrue("$shares", shares.single() in 0.28f..0.45f)
+        assertTrue(taps.isEmpty())
+    }
+
+    @Test
     fun `the inactive page shows its origin`() {
         compose.setContent {
             HinagiTheme(Look.Private) {
@@ -90,6 +120,7 @@ class SplitLayerTest {
                     front = IntRect(0, 0, 300, 195),
                     side = IntRect(0, 205, 300, 400),
                     onResize = {},
+                    onTapPage = {},
                     onSwap = {},
                     onEnd = {},
                     sideUrl = "https://other.example/there",

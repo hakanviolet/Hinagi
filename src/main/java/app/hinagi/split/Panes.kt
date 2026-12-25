@@ -69,6 +69,10 @@ class Panes(context: Context, attrs: AttributeSet?, private val createView: () -
     val isSplit: Boolean
         get() = side != null
 
+    /** Where the selected tab is. This stays up to date for as long as its pane exists. */
+    val frontPlace: Rect
+        get() = front.bounds
+
     /** Whether the selected tab has all of the room for the moment, for a video perhaps. */
     var isAlone = false
         set(value) {

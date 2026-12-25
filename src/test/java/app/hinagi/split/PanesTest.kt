@@ -5,19 +5,14 @@
 package app.hinagi.split
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.MeasureSpec
-import androidx.core.view.OnApplyWindowInsetsListener as InsetsListener
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.mockk
-import kotlinx.coroutines.flow.emptyFlow
 import mozilla.components.concept.engine.EngineSession
-import mozilla.components.concept.engine.EngineView
-import mozilla.components.concept.engine.selection.SelectionActionDelegate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,7 +24,7 @@ import org.junit.runner.RunWith
 class PanesTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val views = mutableListOf<Surface>()
-    private val panes = Panes(context, null) { Surface(context).also { views += it } }
+    private val panes = Panes(context, null) { Surface(context, views).also { views += it } }
     private val a = mockk<EngineSession>()
     private val b = mockk<EngineSession>()
     private val c = mockk<EngineSession>()
@@ -200,38 +195,5 @@ class PanesTest {
         assertEquals(View.VISIBLE, views[1].visibility)
         val (front, side) = places!!
         assertTrue(side!!.top < front.top)
-    }
-
-    /** Like Gecko's views, this one insists that a page is shown in one place at a time. */
-    private inner class Surface(context: Context) : View(context), EngineView {
-        var session: EngineSession? = null
-        var moves = 0
-
-        override fun render(session: EngineSession) {
-            if (session === this.session) return
-            check(views.none { it.session === session }) { "Display already acquired" }
-            this.session = session
-            moves++
-        }
-
-        override fun release() {
-            session = null
-        }
-
-        override val verticalScrollPosition = emptyFlow<Float>()
-        override val verticalScrollDelta = emptyFlow<Float>()
-        override var selectionActionDelegate: SelectionActionDelegate? = null
-
-        override fun captureThumbnail(onFinish: (Bitmap?) -> Unit) = Unit
-
-        override fun setVerticalClipping(clippingHeight: Int) = Unit
-
-        override fun setDynamicToolbarMaxHeight(height: Int) = Unit
-
-        override fun setActivityContext(context: Context?) = Unit
-
-        override fun addWindowInsetsListener(key: String, listener: InsetsListener?) = Unit
-
-        override fun removeWindowInsetsListener(key: String) = Unit
     }
 }

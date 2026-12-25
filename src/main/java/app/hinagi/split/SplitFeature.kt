@@ -50,6 +50,7 @@ class SplitFeature(
     )
 
     private val panes = binding.engineView as Panes
+    private val refreshSign = RefreshSign(binding.swipeRefresh, panes)
     private var partner by mutableStateOf<Partner?>(null)
     private var places by mutableStateOf<Pair<IntRect, IntRect>?>(null)
     private var hasLayer = false

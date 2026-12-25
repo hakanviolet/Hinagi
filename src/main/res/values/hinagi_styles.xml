@@ -35,6 +35,8 @@
         <item name="android:paddingEnd">12dp</item>
         <item name="android:maxLines">2</item>
         <item name="android:textAppearance">@style/Hinagi.Card.ButtonText</item>
+        <!-- The first list of settings adds a font to the theme of the window. It would win over that of the line above. -->
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="cornerRadius">@dimen/tab_corner_radius</item>
     </style>
 

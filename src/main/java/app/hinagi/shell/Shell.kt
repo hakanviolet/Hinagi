@@ -11,7 +11,6 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -137,7 +135,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     val dockHeight: Dp
         get() = if (isSidebarPinned) 0.dp else Sizes.dock
 
-    private val overlay = ComposeView(activity).apply { setContent { Overlay() } }
+    private val overlay = activity.addLayer(::measure) { Overlay() }
 
     private var shownField = activeField()
     private var fading: ValueAnimator? = null
@@ -147,11 +145,6 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         window.clearNavigationBar()
         backdrop.show(shownField, tone)
         backdrop.edge = look(shownField).scheme.hairline
-        decor.addView(overlay, MATCH_PARENT, MATCH_PARENT)
-        decor.viewTreeObserver.addOnPreDrawListener {
-            measure()
-            true
-        }
         measure()
         navController.addOnDestinationChangedListener { _, destination, _ ->
             // Dialogs lie on top of a screen that is still there.

@@ -76,6 +76,8 @@ Firefox'un metinleri yüzden fazla dilde hazırdır, ama içlerinde Firefox'un a
 
 Kapatılanlar: telemetri, çökme raporu gönderimi, Mozilla'nın deneyleri ve bildirimleri, sponsorlu içerik, tanıtım ekranları, sekme grupları (yerlerini alanlar alır) ve Mozilla'nın kendi anahtarlarını isteyen özellikler (VPN, e-posta maskeleri, sayfa özetleri). Mozilla'nın logoları, maskotları ve gizli tilki oyunu kaynaktan da çıkarılır.
 
+Uygulama, araya ne kadar zaman girerse girsin, yeni sekme sayfasıyla değil son sekmeyle açılır. Ayarlar → Giriş sayfası bunu değiştirir.
+
 Eşitleme Mozilla hesabıyla, uzantılar Mozilla'nın mağazasından çalışmaya devam eder.
 
 ## Lisans

@@ -25,7 +25,8 @@ internal fun Dialog.floatAsCard(look: Look) {
     window?.letShineThrough()
     sheet.clipChildren = false
     sheet.clipToPadding = false
-    sheet.getChildAt(0)?.floatAsCard(look)
+    // Most of these windows end where the navigation bar begins, and the shadow of the card has to end before that.
+    sheet.getChildAt(0)?.floatAsCard(look, height = if (this is BottomSheetDialog) 8.dp else 4.dp)
 }
 
 /** What the content lies on, if this is a dialog at the lower edge of the screen. */

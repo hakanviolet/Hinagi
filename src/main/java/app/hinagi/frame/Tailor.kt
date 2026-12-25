@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.toArgb
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import mozilla.components.support.base.log.logger.Logger
+import mozilla.components.support.ktx.android.view.setNavigationBarColorCompat
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.R
 import org.mozilla.fenix.ext.components
@@ -53,6 +55,9 @@ class Tailor(private val activity: HomeActivity) : FragmentManager.FragmentLifec
             runCatching { InterfaceColors(activity.resources).apply { wear(look) } }
                 .onFailure { Logger.error("Could not lend colours to the interface", it) }
                 .getOrNull() ?: return
+        // The window took its ground from the theme before. Custom tabs keep it, all others get that of the shell.
+        activity.window.setBackgroundDrawableResource(R.color.fx_mobile_surface)
+        activity.window.setNavigationBarColorCompat(look.panel.toArgb())
         activity.lifecycleScope.launch {
             spaces.state
                 .map { it.active.field }

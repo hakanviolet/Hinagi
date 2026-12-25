@@ -33,6 +33,8 @@ import mozilla.components.compose.base.theme.Theme
 import mozilla.components.concept.ai.controls.AIControllableFeature
 import mozilla.components.concept.ai.controls.AIFeatureMetadata.Description
 import mozilla.components.concept.ai.controls.AIFeatureMetadata.FeatureId
+import mozilla.components.concept.engine.autofill.AddressStructure
+import mozilla.components.concept.engine.autofill.AddressStructure.Field
 import mozilla.components.concept.engine.translate.ModelState
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.ui.AddonsManagerAdapter
@@ -44,15 +46,28 @@ import org.mozilla.fenix.addons.AddonDetailsBindingDelegate
 import org.mozilla.fenix.addons.ui.AddonPermissionsScreen
 import org.mozilla.fenix.databinding.FragmentAddOnDetailsBinding
 import org.mozilla.fenix.settings.FontSizePreference
+import org.mozilla.fenix.settings.address.store.AddressState
+import org.mozilla.fenix.settings.address.store.AddressStore
+import org.mozilla.fenix.settings.address.store.AddressStructureState
+import org.mozilla.fenix.settings.address.ui.edit.EditAddressScreen
+import org.mozilla.fenix.settings.address.utils.generateAddress
 import org.mozilla.fenix.settings.ai.AIControlsScreen
 import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsScreen
 import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsState
 import org.mozilla.fenix.settings.autofill.ui.AutofillSettingsStore
+import org.mozilla.fenix.settings.creditcards.ui.CreditCardEditorScreen
+import org.mozilla.fenix.settings.creditcards.ui.CreditCardEditorState
+import org.mozilla.fenix.settings.creditcards.ui.CreditCardEditorStore
 import org.mozilla.fenix.settings.doh.DohSettingsState
 import org.mozilla.fenix.settings.doh.ProtectionLevel
 import org.mozilla.fenix.settings.doh.Provider
 import org.mozilla.fenix.settings.doh.exceptionslist.ExceptionsListScreen
 import org.mozilla.fenix.settings.doh.root.DohSettingsScreen
+import org.mozilla.fenix.settings.logins.ui.EditLoginScreen
+import org.mozilla.fenix.settings.logins.ui.LoginItem
+import org.mozilla.fenix.settings.logins.ui.LoginsEditLoginState
+import org.mozilla.fenix.settings.logins.ui.LoginsState
+import org.mozilla.fenix.settings.logins.ui.LoginsStore
 import org.mozilla.fenix.settings.search.SearchEngineShortcuts
 import org.mozilla.fenix.settings.settingssearch.PreferenceFileInformation
 import org.mozilla.fenix.settings.settingssearch.SettingsSearchItem
@@ -115,7 +130,7 @@ class RowsTest : Windows() {
             val addons =
                 listOf(
                     extension("Kahve Defteri", "Denediğiniz kahveleri not alın.", state),
-                    extension("Eski Araç", "Artık bakımı yapılmayan bir araç.", blocked),
+                    extension("Eski Araç ve Kahve Defteri için Uzun Adlı Yardımcı", "Artık bakımı yapılmayan bir araç.", blocked),
                     extension("Koyu Sayfalar", "Her site için koyu görünüm. Gözleriniz gece okurken de rahat eder."),
                     extension("Sessiz Sayfa", "Kendiliğinden çalan sesleri ve görüntüleri siz istemeden başlatmaz."),
                 )
@@ -284,6 +299,48 @@ class RowsTest : Windows() {
             val sites = listOf("kahvedefteri.example", "yazlik.example")
             ExceptionsListScreen(DohSettingsState(levels, ProtectionLevel.Max, emptyList(), null, sites, true))
         }
+
+    @Test
+    fun `a payment card`() {
+        val card =
+            CreditCardEditorState(
+                guid = "1",
+                cardNumber = "4111111111111111",
+                nameOnCard = "Deniz",
+                expiryMonths = listOf("Temmuz (07)"),
+                selectedExpiryMonthIndex = 0,
+                expiryYears = listOf("2029"),
+                selectedExpiryYearIndex = 0,
+                inEditMode = true,
+                showSecurityCodeField = true,
+                securityCode = "123",
+            )
+        shootRows("rows-card-light", day) { CreditCardEditorScreen(CreditCardEditorStore(card)) }
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `a password`() {
+        val login = LoginItem("1", "https://kahvedefteri.example", "deniz", "sakin deniz")
+        val change = LoginsEditLoginState(login, login.username, login.password, isPasswordVisible = true)
+        shootRows("rows-login-dark", night) {
+            EditLoginScreen(LoginsStore(LoginsState.default.copy(loginsEditLoginState = change)))
+        }
+    }
+
+    @Test
+    fun `an address`() {
+        val fields =
+            listOf(
+                Field.TextField(Field.ID.Name, Field.LocalizationKey.Name),
+                Field.TextField(Field.ID.StreetAddress, Field.LocalizationKey.StreetAddress),
+                Field.TextField(Field.ID.Tel, Field.LocalizationKey.Tel),
+            )
+        val state =
+            AddressState.initial(address = generateAddress())
+                .copy(structureState = AddressStructureState.Loaded(AddressStructure(fields)))
+        shootRows("rows-address-light", day) { EditAddressScreen(AddressStore(state, emptyList())) }
+    }
 
     @Test
     fun `size of the text`() =

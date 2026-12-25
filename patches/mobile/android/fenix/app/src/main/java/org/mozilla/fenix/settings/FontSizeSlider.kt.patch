@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt
-index eb1acc92..1e97e5be 100644
+index eb1acc92..510fe56d 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt
 @@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
@@ -27,7 +27,7 @@ index eb1acc92..1e97e5be 100644
                  .height(2.dp)
                  .background(
 -                    MaterialTheme.colorScheme.surfaceContainerHighest,
-+                    MaterialTheme.colorScheme.outlineVariant,
++                    MaterialTheme.colorScheme.outline,
                      MaterialTheme.shapes.medium,
                  ),
          verticalAlignment = Alignment.CenterVertically,
@@ -36,7 +36,7 @@ index eb1acc92..1e97e5be 100644
  @Composable
  private fun FilledTrack(fraction: Float, isEnabled: Boolean) {
 -    val color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
-+    val color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
++    val color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
  
      Row(
          modifier =

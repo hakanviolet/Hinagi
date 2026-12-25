@@ -20,12 +20,12 @@ import app.hinagi.ui.Look
 import app.hinagi.ui.Sizes
 import kotlin.math.roundToInt
 
-/** Makes this view look like a panel, at a distance from the edges of whatever it lies on. */
-internal fun View.floatAsCard(look: Look, distance: Dp = 10.dp) {
+/** Makes this view look like a panel, at a [distance] from the edges of whatever it lies on, and [height] above it. */
+internal fun View.floatAsCard(look: Look, distance: Dp = 10.dp, height: Dp = 8.dp) {
     val margin = context.pixels(distance)
     updateLayoutParams<MarginLayoutParams> { setMargins(margin, margin, margin, margin) }
     wearCard(look, Sizes.panelCorner)
-    elevation = context.pixels(8.dp).toFloat()
+    elevation = context.pixels(height).toFloat()
 }
 
 /** Gives this view the shape and the colours of a panel. */

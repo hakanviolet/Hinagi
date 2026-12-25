@@ -13,6 +13,7 @@ import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.core.text.HtmlCompat
 import androidx.core.view.isVisible
+import androidx.preference.R as preferenceR
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,6 +28,7 @@ import java.util.Locale
 import mozilla.components.concept.storage.CreditCard
 import mozilla.components.ui.icons.R as iconsR
 import mozilla.components.ui.widgets.WidgetSiteItemView
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.R
@@ -172,6 +174,17 @@ class SettingsTest : Windows() {
         shootLayout("settings-search-light", day, R.layout.fragment_save_search_engine) { screen ->
             screen.findViewById<TextView>(R.id.edit_engine_name).text = "Kahve arama"
         }
+
+    /** The first list of settings adds its theme to that of the whole window, where it stays. */
+    @Test
+    fun `buttons keep their font next to settings`() {
+        val window = ground(day)
+        window.theme.applyStyle(R.style.PreferenceTheme, false)
+        val button = window.layoutInflater.inflate(R.layout.layout_clear_permission_button, null) as MaterialButton
+        val row = window.layoutInflater.inflate(preferenceR.layout.preference_material, null)
+        assertEquals(500, button.typeface?.weight)
+        assertEquals(400, row.findViewById<TextView>(android.R.id.title).typeface?.weight)
+    }
 
     private object Sites : RecyclerView.Adapter<Sites.Row>() {
         val NAMES = listOf("kahvedefteri.example", "yazlik.example", "harita.example")

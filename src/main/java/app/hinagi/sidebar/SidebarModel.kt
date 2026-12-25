@@ -71,6 +71,7 @@ data class PageState(
     val canGoBack: Boolean,
     val canGoForward: Boolean,
     val progress: Float?,
+    val isAddress: Boolean = true,
 )
 
 /** Everything the sidebar shows. */
@@ -180,20 +181,31 @@ private fun TabSessionState.toPageState() =
         canGoBack = content.canGoBack,
         canGoForward = content.canGoForward,
         progress = if (content.loading) content.progress / 100f else null,
+        isAddress = content.searchTerms.isBlank(),
     )
 
 private fun TabSessionState.displayTitle() = content.title.ifBlank { siteLabel(content.url) }
 
 /** The part of [url] people know a site by, or all of it if there is no such part. */
 fun siteLabel(url: String): String {
+    val trimmed = url.trim()
     val host =
         try {
-            URI(url).host
+            URI(trimmed).host
         } catch (_: URISyntaxException) {
-            // Pages may well have addresses that are not valid URIs. The host is still where it always is.
-            url.substringAfter("://", "").takeWhile { it != '/' && it != '?' && it != '#' }.substringAfterLast('@')
+            // Pages may well have addresses that are not valid URIs. Stop at '\' too, which WHATWG treats like '/'.
+            val authority =
+                trimmed
+                    .substringAfter("://", "")
+                    .takeWhile { it != '/' && it != '\\' && it != '?' && it != '#' }
+                    .substringAfterLast('@')
+            if (authority.startsWith('[')) {
+                authority.substringBefore(']') + if (']' in authority) "]" else ""
+            } else {
+                authority.substringBefore(':')
+            }
         }
-    return host?.removePrefix("www.")?.ifBlank { null } ?: url
+    return host?.removePrefix("www.")?.ifBlank { null } ?: trimmed
 }
 
 /** Whether two addresses lead to the same page, give or take a trailing slash and the place on it. */

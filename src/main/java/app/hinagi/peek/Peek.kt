@@ -34,9 +34,6 @@ interface PeekHost {
     /** The page needs more than a peek has to offer, [event] for a start. Make it a tab and pass that on. */
     fun outgrow(event: PageEvent)
 
-    /** The link led to a file. That is for the page the link is on, as if it had been tapped there. */
-    fun handBack(event: PageEvent)
-
     /** The page cannot be shown any longer. */
     fun end()
 }
@@ -65,6 +62,9 @@ class Peek(
     var title by mutableStateOf("")
         private set
 
+    var isSecure by mutableStateOf(false)
+        private set
+
     /** 0 to 1 while the page loads, null once it is there. */
     var progress by mutableStateOf<Float?>(0f)
         private set
@@ -81,10 +81,10 @@ class Peek(
 
     init {
         session.register(observer)
-        load(url)
+        session.loadUrl(url)
     }
 
-    private fun load(url: String) =
+    private fun loadFallback(url: String) =
         session.loadUrl(url, flags = LoadUrlFlags.select(LoadUrlFlags.LOAD_FLAGS_BYPASS_LOAD_URI_DELEGATE))
 
     fun goBack() = session.goBack()
@@ -116,7 +116,12 @@ class Peek(
         news.values.forEach { session.notifyObservers(it) }
     }
 
-    fun close() = release { it.close() }
+    fun close() {
+        session.unregister(observer)
+        view?.release()
+        view = null
+        session.close()
+    }
 
     private inner class Observer : EngineSession.Observer {
         private fun note(kind: String, event: PageEvent) {
@@ -127,6 +132,7 @@ class Peek(
 
         override fun onLocationChange(url: String, hasUserGesture: Boolean) {
             this@Peek.url = url
+            if (!url.startsWith("https://", ignoreCase = true)) this@Peek.isSecure = false
             note("location") { onLocationChange(url, hasUserGesture) }
         }
 
@@ -153,8 +159,10 @@ class Peek(
             if (canGoForward != null) note("forward") { onNavigationStateChange(canGoForward = canGoForward) }
         }
 
-        override fun onSecurityChange(secure: Boolean, host: String?, issuer: String?, certificate: X509Certificate?) =
+        override fun onSecurityChange(secure: Boolean, host: String?, issuer: String?, certificate: X509Certificate?) {
+            this@Peek.isSecure = secure
             note("security") { onSecurityChange(secure, host, issuer, certificate) }
+        }
 
         override fun onHistoryStateChanged(historyList: List<HistoryItem>, currentIndex: Int) =
             note("history") { onHistoryStateChanged(historyList, currentIndex) }
@@ -204,7 +212,7 @@ class Peek(
             sourceUrl: String?,
         ) {
             // Whoever takes a look wants to stay here, so no other app takes over.
-            listOfNotNull(url, fallbackUrl).firstOrNull { it.isWebAddress() }?.let(::load)
+            listOfNotNull(url, fallbackUrl).firstOrNull { it.isWebAddress() }?.let(::loadFallback)
         }
 
         override fun onExternalResource(
@@ -218,7 +226,7 @@ class Peek(
             skipConfirmation: Boolean,
             openInApp: Boolean,
             response: Response?,
-        ) = host.handBack {
+        ) = host.outgrow {
             onExternalResource(
                 url,
                 fileName,

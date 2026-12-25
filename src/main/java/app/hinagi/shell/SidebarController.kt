@@ -15,11 +15,13 @@ import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
 import mozilla.appservices.places.BookmarkRoot
+import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.selector.privateTabs
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.TabSessionState
+import mozilla.components.browser.state.state.createTab
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent.Source
 import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
@@ -106,6 +108,12 @@ class SidebarController(
     }
 
     override fun pin(entry: Entry, essential: Boolean) {
+        val tab = entry.tabId?.let(store.state::findTab)
+        if (essential && tab != null && tab.contextId != null) {
+            // Essentials show in every Space and must not carry one Space's isolated cookie jar.
+            rehomeTab(entry, tab, targetSpaceId = null, targetContextId = null, asEssential = true)
+            return
+        }
         val tabId = entry.tabId
         spaces.edit {
             when {
@@ -117,7 +125,27 @@ class SidebarController(
     }
 
     override fun unpin(entry: Entry) {
-        entry.pinId?.let { spaces.edit { unpin(it) } }
+        unpinAndRehome(entry)
+    }
+
+    private fun unpinAndRehome(entry: Entry): String? {
+        val pinId = entry.pinId ?: return entry.tabId
+        val pin = spaces.current.pins.firstOrNull { it.id == pinId } ?: return entry.tabId
+        val targetSpaceId = pin.spaceId ?: spaces.current.active.id
+        val targetContextId = spaces.current.space(targetSpaceId)?.contextId
+        val tab = entry.tabId?.let(store.state::findTab)
+        if (tab != null && tab.contextId != targetContextId) {
+            spaces.edit { unpin(pinId) }
+            return rehomeTab(
+                entry.copy(pinId = null),
+                tab,
+                targetSpaceId = targetSpaceId,
+                targetContextId = targetContextId,
+                asEssential = false,
+            )
+        }
+        spaces.edit { unpin(pinId) }
+        return entry.tabId
     }
 
     override fun returnToPin(entry: Entry) {
@@ -139,8 +167,8 @@ class SidebarController(
             if (target?.pinId != null) spaces.edit { placePin(pinId, target.pinId, slot.below) }
         } else {
             // A pinned site turns into a tab again. If it was not open there has to be one first.
-            val tabId = entry.tabId ?: entry.pinId?.let { wake(it, select = false) } ?: return
-            unpin(entry)
+            val wokenTabId = entry.tabId ?: entry.pinId?.let { wake(it, select = false) } ?: return
+            val tabId = unpinAndRehome(entry.copy(tabId = wokenTabId)) ?: return
             // The list runs from new to old, the tabs behind it from old to new.
             if (target?.tabId != null) {
                 tabs.moveTabs(listOf(tabId), target.tabId, placeAfter = !slot.below)
@@ -149,6 +177,12 @@ class SidebarController(
     }
 
     override fun moveToSpace(entry: Entry, spaceId: String) {
+        val target = spaces.current.space(spaceId) ?: return
+        val tab = entry.tabId?.let(store.state::findTab)
+        if (tab != null && tab.contextId != target.contextId) {
+            rehomeTab(entry, tab, targetSpaceId = spaceId, targetContextId = target.contextId, asEssential = false)
+            return
+        }
         val isOnScreen = entry.isSelected
         spaces.edit {
             val moved =
@@ -220,13 +254,14 @@ class SidebarController(
             } else {
                 candidates.firstOrNull { it.id == layout.recent[layout.active.id] }
             }
+        // Switch mode (and FLAG_SECURE / private lock handling) before revealing a private tab.
+        if (mode != null) activity.browsingModeManager.mode = mode
         if (tab != null) {
             tabs.selectTab(tab.id)
             shell.showPage()
         } else {
             shell.showSpace()
         }
-        if (mode != null) activity.browsingModeManager.mode = mode
     }
 
     override fun addSpace() {
@@ -273,19 +308,46 @@ class SidebarController(
         )
     }
 
+    /** Reopens [tab] in [targetContextId] so moving across Space boundaries never leaks cookies. */
+    private fun rehomeTab(
+        entry: Entry,
+        tab: TabSessionState,
+        targetSpaceId: String?,
+        targetContextId: String?,
+        asEssential: Boolean,
+    ): String {
+        val fresh = createTab(url = tab.content.url, title = tab.content.title, contextId = targetContextId)
+        val isOnScreen = entry.isSelected
+        spaces.edit {
+            val filed =
+                when {
+                    entry.pinId != null ->
+                        filePin(entry.pinId, if (asEssential) null else targetSpaceId).updatePin(entry.pinId) {
+                            it.copy(tabId = fresh.id)
+                        }
+                    asEssential -> pin(fresh.id, entry.url, entry.title, essential = true)
+                    targetSpaceId != null -> adopt(fresh.id).moveTab(fresh.id, targetSpaceId)
+                    else -> adopt(fresh.id)
+                }
+            if (isOnScreen) filed.visit(fresh.id) else filed
+        }
+        shell.splits.end(tab.id)
+        store.dispatch(TabListAction.AddTabAction(fresh, select = isOnScreen))
+        if (isOnScreen) session.loadUrl(fresh.content.url, fresh.id)
+        tabs.removeTab(tab.id)
+        return fresh.id
+    }
+
     /** Opens a pinned site that is not open, and returns the tab. */
     private fun wake(pinId: String, select: Boolean): String? {
         val pin = spaces.current.pins.firstOrNull { it.id == pinId } ?: return null
-        val tabId =
-            tabs.addTab(
-                url = pin.url,
-                title = pin.title,
-                selectTab = select,
-                startLoading = select,
-                contextId = spaces.current.run { space(pin.spaceId ?: active.id) }?.contextId,
-            )
-        spaces.edit { updatePin(pinId) { it.copy(tabId = tabId) }.visitIf(select, tabId) }
-        return tabId
+        // Essentials are shared across every Space and must never inherit an isolated Space's cookie jar.
+        val contextId = pin.spaceId?.let(spaces.current::space)?.contextId
+        val tab = createTab(url = pin.url, title = pin.title, contextId = contextId)
+        spaces.edit { updatePin(pinId) { it.copy(tabId = tab.id) }.visitIf(select, tab.id) }
+        store.dispatch(TabListAction.AddTabAction(tab, select = select))
+        if (select) session.loadUrl(pin.url, tab.id)
+        return tab.id
     }
 
     private fun Layout.visitIf(condition: Boolean, tabId: String) = if (condition) visit(tabId) else this

@@ -193,4 +193,26 @@ class SpaceMiddlewareTest {
         assertEquals(setOf("a"), spaces.current.homes.keys)
         assertEquals(mapOf("home" to "a"), spaces.current.recent)
     }
+
+    @Test
+    fun `an Essential opened while an isolated Space is active keeps the shared cookie jar`() {
+        spaces.edit {
+            val withPin = pin("mail", "https://mail.example", "Mail", essential = true)
+            withPin.updatePin(withPin.pins.single().id) { it.copy(tabId = "mail-tab") }
+        }
+        showSpace("work")
+        store.dispatch(AddTabAction(createTab("https://mail.example", id = "mail-tab", contextId = null), select = true))
+
+        assertNull(store.state.findTab("mail-tab")!!.contextId)
+    }
+
+    @Test
+    fun `a tab opened in a Space gets that Space's cookie jar even if it carried an old one`() {
+        showSpace("home")
+        store.dispatch(
+            AddTabAction(createTab("https://a.example", id = "a", contextId = "hinagi-work"), select = true)
+        )
+
+        assertNull(store.state.findTab("a")!!.contextId)
+    }
 }

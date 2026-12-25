@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.hinagi.sidebar.siteLabel
 import app.hinagi.ui.AddressPill
 import app.hinagi.ui.Backdrop
 import app.hinagi.ui.Dock
@@ -73,6 +74,7 @@ fun PageDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
                 label = state.pageOrigin.label(),
                 hint = stringResource(state.pageOrigin.hint),
                 progress = state.progressBarConfig?.progress?.takeIf { it in 1..99 }?.let { it / 100f },
+                isAddress = state.pageOrigin.isAddress(),
                 onClick = actions.editAddress,
                 onLongClick = { isMenuOpen = true },
                 start = { state.pageActionsStart.forEach { PageAction(it, actions.onEvent) } },
@@ -169,12 +171,28 @@ private fun PageAction(action: Action, onEvent: (BrowserToolbarEvent) -> Unit) {
     }
 }
 
+/** Fenix marks the domain in addresses. Search terms come without a mark. */
+internal fun PageOrigin.isAddress(): Boolean =
+    (url as? Spanned)?.run { getSpans(0, length, Any::class.java).isNotEmpty() } == true
+
 /** The host, or the words of a search. Null while there is nothing to show. */
 internal fun PageOrigin.label(): String? {
-    val text = url?.toString()?.ifBlank { null } ?: return null
-    // Fenix marks the domain in addresses. Search terms come without a mark.
-    val isAddress = (url as? Spanned)?.run { getSpans(0, length, Any::class.java).isNotEmpty() } == true
-    return if (isAddress) text.substringBefore('/').ifBlank { text } else text
+    val text = url?.toString()?.trim()?.ifBlank { null } ?: return null
+    if (!isAddress()) return text
+    if (text.startsWith("http://", ignoreCase = true) || text.startsWith("https://", ignoreCase = true)) {
+        return siteLabel(text)
+    }
+    val head = text.takeWhile { it != '/' && it != '\\' && it != '?' && it != '#' }
+    val schemeIndex = head.indexOf(':')
+    val hasScheme =
+        schemeIndex > 0 &&
+            head[0].isLetter() &&
+            head.substring(0, schemeIndex).all { it.isLetterOrDigit() || it == '+' || it == '-' } &&
+            (text.startsWith("://", schemeIndex) ||
+                ('@' !in head && head.getOrNull(schemeIndex + 1)?.isDigit() != true))
+    if (hasScheme) return text
+    val authority = head.substringAfterLast('@')
+    return authority.ifBlank { text }
 }
 
 private val ContextualMenuOption.label: Int

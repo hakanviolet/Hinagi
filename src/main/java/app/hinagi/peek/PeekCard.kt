@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -22,8 +23,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +42,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +72,7 @@ fun PeekCard(
     insets: PaddingValues,
     onDismiss: () -> Unit,
     onKeep: () -> Unit,
+    isSecure: Boolean = false,
     page: @Composable () -> Unit,
 ) {
     val look = LocalLook.current
@@ -140,8 +145,8 @@ fun PeekCard(
                     onClick = onDismiss,
                 )
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PeekLine(title.ifBlank { siteLabel(url) }, isTitle = true)
-                    if (title.isNotBlank()) PeekLine(siteLabel(url), isTitle = false)
+                    if (title.isNotBlank()) PeekLine(title, isTitle = true)
+                    PeekOrigin(siteLabel(url), isSecure, prominent = title.isBlank())
                 }
                 IconPebble(
                     icon = R.drawable.hinagi_ic_keep_24,
@@ -155,7 +160,27 @@ fun PeekCard(
 }
 
 @Composable
-private fun PeekLine(text: String, isTitle: Boolean) {
+private fun PeekOrigin(site: String, isSecure: Boolean, prominent: Boolean) {
+    val look = LocalLook.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter =
+                painterResource(
+                    if (isSecure) iconsR.drawable.mozac_ic_shield_checkmark_24 else iconsR.drawable.mozac_ic_shield_slash_24
+                ),
+            contentDescription = null,
+            modifier = Modifier.size(if (prominent) 14.dp else 12.dp),
+            tint = if (isSecure) look.onPanelMuted else look.danger,
+        )
+        PeekLine(site, isTitle = prominent, isAddress = true)
+    }
+}
+
+@Composable
+private fun PeekLine(text: String, isTitle: Boolean, isAddress: Boolean = false) {
     val look = LocalLook.current
     Text(
         text = text,
@@ -163,7 +188,7 @@ private fun PeekLine(text: String, isTitle: Boolean) {
         style = if (isTitle) Type.row else Type.label,
         textAlign = TextAlign.Center,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+        overflow = if (isAddress) TextOverflow.StartEllipsis else TextOverflow.Ellipsis,
     )
 }
 

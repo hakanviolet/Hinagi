@@ -131,6 +131,8 @@ class SidebarModelTest {
         assertEquals("example.com", siteLabel("https://www.example.com/path?q=1"))
         assertEquals("example.com", siteLabel("https://user@example.com/a b"))
         assertEquals("sub.example.com", siteLabel("https://sub.example.com:8080/"))
+        assertEquals("sub.example.com", siteLabel("https://user:pass@sub.example.com:8080/a b"))
+        assertEquals("evil.com", siteLabel("https://evil.com\\@bank.com"))
         assertEquals("about:blank", siteLabel("about:blank"))
         assertEquals("", siteLabel(""))
     }

@@ -5,15 +5,23 @@
 package app.hinagi.split
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -29,11 +37,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -43,6 +54,7 @@ import app.hinagi.ui.LocalLook
 import app.hinagi.ui.MenuRow
 import app.hinagi.ui.PanelMenu
 import app.hinagi.ui.Sizes
+import app.hinagi.ui.Type
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -54,14 +66,25 @@ import org.mozilla.fenix.R
 private const val SNAP = 0.04f
 
 /**
- * What lies on top of two pages: a ring around the one in use, and the handle between them.
+ * What lies on top of two pages: a ring around the one in use, the origin of the other one, and the handle between
+ * them.
  *
  * @param front Where the page in use is.
  * @param side Where the other one is, below or above [front] or to one side of it.
  * @param onResize Called with the share of the page that comes first in the direction of reading.
+ * @param sideLabel Host or label of the inactive page, shown so both origins remain visible at once.
+ * @param isSideSecure Whether the inactive page is loaded over a secure connection.
  */
 @Composable
-fun SplitLayer(front: IntRect, side: IntRect, onResize: (Float) -> Unit, onSwap: () -> Unit, onEnd: () -> Unit) {
+fun SplitLayer(
+    front: IntRect,
+    side: IntRect,
+    onResize: (Float) -> Unit,
+    onSwap: () -> Unit,
+    onEnd: () -> Unit,
+    sideLabel: String? = null,
+    isSideSecure: Boolean = false,
+) {
     val look = LocalLook.current
     val isStacked = front.left == side.left
     Box(
@@ -78,6 +101,9 @@ fun SplitLayer(front: IntRect, side: IntRect, onResize: (Float) -> Unit, onSwap:
             },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
+        if (!sideLabel.isNullOrBlank()) {
+            SideOriginBadge(side, sideLabel, isSideSecure)
+        }
         val gap =
             if (isStacked) {
                 IntRect(side.left, min(front.bottom, side.bottom), side.right, max(front.top, side.top))
@@ -86,6 +112,49 @@ fun SplitLayer(front: IntRect, side: IntRect, onResize: (Float) -> Unit, onSwap:
             }
         val length = if (isStacked) max(front.bottom, side.bottom) else max(front.right, side.right)
         Handle(gap, isStacked, length, onResize, onSwap, onEnd)
+    }
+}
+
+@Composable
+private fun SideOriginBadge(side: IntRect, label: String, isSecure: Boolean) {
+    val look = LocalLook.current
+    val density = LocalDensity.current
+    val sideWidth = with(density) { side.width.toDp() }
+    val inset = with(density) { 8.dp.roundToPx() }
+    Box(
+        modifier =
+            Modifier.absoluteOffset { IntOffset(side.left, side.top + inset) }
+                .width(sideWidth)
+                .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Row(
+            modifier =
+                Modifier.widthIn(max = 220.dp)
+                    .clip(CircleShape)
+                    .background(look.panel.copy(alpha = 0.92f))
+                    .border(1.dp, look.panelHairline, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter =
+                    painterResource(
+                        if (isSecure) iconsR.drawable.mozac_ic_shield_checkmark_24 else iconsR.drawable.mozac_ic_shield_slash_24
+                    ),
+                contentDescription = null,
+                modifier = Modifier.size(12.dp),
+                tint = if (isSecure) look.onPanelMuted else look.danger,
+            )
+            Text(
+                text = label,
+                color = look.onPanel,
+                style = Type.label,
+                maxLines = 1,
+                overflow = TextOverflow.StartEllipsis,
+            )
+        }
     }
 }
 

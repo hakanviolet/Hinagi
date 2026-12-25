@@ -109,6 +109,7 @@ fun AddressPill(
     hint: String,
     progress: Float?,
     modifier: Modifier = Modifier,
+    isAddress: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     start: @Composable RowScope.() -> Unit = {},
@@ -146,7 +147,7 @@ fun AddressPill(
                 color = if (label != null) look.ink else look.inkMuted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = if (label != null && isAddress) TextOverflow.StartEllipsis else TextOverflow.Ellipsis,
             )
         }
         end()

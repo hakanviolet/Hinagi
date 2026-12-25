@@ -185,7 +185,7 @@ private fun Address(page: PageState?, actions: SidebarActions) {
         hint = stringResource(R.string.hinagi_address_hint),
         progress = page?.progress,
         modifier = Modifier.fillMaxWidth(),
-        isAddress = page?.isAddress == true,
+        isSite = page?.isSite == true,
         onClick = actions::editAddress,
         start = {
             if (page != null) {

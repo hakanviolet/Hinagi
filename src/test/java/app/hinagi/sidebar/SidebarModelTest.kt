@@ -136,4 +136,17 @@ class SidebarModelTest {
         assertEquals("about:blank", siteLabel("about:blank"))
         assertEquals("", siteLabel(""))
     }
+
+    @Test
+    fun `only what a page cannot choose counts as a site`() {
+        val ending = "/https://www.bank.example"
+
+        assertEquals("a_b.evil.example", siteOf("https://a_b.evil.example$ending"))
+        assertEquals("evil.example", siteOf("https://www.bank.example@evil.example$ending"))
+        assertEquals("evil.example", siteOf("blob:https://evil.example/6f0c1e1c#$ending"))
+        assertEquals("[2001:db8::1]", siteOf("https://[2001:db8::1]:8443$ending"))
+        assertNull(siteOf("about:blank#$ending"))
+        assertNull(siteOf("data://www.bank.example/,$ending"))
+        assertNull(siteOf("view-source:https://www.bank.example"))
+    }
 }

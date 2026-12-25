@@ -10,9 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -44,7 +40,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -52,6 +47,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.hinagi.ui.LocalLook
 import app.hinagi.ui.MenuRow
+import app.hinagi.ui.Origin
 import app.hinagi.ui.PanelMenu
 import app.hinagi.ui.Sizes
 import app.hinagi.ui.Type
@@ -72,8 +68,8 @@ private const val SNAP = 0.04f
  * @param front Where the page in use is.
  * @param side Where the other one is, below or above [front] or to one side of it.
  * @param onResize Called with the share of the page that comes first in the direction of reading.
- * @param sideLabel Host or label of the inactive page, shown so both origins remain visible at once.
- * @param isSideSecure Whether the inactive page is loaded over a secure connection.
+ * @param sideUrl The address of the other page. Whose it is stays visible on it.
+ * @param isSideSecure Whether the connection to the other page is secure, null as long as that is not known.
  */
 @Composable
 fun SplitLayer(
@@ -82,8 +78,8 @@ fun SplitLayer(
     onResize: (Float) -> Unit,
     onSwap: () -> Unit,
     onEnd: () -> Unit,
-    sideLabel: String? = null,
-    isSideSecure: Boolean = false,
+    sideUrl: String? = null,
+    isSideSecure: Boolean? = null,
 ) {
     val look = LocalLook.current
     val isStacked = front.left == side.left
@@ -101,9 +97,7 @@ fun SplitLayer(
             },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
-        if (!sideLabel.isNullOrBlank()) {
-            SideOriginBadge(side, sideLabel, isSideSecure)
-        }
+        if (!sideUrl.isNullOrBlank()) SideOrigin(side, sideUrl, isSideSecure)
         val gap =
             if (isStacked) {
                 IntRect(side.left, min(front.bottom, side.bottom), side.right, max(front.top, side.top))
@@ -116,45 +110,27 @@ fun SplitLayer(
 }
 
 @Composable
-private fun SideOriginBadge(side: IntRect, label: String, isSecure: Boolean) {
+private fun SideOrigin(side: IntRect, url: String, isSecure: Boolean?) {
     val look = LocalLook.current
-    val density = LocalDensity.current
-    val sideWidth = with(density) { side.width.toDp() }
-    val inset = with(density) { 8.dp.roundToPx() }
     Box(
         modifier =
-            Modifier.absoluteOffset { IntOffset(side.left, side.top + inset) }
-                .width(sideWidth)
-                .padding(horizontal = 12.dp),
+            Modifier.absoluteOffset { IntOffset(side.left, side.top) }
+                .width(with(LocalDensity.current) { side.width.toDp() })
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Row(
+        Origin(
+            url = url,
+            isSecure = isSecure,
+            color = look.onPanel,
+            style = Type.label,
             modifier =
                 Modifier.widthIn(max = 220.dp)
                     .clip(CircleShape)
                     .background(look.panel.copy(alpha = 0.92f))
                     .border(1.dp, look.panelHairline, CircleShape)
                     .padding(horizontal = 9.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter =
-                    painterResource(
-                        if (isSecure) iconsR.drawable.mozac_ic_shield_checkmark_24 else iconsR.drawable.mozac_ic_shield_slash_24
-                    ),
-                contentDescription = null,
-                modifier = Modifier.size(12.dp),
-                tint = if (isSecure) look.onPanelMuted else look.danger,
-            )
-            Text(
-                text = label,
-                color = look.onPanel,
-                style = Type.label,
-                maxLines = 1,
-                overflow = TextOverflow.StartEllipsis,
-            )
-        }
+        )
     }
 }
 

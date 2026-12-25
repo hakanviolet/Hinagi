@@ -13,7 +13,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,10 +22,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,15 +39,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.hinagi.sidebar.siteLabel
 import app.hinagi.ui.IconPebble
 import app.hinagi.ui.LocalLook
+import app.hinagi.ui.Origin
 import app.hinagi.ui.Sizes
 import app.hinagi.ui.Type
 import kotlinx.coroutines.launch
@@ -63,6 +58,7 @@ import org.mozilla.fenix.R
  * Its handle is at the bottom, where the thumb already is. Pulled down the card goes away, pushed up it becomes a tab.
  *
  * @param progress How much of the page is there, null once it all is.
+ * @param isSecure Whether the connection is secure, null as long as that is not known.
  */
 @Composable
 fun PeekCard(
@@ -72,7 +68,7 @@ fun PeekCard(
     insets: PaddingValues,
     onDismiss: () -> Unit,
     onKeep: () -> Unit,
-    isSecure: Boolean = false,
+    isSecure: Boolean? = null,
     page: @Composable () -> Unit,
 ) {
     val look = LocalLook.current
@@ -145,8 +141,12 @@ fun PeekCard(
                     onClick = onDismiss,
                 )
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (title.isNotBlank()) PeekLine(title, isTitle = true)
-                    PeekOrigin(siteLabel(url), isSecure, prominent = title.isBlank())
+                    if (title.isBlank()) {
+                        Origin(url, isSecure, look.onPanel, Type.row)
+                    } else {
+                        Text(title, color = look.onPanel, style = Type.row, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Origin(url, isSecure, look.onPanelMuted, Type.label)
+                    }
                 }
                 IconPebble(
                     icon = R.drawable.hinagi_ic_keep_24,
@@ -157,39 +157,6 @@ fun PeekCard(
             }
         }
     }
-}
-
-@Composable
-private fun PeekOrigin(site: String, isSecure: Boolean, prominent: Boolean) {
-    val look = LocalLook.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter =
-                painterResource(
-                    if (isSecure) iconsR.drawable.mozac_ic_shield_checkmark_24 else iconsR.drawable.mozac_ic_shield_slash_24
-                ),
-            contentDescription = null,
-            modifier = Modifier.size(if (prominent) 14.dp else 12.dp),
-            tint = if (isSecure) look.onPanelMuted else look.danger,
-        )
-        PeekLine(site, isTitle = prominent, isAddress = true)
-    }
-}
-
-@Composable
-private fun PeekLine(text: String, isTitle: Boolean, isAddress: Boolean = false) {
-    val look = LocalLook.current
-    Text(
-        text = text,
-        color = if (isTitle) look.onPanel else look.onPanelMuted,
-        style = if (isTitle) Type.row else Type.label,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        overflow = if (isAddress) TextOverflow.StartEllipsis else TextOverflow.Ellipsis,
-    )
 }
 
 private const val SCRIM = 0.42f

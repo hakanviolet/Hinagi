@@ -37,7 +37,7 @@ scripts/test.sh                 # Hinagi'nin kendi testleri
 
 ### İmza
 
-Yayımlanan paketler `signing.properties` dosyasındaki anahtarla imzalanır. Dosya yoksa bilgisayardaki hata ayıklama anahtarı kullanılır.
+Yayımlanan paketler `signing.properties` dosyasındaki anahtarla imzalanır. Dosya yoksa derleme durur. Bilgisayardaki hata ayıklama anahtarını kullanmak için `HINAGI_ALLOW_DEBUG_SIGNING=1` verin.
 
 ```properties
 storeFile=hinagi.jks

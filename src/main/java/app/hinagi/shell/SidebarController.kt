@@ -16,6 +16,7 @@ import app.hinagi.space.Space
 import app.hinagi.space.Symbol
 import mozilla.appservices.places.BookmarkRoot
 import mozilla.components.browser.state.action.TabListAction
+import mozilla.components.browser.state.action.UndoAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.selector.privateTabs
@@ -335,6 +336,8 @@ class SidebarController(
         store.dispatch(TabListAction.AddTabAction(fresh, select = isOnScreen))
         if (isOnScreen) session.loadUrl(fresh.content.url, fresh.id)
         tabs.removeTab(tab.id)
+        // The page is still there, so there is nothing to undo.
+        store.dispatch(UndoAction.ClearRecoverableTabs(store.state.undoHistory.tag))
         return fresh.id
     }
 

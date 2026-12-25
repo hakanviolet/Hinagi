@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.children
 import app.hinagi.shell.coverPage
+import app.hinagi.sidebar.siteOf
 import java.security.cert.X509Certificate
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
@@ -33,6 +34,9 @@ typealias PageEvent = EngineSession.Observer.() -> Unit
 interface PeekHost {
     /** The page needs more than a peek has to offer, [event] for a start. Make it a tab and pass that on. */
     fun outgrow(event: PageEvent)
+
+    /** The link led to a file. That is for the page the link is on, as if it had been tapped there. */
+    fun handBack(event: PageEvent)
 
     /** The page cannot be shown any longer. */
     fun end()
@@ -62,7 +66,8 @@ class Peek(
     var title by mutableStateOf("")
         private set
 
-    var isSecure by mutableStateOf(false)
+    /** Null until the connection stands. */
+    var isSecure by mutableStateOf<Boolean?>(null)
         private set
 
     /** 0 to 1 while the page loads, null once it is there. */
@@ -131,8 +136,9 @@ class Peek(
         }
 
         override fun onLocationChange(url: String, hasUserGesture: Boolean) {
+            // Another site means another connection. News of that one follows.
+            if (siteOf(url) != siteOf(this@Peek.url)) isSecure = null
             this@Peek.url = url
-            if (!url.startsWith("https://", ignoreCase = true)) this@Peek.isSecure = false
             note("location") { onLocationChange(url, hasUserGesture) }
         }
 
@@ -160,7 +166,7 @@ class Peek(
         }
 
         override fun onSecurityChange(secure: Boolean, host: String?, issuer: String?, certificate: X509Certificate?) {
-            this@Peek.isSecure = secure
+            isSecure = secure
             note("security") { onSecurityChange(secure, host, issuer, certificate) }
         }
 
@@ -226,19 +232,23 @@ class Peek(
             skipConfirmation: Boolean,
             openInApp: Boolean,
             response: Response?,
-        ) = host.outgrow {
-            onExternalResource(
-                url,
-                fileName,
-                contentLength,
-                contentType,
-                cookie,
-                userAgent,
-                isPrivate,
-                skipConfirmation,
-                openInApp,
-                response,
-            )
+        ) {
+            val event: PageEvent = {
+                onExternalResource(
+                    url,
+                    fileName,
+                    contentLength,
+                    contentType,
+                    cookie,
+                    userAgent,
+                    isPrivate,
+                    skipConfirmation,
+                    openInApp,
+                    response,
+                )
+            }
+            // Whether to save a file is asked over the page that offers it. Without a page here it is the one below.
+            if ("location" in news) host.outgrow(event) else host.handBack(event)
         }
 
         override fun onCrash() = host.end()

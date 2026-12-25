@@ -266,6 +266,12 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 store.state.selectedTab?.engineState?.engineSession?.notifyObservers(event)
             }
 
+            override fun handBack(event: PageEvent) {
+                val parentId = peek?.parentId ?: return
+                closePeek()
+                store.state.findTab(parentId)?.engineState?.engineSession?.notifyObservers(event)
+            }
+
             override fun end() = closePeek()
         }
 

@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -102,6 +101,7 @@ private fun Path.pageBottom(size: Size, corner: Float, margin: Float, start: Boo
  *
  * @param label The site, or null to show [hint] instead.
  * @param progress How much of the page is loaded, 0 to 1, or null if nothing is happening.
+ * @param isSite Whether [label] is the name of a site.
  */
 @Composable
 fun AddressPill(
@@ -109,7 +109,7 @@ fun AddressPill(
     hint: String,
     progress: Float?,
     modifier: Modifier = Modifier,
-    isAddress: Boolean = false,
+    isSite: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     start: @Composable RowScope.() -> Unit = {},
@@ -147,7 +147,7 @@ fun AddressPill(
                 color = if (label != null) look.ink else look.inkMuted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                overflow = if (label != null && isAddress) TextOverflow.StartEllipsis else TextOverflow.Ellipsis,
+                overflow = shortening(isSite),
             )
         }
         end()

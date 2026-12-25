@@ -251,7 +251,7 @@ class ScreensTest {
                     it.show(backdrop)
                     it.divide(listOf(top.toAndroidRect(), bottom.toAndroidRect()))
                 }
-                SplitLayer(front = bottom, side = top, {}, {}, {}, sideLabel = "sehir.example", isSideSecure = true)
+                SplitLayer(front = bottom, side = top, {}, {}, {}, sideUrl = "https://sehir.example/moda", isSideSecure = true)
             }
             Box(Modifier.fillMaxSize().padding(bottom = GESTURE_BAR), contentAlignment = Alignment.BottomCenter) {
                 PageDock(backdrop, display, dock)

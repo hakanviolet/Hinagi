@@ -12,7 +12,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.toComposeIntRect
 import androidx.compose.ui.unit.IntRect
 import androidx.core.view.isVisible
-import app.hinagi.sidebar.siteLabel
+import app.hinagi.ui.isSecureIfKnown
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,7 +45,7 @@ class SplitFeature(
         val session: EngineSession?,
         val isCrashed: Boolean,
         val url: String,
-        val isSecure: Boolean,
+        val isSecure: Boolean?,
         val split: Split,
     )
 
@@ -72,7 +72,7 @@ class SplitFeature(
             session = tab.engineState.engineSession,
             isCrashed = tab.engineState.crashed,
             url = tab.content.url,
-            isSecure = tab.content.securityInfo.isSecure,
+            isSecure = tab.content.securityInfo.isSecureIfKnown(),
             split = split,
         )
     }
@@ -110,8 +110,8 @@ class SplitFeature(
                         onResize = { share -> partner?.let { splits.resize(it.tabId, share) } },
                         onSwap = { partner?.let { splits.swap(it.tabId) } },
                         onEnd = { partner?.let { splits.end(it.tabId) } },
-                        sideLabel = current?.url?.let(::siteLabel)?.ifBlank { null },
-                        isSideSecure = current?.isSecure == true,
+                        sideUrl = current?.url,
+                        isSideSecure = current?.isSecure,
                     )
                 }
             }

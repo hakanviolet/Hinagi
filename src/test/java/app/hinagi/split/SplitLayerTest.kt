@@ -92,12 +92,13 @@ class SplitLayerTest {
                     onResize = {},
                     onSwap = {},
                     onEnd = {},
-                    sideLabel = "other.example",
+                    sideUrl = "https://other.example/there",
                     isSideSecure = true,
                 )
             }
         }
 
         compose.onNodeWithText("other.example").assertExists()
+        compose.onNodeWithContentDescription("Secure connection").assertExists()
     }
 }

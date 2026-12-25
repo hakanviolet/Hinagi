@@ -6,6 +6,12 @@ A browser for Android with a layout inspired by Zen Browser. It is an independen
 
 It is not a product of Mozilla or of the Zen Browser project, and it is not affiliated with either.
 
+<p align="center">
+  <img src="docs/screens/sidebar-peek.webp" width="400" alt="Left: the sidebar over a page, with the address, Essentials, pinned sites, tabs and Spaces. Right: a link opened in Peek, on a card over the page.">
+  <img src="docs/screens/split-editor.webp" width="400" alt="Left: two pages in split view, one above the other. Right: the Space editor by night, with symbols, colours, depth and texture.">
+</p>
+<p align="center"><sub>Sidebar, Peek, split view and Space editor. Drawn from the app's own code, with sample pages.</sub></p>
+
 ## What it does
 
 - **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. On a tablet it stays next to the page, unless compact mode hides it.
@@ -17,6 +23,8 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 - **Page menu.** A floating card with quick buttons, the icons of your extensions and short rows.
 - **Dialogs and settings.** Extension installs, permissions, site dialogs, sharing, settings, bookmarks, history, downloads and error pages take on the colours of the Space and sit on the same cards.
 - From Firefox: extensions, tracking protection, private tabs, passwords, bookmarks, reader view, translation, sync.
+
+![A tablet, with the sidebar next to the page](docs/screens/tablet.webp)
 
 ## Installing
 
@@ -33,6 +41,7 @@ scripts/bootstrap.sh            # downloads Firefox's source and applies the pat
 scripts/build.sh                # build/hinagi-<version>-arm64-v8a.apk
 scripts/build.sh debug x86_64   # for the emulator
 scripts/test.sh                 # Hinagi's own tests
+scripts/screenshots.sh          # draws the pictures on this page again
 ```
 
 ### Signing
@@ -72,7 +81,8 @@ GitHub stores them encrypted, and only this workflow reads them. The key has to 
 | `src/brand` | Name, icons, colours, error pages and layouts that replace those of Firefox |
 | `src/test` | Tests, and scenes that take pictures of the screens |
 | `patches` | Changes to Firefox's files, one patch for each |
-| `scripts` | Download, build, test |
+| `scripts` | Download, build, test, draw the pictures for this page |
+| `docs` | Those pictures |
 | `.github` | The workflows for tests and releases |
 | `fork.json` | Versions, languages and files taken out of the source |
 | `engine` | Firefox's source, created by `bootstrap.sh` and not part of the repository |

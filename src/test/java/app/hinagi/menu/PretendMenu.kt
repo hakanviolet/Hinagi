@@ -107,7 +107,7 @@ internal fun extension(name: String, icon: MenuItemIcon, badge: String? = null, 
     StandardMenuItem(
         title = MenuItemTitle(Text.String(name)),
         onClickEvent = MenuAction.WebExtensionActionClicked(name, isPageAction = false),
-        summary = if (needsReview) MenuItemSummary(Text.String("Güncelleme bekliyor"), MenuItemState.WARNING) else null,
+        summary = if (needsReview) MenuItemSummary(Text.String("Waiting for an update"), MenuItemState.WARNING) else null,
         icon = icon,
         badge = badge?.let { MenuItemBadge(Text.String(it)) },
         actionButton =

@@ -12,13 +12,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -79,15 +82,18 @@ import org.junit.runner.RunWith
 import org.mozilla.fenix.R
 import org.robolectric.annotation.Config
 
-/** Takes pictures of the main screens. They are for looking at. What the parts do is tested elsewhere. */
+/**
+ * Takes pictures of the main screens. They are for looking at. What the parts do is tested elsewhere.
+ * The README shows those saved with [present]. `scripts/screenshots.sh` draws them again.
+ */
 @RunWith(AndroidJUnit4::class)
-@Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
+@Config(qualifiers = "en-rUS-w412dp-h892dp-port-xhdpi")
 class ScreensTest {
     @get:Rule val compose = createComposeRule()
 
-    private val personal = Space("Kişisel", Symbol.SUN.name, Preset.DAWN.field, id = "personal")
-    private val work = Space("İş", Symbol.WORK.name, Preset.TIDE.field, id = "work")
-    private val trip = Space("Kapadokya", "🎈", Preset.HARVEST.field, id = "trip")
+    private val personal = Space("Personal", Symbol.SUN.name, Preset.DAWN.field, id = "personal")
+    private val work = Space("Work", Symbol.WORK.name, Preset.TIDE.field, id = "work")
+    private val trip = Space("Islands", "⛵", Preset.HARVEST.field, id = "trip")
 
     private fun entry(title: String, url: String, pin: Boolean = false, tab: Boolean = true, selected: Boolean = false,
         essential: Boolean = false, playing: Boolean = false, away: Boolean = false) =
@@ -102,32 +108,32 @@ class ScreensTest {
                         personal,
                         pinned =
                             listOf(
-                                entry("Hava durumu", "https://mgm.gov.tr", pin = true, tab = false),
-                                entry("Yemek defteri", "https://defne.example/tarif/mercimek", pin = true, away = true),
+                                entry("Weather", "https://weather.example", pin = true, tab = false),
+                                entry("Recipes", "https://kitchen.example/lentil-soup", pin = true, away = true),
                             ),
                         tabs =
                             listOf(
-                                entry("Sabahın ilk vapuru hâlâ aynı saatte kalkıyor", "https://kiyi.example/vapur", selected = isPageVisible),
-                                entry("Radyo Eksen — canlı yayın", "https://radyo.example", playing = true),
-                                entry("Kadıköy'de ikinci el plak nereden alınır?", "https://forum.example/plak"),
-                                entry("Haritalar: Moda – Karaköy", "https://harita.example"),
+                                entry(ferry.title, "https://coast.example/ferry", selected = isPageVisible),
+                                entry("Night radio: live", "https://radio.example", playing = true),
+                                entry("Where to buy second-hand records?", "https://vinyl.example/where"),
+                                entry(pier.title, "https://harbour.example/pier"),
                             ),
                     ),
-                    SpaceEntries(work, pinned = listOf(entry("Takvim", "https://takvim.example", pin = true)), tabs = listOf(entry("Taslak v3", "https://belge.example/3"))),
+                    SpaceEntries(work, pinned = listOf(entry("Calendar", "https://calendar.example", pin = true)), tabs = listOf(entry("Draft 3", "https://documents.example/3"))),
                     SpaceEntries(trip, pinned = emptyList(), tabs = emptyList()),
                 ),
             activeIndex = active,
             essentials =
                 listOf(
-                    entry("Posta", "https://posta.example", pin = true, essential = true),
-                    entry("Müzik", "https://muzik.example", pin = true, essential = true, tab = false),
-                    entry("Vikipedi", "https://vikipedi.example", pin = true, essential = true),
-                    entry("Notlar", "https://notlar.example", pin = true, essential = true, tab = false),
+                    entry("Music", "https://music.example", pin = true, essential = true),
+                    entry("Photos", "https://photos.example", pin = true, essential = true, tab = false),
+                    entry("Notes", "https://notes.example", pin = true, essential = true),
+                    entry("Map", "https://map.example", pin = true, essential = true, tab = false),
                 ),
             privateTabs = emptyList(),
             isPrivate = false,
             page =
-                if (isPageVisible) PageState("kiyi.example", "https://kiyi.example/vapur", true, true, false, null)
+                if (isPageVisible) PageState("coast.example", "https://coast.example/ferry", true, true, false, null)
                 else null,
         )
 
@@ -141,7 +147,7 @@ class ScreensTest {
                 PageOrigin(
                     hint = R.string.hinagi_address_hint,
                     title = null,
-                    url = SpannableString("kiyi.example/vapur").apply { setSpan(ForegroundColorSpan(0), 0, 12, 0) },
+                    url = SpannableString("coast.example/ferry").apply { setSpan(ForegroundColorSpan(0), 0, 13, 0) },
                     onClick = event,
                 ),
             browserActionsEnd =
@@ -181,84 +187,110 @@ class ScreensTest {
 
     @Test fun `private browsing`() = empty("space-private", null, Look.Private)
 
-    private fun sidebar(name: String, look: Look, model: SidebarModel) {
-        compose.stage(look) { backdrop ->
-            Page(backdrop)
-            Scrim({ 1f }, onTap = {})
-            SidebarCard(
-                backdrop,
-                Modifier.padding(top = STATUS_BAR, bottom = GESTURE_BAR).width(Sizes.floatingSidebar),
-            ) {
-                Sidebar(model, actions, canUndo = false)
-            }
+    @Composable
+    private fun BoxScope.OpenSidebar(backdrop: Backdrop, model: SidebarModel) {
+        Page(backdrop)
+        Scrim({ 1f }, onTap = {})
+        SidebarCard(backdrop, Modifier.padding(top = STATUS_BAR, bottom = GESTURE_BAR).width(Sizes.floatingSidebar)) {
+            Sidebar(model, actions, canUndo = false)
         }
-        compose.shoot(name)
     }
 
-    @Test fun `sidebar by day`() = sidebar("sidebar-dawn-light", Look(personal.field, isDark = false), model())
+    private fun sidebar(name: String, look: Look, model: SidebarModel) {
+        compose.stage(look) { OpenSidebar(it, model) }
+        compose.shoot(name)
+    }
 
     @Test fun `sidebar by night`() = sidebar("sidebar-dawn-dark", Look(personal.field, isDark = true), model())
 
     @Test fun `sidebar of an empty Space`() =
         sidebar("sidebar-trip-light", Look(trip.field, isDark = false), model(2, isPageVisible = false))
 
+    @Composable
+    private fun Editor(backdrop: Backdrop, space: Space) {
+        Page(backdrop)
+        FloatingPanel(PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR), {}, scrim = 0.1f) {
+            SpaceEditor(space, {}, {})
+        }
+    }
+
     @Test
     fun editor() {
-        compose.stage(Look(personal.field, isDark = false)) { backdrop ->
-            Page(backdrop)
-            FloatingPanel(PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR), {}, scrim = 0.1f) {
-                SpaceEditor(personal, {}, {})
-            }
-        }
+        compose.stage(Look(personal.field, isDark = false)) { Editor(it, personal) }
         compose.shoot("editor-light")
     }
 
-    @Test
-    fun `editor by night`() {
-        compose.stage(Look(work.field, isDark = true)) { backdrop ->
-            Page(backdrop)
-            FloatingPanel(PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR), {}, scrim = 0.1f) {
-                SpaceEditor(work, {}, {})
-            }
-        }
-        compose.shoot("editor-dark")
-    }
-
-    @Test
-    fun peek() {
+    @Composable
+    private fun Peek(backdrop: Backdrop) {
+        Page(backdrop)
         val insets = PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR)
-        compose.stage(Look(personal.field, isDark = false)) { backdrop ->
-            Page(backdrop)
-            PeekCard("Moda iskelesi yeniden açıldı", "https://sehir.example/moda", 0.6f, insets, {}, {}, isSecure = true) {
-                PretendPage(backdrop, Modifier.fillMaxSize(), hasFrame = false)
+        PeekCard(pier.title, "https://harbour.example/pier", null, insets, {}, {}, isSecure = true) {
+            PretendPage(backdrop, Modifier.fillMaxSize(), pier, hasFrame = false)
+        }
+    }
+
+    @Composable
+    private fun Split(backdrop: Backdrop) {
+        BoxWithConstraints(pageSpace.fillMaxSize().padding(bottom = GESTURE_BAR + Sizes.dock)) {
+            val gap = with(LocalDensity.current) { Sizes.splitGap.roundToPx() }
+            val cut = (constraints.maxHeight - gap) / 2
+            val top = IntRect(0, 0, constraints.maxWidth, cut)
+            val bottom = IntRect(0, cut + gap, constraints.maxWidth, constraints.maxHeight)
+            Column(verticalArrangement = Arrangement.spacedBy(Sizes.splitGap)) {
+                listOf(pier, ferry).forEach {
+                    PretendPage(backdrop, Modifier.fillMaxWidth().weight(1f).clipToBounds(), it, hasFrame = false)
+                }
+            }
+            AndroidView({ PageFrame(it) }, Modifier.fillMaxSize()) {
+                it.show(backdrop)
+                it.divide(listOf(top.toAndroidRect(), bottom.toAndroidRect()))
+            }
+            SplitLayer(front = bottom, side = top, {}, {}, {}, sideUrl = "https://harbour.example/pier", isSideSecure = true)
+        }
+        Box(Modifier.fillMaxSize().padding(bottom = GESTURE_BAR), contentAlignment = Alignment.BottomCenter) {
+            PageDock(backdrop, display, dock)
+        }
+    }
+
+    /** Two phones side by side. Where there is room, the README shows two such pairs in one line, evenly spaced. */
+    private fun pair(
+        name: String,
+        left: Look,
+        right: Look,
+        onLeft: @Composable BoxScope.(Backdrop) -> Unit,
+        onRight: @Composable BoxScope.(Backdrop) -> Unit,
+    ) {
+        val size = Modifier.size(412.dp, 892.dp)
+        compose.setContent {
+            Row(Modifier.padding(horizontal = 7.dp), Arrangement.spacedBy(24.dp)) {
+                Phone(left, size, onLeft)
+                Phone(right, size, onRight)
             }
         }
-        compose.shoot("peek-light")
+        compose.present(name)
     }
 
     @Test
-    fun split() {
-        compose.stage(Look(personal.field, isDark = false)) { backdrop ->
-            BoxWithConstraints(pageSpace.fillMaxSize().padding(bottom = GESTURE_BAR + Sizes.dock)) {
-                val gap = with(LocalDensity.current) { Sizes.splitGap.roundToPx() }
-                val cut = (constraints.maxHeight - gap) / 2
-                val top = IntRect(0, 0, constraints.maxWidth, cut)
-                val bottom = IntRect(0, cut + gap, constraints.maxWidth, constraints.maxHeight)
-                Column(verticalArrangement = Arrangement.spacedBy(Sizes.splitGap)) {
-                    repeat(2) { PretendPage(backdrop, Modifier.fillMaxWidth().weight(1f).clipToBounds(), hasFrame = false) }
-                }
-                AndroidView({ PageFrame(it) }, Modifier.fillMaxSize()) {
-                    it.show(backdrop)
-                    it.divide(listOf(top.toAndroidRect(), bottom.toAndroidRect()))
-                }
-                SplitLayer(front = bottom, side = top, {}, {}, {}, sideUrl = "https://sehir.example/moda", isSideSecure = true)
-            }
-            Box(Modifier.fillMaxSize().padding(bottom = GESTURE_BAR), contentAlignment = Alignment.BottomCenter) {
-                PageDock(backdrop, display, dock)
-            }
-        }
-        compose.shoot("split-light")
-    }
+    @Config(qualifiers = "en-rUS-w862dp-h892dp-port-xhdpi")
+    fun `sidebar and Peek`() =
+        pair(
+            "sidebar-peek",
+            Look(personal.field, isDark = false),
+            Look(Preset.WISTERIA.field, isDark = false),
+            { OpenSidebar(it, model()) },
+            { Peek(it) },
+        )
+
+    @Test
+    @Config(qualifiers = "en-rUS-w862dp-h892dp-port-xhdpi")
+    fun `split view and Space editor`() =
+        pair(
+            "split-editor",
+            Look(Preset.MOSS.field, isDark = false),
+            Look(work.field, isDark = true),
+            { Split(it) },
+            { Editor(it, work) },
+        )
 
     /** A sheet the way it looks on a phone. There, the window of the dialog makes the card. */
     private fun sheet(name: String, look: Look, content: @Composable () -> Unit) {
@@ -295,12 +327,12 @@ class ScreensTest {
     private fun menu(count: Int): MenuStore {
         val extensions =
             listOf(
-                extension("Pusula Engelleyici", picture(Color(0xFFB0202C), "P"), badge = "12"),
-                extension("Gece Okuyucu", picture(Color(0xFF2B6A5B), "G")),
-                extension("Kasa", picture(Color(0xFF3557A8), "K"), badge = "3"),
-                extension("Çeviri Yardımcısı", picture(Color(0xFF8A5A17), "Ç"), needsReview = true),
-                extension("Sözlük", picture(Color(0xFF6B3FA0), "S")),
-                extension("Kopyala", picture(Color(0xFF44505E), "C")),
+                extension("Compass Blocker", picture(Color(0xFFB0202C), "C"), badge = "12"),
+                extension("Night Reader", picture(Color(0xFF2B6A5B), "N")),
+                extension("Vault", picture(Color(0xFF3557A8), "V"), badge = "3"),
+                extension("Phrase Helper", picture(Color(0xFF8A5A17), "P"), needsReview = true),
+                extension("Dictionary", picture(Color(0xFF6B3FA0), "D")),
+                extension("Copy", picture(Color(0xFF44505E), "C")),
             )
         return MenuStore(MenuState(pretendMenu(extensions.take(count))))
     }
@@ -319,15 +351,15 @@ class ScreensTest {
     @Test
     fun `an extension on its way`() =
         sheet("extension-installing-light", Look(personal.field, isDark = false)) {
-            Installing("Pusula Engelleyici", imageUrl = null, onCancel = {})
+            Installing("Compass Blocker", imageUrl = null, onCancel = {})
         }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1280dp-h800dp-land-hdpi")
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-hdpi")
     fun tablet() {
         compose.stage(Look(personal.field, isDark = false)) { backdrop ->
             Box(Modifier.padding(top = STATUS_BAR, bottom = GESTURE_BAR).width(Sizes.pinnedSidebar).fillMaxHeight()) {
-                Sidebar(model(), actions, canUndo = true)
+                Sidebar(model(), actions, canUndo = false)
             }
             PretendPage(
                 backdrop,
@@ -336,5 +368,6 @@ class ScreensTest {
             )
         }
         compose.shoot("tablet-dawn-light")
+        compose.present("tablet")
     }
 }

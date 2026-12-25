@@ -6,6 +6,12 @@ Android için, Zen Browser'ın düzeninden esinlenen bir tarayıcı. Firefox for
 
 Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağı yoktur.
 
+<p align="center">
+  <img src="docs/screens/sidebar-peek.webp" width="400" alt="Solda sayfanın üzerinde kenar çubuğu: adres, Essentials, sabitlenmiş siteler, sekmeler ve alanlar. Sağda Peek ile sayfanın üzerindeki bir kartta açılan bağlantı.">
+  <img src="docs/screens/split-editor.webp" width="400" alt="Solda bölünmüş görünümde alt alta iki sayfa. Sağda gece görünümünde alan düzenleyici: simgeler, renkler, derinlik ve doku.">
+</p>
+<p align="center"><sub>Kenar çubuğu, Peek, bölünmüş görünüm ve alan düzenleyici. Uygulamanın kendi kodundan, örnek sayfalarla çizildi. Arayüz Türkçe de kullanılabilir.</sub></p>
+
 ## Neler var
 
 - **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler.
@@ -17,6 +23,8 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 - **Sayfa menüsü.** Kenarlardan ayrık bir kart: hızlı düğmeler, uzantıların simgeleri, kısa satırlar.
 - **Pencereler ve ayarlar.** Uzantı kurulumu, izinler, sitelerin açtığı pencereler, paylaşma, ayarlar, yer imleri, geçmiş, indirilenler ve hata sayfaları alanın renklerini alır ve aynı kartlarda durur.
 - Firefox'tan gelenler: uzantılar, izlenme koruması, gizli sekmeler, parolalar, yer imleri, okuyucu görünümü, çeviri, eşitleme.
+
+![Tablette sayfanın yanında duran kenar çubuğu](docs/screens/tablet.webp)
 
 ## Kurulum
 
@@ -33,6 +41,7 @@ scripts/bootstrap.sh            # Firefox'un kaynağını indirir, yamaları uyg
 scripts/build.sh                # build/hinagi-<sürüm>-arm64-v8a.apk
 scripts/build.sh debug x86_64   # emülatör için
 scripts/test.sh                 # Hinagi'nin kendi testleri
+scripts/screenshots.sh          # bu sayfadaki görüntüleri yeniden çizer
 ```
 
 ### İmza
@@ -72,7 +81,8 @@ GitHub bunları şifreli saklar ve yalnızca bu iş akışı okur. Anahtarın ta
 | `src/brand` | Ad, simgeler, renkler, hata sayfaları ve Firefox'un ekranlarının yerine geçen düzenler |
 | `src/test` | Testler ve ekran görüntüsü alan sahneler |
 | `patches` | Firefox'un dosyalarındaki değişiklikler, dosya başına bir yama |
-| `scripts` | İndirme, derleme, test |
+| `scripts` | İndirme, derleme, test, bu sayfanın görüntülerini çizme |
+| `docs` | O görüntüler |
 | `.github` | Test ve yayımlama iş akışları |
 | `fork.json` | Sürümler, diller ve kaynaktan çıkarılan dosyalar |
 | `engine` | Firefox'un kaynağı. `bootstrap.sh` oluşturur, depoya girmez |

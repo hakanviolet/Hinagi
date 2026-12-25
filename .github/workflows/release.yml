@@ -43,9 +43,13 @@ jobs:
               stop "The secrets SIGNING_KEY and SIGNING_PASSWORD are missing. The README tells how to add them."
           fi
           umask 077
-          base64 --decode <<< "$SIGNING_KEY" > hinagi.jks || stop "SIGNING_KEY is not the output of base64."
+          # Copying it may have added spaces or line breaks.
+          key=$(tr -cd 'A-Za-z0-9+/=' <<< "$SIGNING_KEY")
+          base64 --decode <<< "$key" > hinagi.jks 2> /dev/null ||
+              stop "SIGNING_KEY is damaged or incomplete, ${#key} characters arrived. Copy the whole output of base64 again."
           certificate=$(keytool -exportcert -keystore hinagi.jks -storepass:env SIGNING_PASSWORD -alias hinagi |
-              sha256sum | cut -d ' ' -f 1) || stop "SIGNING_PASSWORD does not open SIGNING_KEY, or the key is not called hinagi."
+              sha256sum | cut -d ' ' -f 1) ||
+              stop "SIGNING_PASSWORD does not open SIGNING_KEY. One of them is wrong or incomplete (${#key} characters of the key arrived), or the key is not called hinagi."
           cat > signing.properties <<END
           storeFile=hinagi.jks
           storePassword=$SIGNING_PASSWORD

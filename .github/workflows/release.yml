@@ -1,0 +1,81 @@
+name: Release
+
+# Builds the version named in fork.json, signs it and puts it on the releases page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+defaults:
+  run:
+    # Named like this, the shell also stops when a command inside a pipe fails.
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The notes list what has changed since the last release.
+          fetch-depth: 0
+
+      - name: Check the version and the key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+
+          version=$(python3 -c "import json; print(json.load(open('fork.json'))['version'])")
+          if gh release view "v$version" > /dev/null 2>&1; then
+              stop "Version $version is already out. Raise \"version\" in fork.json first."
+          fi
+
+          if [ -z "$SIGNING_KEY" ] || [ -z "$SIGNING_PASSWORD" ]; then
+              stop "The secrets SIGNING_KEY and SIGNING_PASSWORD are missing. The README tells how to add them."
+          fi
+          umask 077
+          base64 --decode <<< "$SIGNING_KEY" > hinagi.jks || stop "SIGNING_KEY is not the output of base64."
+          certificate=$(keytool -exportcert -keystore hinagi.jks -storepass:env SIGNING_PASSWORD -alias hinagi |
+              sha256sum | cut -d ' ' -f 1) || stop "SIGNING_PASSWORD does not open SIGNING_KEY, or the key is not called hinagi."
+          cat > signing.properties <<END
+          storeFile=hinagi.jks
+          storePassword=$SIGNING_PASSWORD
+          keyAlias=hinagi
+          keyPassword=$SIGNING_PASSWORD
+          END
+
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "CERTIFICATE=$certificate" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/prepare
+
+      # Gradle keeps the memory it took for compiling, and shrinking the app needs a lot of it.
+      - name: Compile
+        working-directory: engine/mobile/android/fenix
+        run: |
+          ./gradlew :app:compileReleaseJavaWithJavac -PhinagiAbi=arm64-v8a -PallowWarnings -PdisableLeakCanary
+          ./gradlew --stop
+
+      - name: Shrink, package and sign
+        run: |
+          scripts/build.sh release arm64-v8a
+          tools=$(python3 -c "import json; print(json.load(open('fork.json'))['android']['buildTools'])")
+          "$ANDROID_HOME/build-tools/$tools/apksigner" verify --print-certs build/*.apk | grep "$CERTIFICATE"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The first release has nothing to compare with and gets no list.
+          last=$(git describe --tags --abbrev=0 2> /dev/null || echo HEAD)
+          git log --no-merges --format='- %s' "$last..HEAD" > notes.md
+          gh release create "v$VERSION" build/*.apk --target "$GITHUB_SHA" --title "Hinagi $VERSION" --notes-file notes.md

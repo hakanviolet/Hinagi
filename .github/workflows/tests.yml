@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", LICENSE, .github/workflows/release.yml]
+  pull_request:
+    paths-ignore: ["**.md", LICENSE, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare
+
+      # Gradle keeps the memory it took for compiling, and the tests need some of it.
+      - name: Compile
+        working-directory: engine/mobile/android/fenix
+        run: |
+          ./gradlew :app:compileDebugUnitTestKotlin -PhinagiTests -PallowWarnings -PdisableLeakCanary
+          ./gradlew --stop
+
+      - name: Test
+        run: scripts/test.sh
+
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: engine/obj-hinagi/gradle/build/mobile/android/fenix/app/reports/tests
+          retention-days: 7

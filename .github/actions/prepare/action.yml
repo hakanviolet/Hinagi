@@ -1,0 +1,47 @@
+name: Prepare
+description: Sets up the tools, unpacks Firefox's source and applies the patches.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 25
+
+    - name: Install the Android SDK
+      shell: bash
+      run: |
+        python3 -c "import json; a = json.load(open('fork.json'))['android']; print(a['platform']); print('build-tools;' + a['buildTools'])" |
+          xargs -d '\n' "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" > /dev/null
+
+    # The machines for private repositories have two processors and 8 GB of memory. Firefox's own settings want more,
+    # and a separate process for the Kotlin compiler would not fit next to Gradle.
+    - name: Fit Gradle to the machine
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle
+        cat > ~/.gradle/gradle.properties <<'END'
+        org.gradle.jvmargs=-Xmx4500m -XX:MaxMetaspaceSize=1500m -XX:+UseParallelGC
+        kotlin.compiler.execution.strategy=in-process
+        org.gradle.workers.max=2
+        org.gradle.caching=true
+        org.gradle.console=plain
+        END
+
+    # What Gradle has downloaded and compiled before.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/wrapper
+          ~/.gradle/caches/modules-2
+          ~/.gradle/caches/build-cache-1
+          ~/.m2/repository
+        key: gradle-${{ hashFiles('fork.json') }}-${{ github.run_id }}
+        restore-keys: gradle-${{ hashFiles('fork.json') }}-
+
+    - name: Unpack Firefox's source and apply the patches
+      shell: bash
+      run: |
+        scripts/bootstrap.sh
+        rm -r downloads

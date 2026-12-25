@@ -1,41 +1,43 @@
 # Hinagi
 
-Android için, Zen Browser'ın düzeninden esinlenen bir tarayıcı. Firefox for Android'in (Fenix) 162.0.2 sürümünün üzerine kurulu bağımsız bir fork'tur. Motor Mozilla'nın yayımladığı GeckoView'dur, arayüz ise bu depodaki koddur. Derleme, motorun arşivindeki Firefox adını ve logosunu Hinagi'ninkiyle değiştirir.
+*[Türkçe](README.tr.md)*
 
-Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağı yoktur.
+A browser for Android with a layout inspired by Zen Browser. It is an independent fork of Firefox for Android (Fenix) 162.0.2. The engine is GeckoView as published by Mozilla; the interface is the code in this repository. The build replaces Firefox's name and logo inside the engine's archive with Hinagi's.
 
-## Neler var
+It is not a product of Mozilla or of the Zen Browser project, and it is not affiliated with either.
 
-- **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler.
-- **Alanlar (Spaces).** Her alanın kendi sekmeleri, sabitlenmiş siteleri, simgesi ve renkleri vardır. İstenirse oturumları da ayrıdır.
-- **Essentials.** Her alanda görünen siteler.
-- **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür.
-- **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir.
-- **Alan düzenleyici.** Renkler, derinlik, doku, ad ve simge.
-- **Sayfa menüsü.** Kenarlardan ayrık bir kart: hızlı düğmeler, uzantıların simgeleri, kısa satırlar.
-- **Pencereler ve ayarlar.** Uzantı kurulumu, izinler, sitelerin açtığı pencereler, paylaşma, ayarlar, yer imleri, geçmiş, indirilenler ve hata sayfaları alanın renklerini alır ve aynı kartlarda durur.
-- Firefox'tan gelenler: uzantılar, izlenme koruması, gizli sekmeler, parolalar, yer imleri, okuyucu görünümü, çeviri, eşitleme.
+## What it does
 
-## Kurulum
+- **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. On a tablet it stays next to the page, unless compact mode hides it.
+- **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.
+- **Essentials.** Sites that show up in every Space.
+- **Peek.** Hold a link to see the page on a card, without opening a tab.
+- **Split view.** Two pages on the screen at once, with a handle between them to change their size.
+- **Space editor.** Colours, depth, texture, name and symbol.
+- **Page menu.** A floating card with quick buttons, the icons of your extensions and short rows.
+- **Dialogs and settings.** Extension installs, permissions, site dialogs, sharing, settings, bookmarks, history, downloads and error pages take on the colours of the Space and sit on the same cards.
+- From Firefox: extensions, tracking protection, private tabs, passwords, bookmarks, reader view, translation, sync.
 
-`hinagi-<sürüm>-arm64-v8a.apk` dosyasını telefona kopyalayıp açın. Android, tarayıcıya veya dosya yöneticisine "bilinmeyen uygulama yükleme" izni vermenizi ister. Android 8.0 veya üstü gerekir.
+## Installing
 
-Uygulama kendini güncellemez. Yeni bir sürümü eskisinin üzerine kurabilmek için ikisi de aynı anahtarla imzalanmış olmalıdır.
+Download `hinagi-<version>-arm64-v8a.apk` from [Releases](../../releases) on the phone and open it. Android asks you to let the browser or file manager "install unknown apps". You need Android 8.0 or newer.
 
-## Derleme
+The app does not update itself. A new version installs over the old one only if both are signed with the same key.
 
-Gerekenler: Linux veya macOS, JDK 25, Python 3, Git, yaklaşık 20 GB boş disk, 16 GB bellek ve `ANDROID_HOME` ile gösterilen bir Android SDK (`platforms;android-37.2`, `build-tools;37.0.0`).
+## Building
+
+You need Linux or macOS, JDK 25, Python 3, Git, about 20 GB of free disk space, 16 GB of memory and an Android SDK that `ANDROID_HOME` points to (`platforms;android-37.2`, `build-tools;37.0.0`).
 
 ```sh
-scripts/bootstrap.sh            # Firefox'un kaynağını indirir, yamaları uygular
-scripts/build.sh                # build/hinagi-<sürüm>-arm64-v8a.apk
-scripts/build.sh debug x86_64   # emülatör için
-scripts/test.sh                 # Hinagi'nin kendi testleri
+scripts/bootstrap.sh            # downloads Firefox's source and applies the patches
+scripts/build.sh                # build/hinagi-<version>-arm64-v8a.apk
+scripts/build.sh debug x86_64   # for the emulator
+scripts/test.sh                 # Hinagi's own tests
 ```
 
-### İmza
+### Signing
 
-Yayımlanan paketler `signing.properties` dosyasındaki anahtarla imzalanır. Dosya yoksa bilgisayardaki hata ayıklama anahtarı kullanılır.
+Packages for release are signed with the key named in `signing.properties`. Without that file the build uses the debug key of your computer.
 
 ```properties
 storeFile=hinagi.jks
@@ -44,42 +46,59 @@ keyAlias=hinagi
 keyPassword=…
 ```
 
-Bu iki dosyayı kimseyle paylaşmayın ve yedekleyin. Anahtar kaybolursa kurulu uygulama güncellenemez, silinip yeniden kurulması gerekir.
+Keep both files to yourself and back them up. If the key is lost, the installed app cannot be updated any more. It has to be removed and installed again.
 
-## Depo
+## Building on GitHub
 
-| Yol | İçinde ne var |
+Two workflows run on GitHub's machines:
+
+- **Tests** runs Hinagi's own tests when code reaches `main` and for pull requests.
+- **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first, then choose *Actions → Release → Run workflow*.
+
+Release takes the signing key from two secrets (*Settings → Secrets and variables → Actions → New repository secret*):
+
+| Name | Value |
 | --- | --- |
-| `src/main` | Hinagi'nin arayüzü (Kotlin, Compose) |
-| `src/brand` | Ad, simgeler, renkler, hata sayfaları ve Firefox'un ekranlarının yerine geçen düzenler |
-| `src/test` | Testler ve ekran görüntüsü alan sahneler |
-| `patches` | Firefox'un dosyalarındaki değişiklikler, dosya başına bir yama |
-| `scripts` | İndirme, derleme, test |
-| `fork.json` | Sürümler, diller ve kaynaktan çıkarılan dosyalar |
-| `engine` | Firefox'un kaynağı. `bootstrap.sh` oluşturur, depoya girmez |
+| `SIGNING_KEY` | What `base64 -w0 hinagi.jks` prints (on macOS `base64 -i hinagi.jks`) |
+| `SIGNING_PASSWORD` | The `storePassword` in `signing.properties` |
 
-`engine` içindeki bir dosyayı değiştirdikten sonra `scripts/export-patches.py` değişikliği `patches` klasörüne yazar.
+GitHub stores them encrypted, and only this workflow reads them. The key has to have the alias `hinagi` and the same password as its file.
 
-### Yeni bir Firefox sürümüne geçmek
+## What is where
 
-1. `fork.json` içindeki `version`, `buildId`, `source` ve `sha256` değerlerini güncelleyin.
-2. `engine` klasörünü kaldırıp `scripts/bootstrap.sh` çalıştırın. Artık uymayan yamalar adlarıyla bildirilir.
-3. O dosyaları elle düzeltin, `scripts/export-patches.py` ile yamaları yenileyin ve testleri çalıştırın.
+| Path | What is in it |
+| --- | --- |
+| `src/main` | Hinagi's interface (Kotlin, Compose) |
+| `src/brand` | Name, icons, colours, error pages and layouts that replace those of Firefox |
+| `src/test` | Tests, and scenes that take pictures of the screens |
+| `patches` | Changes to Firefox's files, one patch for each |
+| `scripts` | Download, build, test |
+| `.github` | The workflows for tests and releases |
+| `fork.json` | Versions, languages and files taken out of the source |
+| `engine` | Firefox's source, created by `bootstrap.sh` and not part of the repository |
 
-Güvenlik düzeltmeleri de bu yolla gelir. Mozilla dört haftada bir yeni sürüm yayımlar; geride kalan bir tarayıcı günlük kullanım için güvenli değildir.
+After changing a file in `engine`, run `scripts/export-patches.py` to write the change to `patches`.
 
-### Dil eklemek
+### Moving to a new version of Firefox
 
-Firefox'un metinleri yüzden fazla dilde hazırdır, ama içlerinde Firefox'un adı geçer. Bu yüzden yalnızca denetlenen diller pakete girer: İngilizce ve Türkçe. Yeni bir dil için `fork.json` içindeki `languages` listesine kodunu, `src/main/res` ve `src/brand/res` altına çevirileri ekleyin.
+1. Update `version`, `buildId`, `source` and `sha256` in `fork.json`.
+2. Remove `engine` and run `scripts/bootstrap.sh`. It names the patches that no longer fit.
+3. Fix those files by hand, renew the patches with `scripts/export-patches.py` and run the tests.
 
-## Firefox'tan farkları
+Security fixes come this way, too. Mozilla releases a new version every two weeks, and a browser that falls behind is not safe for everyday use.
 
-Kapatılanlar: telemetri, çökme raporu gönderimi, Mozilla'nın deneyleri ve bildirimleri, sponsorlu içerik, tanıtım ekranları, sekme grupları (yerlerini alanlar alır) ve Mozilla'nın kendi anahtarlarını isteyen özellikler (VPN, e-posta maskeleri, sayfa özetleri). Mozilla'nın logoları, maskotları ve gizli tilki oyunu kaynaktan da çıkarılır.
+### Adding a language
 
-Uygulama, araya ne kadar zaman girerse girsin, yeni sekme sayfasıyla değil son sekmeyle açılır. Ayarlar → Giriş sayfası bunu değiştirir.
+Firefox comes in more than a hundred languages, but its texts mention Firefox by name. Only languages that have been checked for that go into the package: English and Turkish. To add one, put its code into `languages` in `fork.json` and its translations into `src/main/res` and `src/brand/res`.
 
-Eşitleme Mozilla hesabıyla, uzantılar Mozilla'nın mağazasından çalışmaya devam eder.
+## How it differs from Firefox
 
-## Lisans
+Turned off: telemetry, crash reports, Mozilla's experiments and notifications, sponsored content, onboarding screens, tab groups (Spaces take their place) and features that need Mozilla's own keys (VPN, email masks, page summaries). Mozilla's logos, mascots and the hidden fox game are taken out of the source as well.
 
-[Mozilla Public License 2.0](LICENSE). Firefox ve Mozilla, Mozilla Vakfı'nın markalarıdır.
+The app opens with your last tab instead of the new tab page, no matter how long you were away. Settings → Homepage changes that.
+
+Sync with a Mozilla account and extensions from Mozilla's store keep working.
+
+## License
+
+[Mozilla Public License 2.0](LICENSE). Firefox and Mozilla are trademarks of the Mozilla Foundation.

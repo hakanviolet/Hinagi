@@ -1,5 +1,5 @@
 diff --git a/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt b/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt
-index b5d7d987..525a9695 100644
+index b5d7d987..b9a731e5 100644
 --- a/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt
 +++ b/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/GeckoEngineView.kt
 @@ -10,6 +10,7 @@ import android.graphics.Bitmap
@@ -10,6 +10,15 @@ index b5d7d987..525a9695 100644
  import androidx.annotation.VisibleForTesting
  import androidx.core.view.OnApplyWindowInsetsListener as AndroidxOnApplyWindowInsetsListener
  import androidx.core.view.ViewCompat
+@@ -37,7 +38,7 @@ constructor(
+ ) : FrameLayout(context, attrs, defStyleAttr), EngineView {
+     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+     internal var geckoView =
+-        object : NestedGeckoView(context) {
++        object : InsetsSharingGeckoView(context) {
+ 
+                 override fun onAttachedToWindow() {
+                     try {
 @@ -70,6 +71,11 @@ constructor(
                  ViewCompat.setImportantForAutofill(this, IMPORTANT_FOR_AUTOFILL_YES)
              }

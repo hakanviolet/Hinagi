@@ -20,7 +20,7 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 - **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür.
 - **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir.
 - **Alan düzenleyici.** Renkler, derinlik, doku, ad ve simge.
-- **Sayfa menüsü.** Kenarlardan ayrık bir kart: hızlı düğmeler, uzantıların simgeleri, kısa satırlar.
+- **Sayfa menüsü.** Kenarlardan ayrık bir kart: hızlı düğmeler, uzantıların simgeleri, kısa satırlar. Simgeye dokununca uzantının paneli de küçük bir kartta açılır.
 - **Pencereler ve ayarlar.** Uzantı kurulumu, izinler, sitelerin açtığı pencereler, paylaşma, ayarlar, yer imleri, geçmiş, indirilenler ve hata sayfaları alanın renklerini alır ve aynı kartlarda durur.
 - Firefox'tan gelenler: uzantılar, izlenme koruması, gizli sekmeler, parolalar, yer imleri, okuyucu görünümü, çeviri, eşitleme.
 
@@ -79,6 +79,7 @@ GitHub bunları şifreli saklar ve yalnızca bu iş akışı okur. Anahtarın ta
 | --- | --- |
 | `src/main` | Hinagi'nin arayüzü (Kotlin, Compose) |
 | `src/brand` | Ad, simgeler, renkler, hata sayfaları ve Firefox'un ekranlarının yerine geçen düzenler |
+| `src/engine` | Firefox'un motorunun içinde çalışan betikler |
 | `src/test` | Testler ve ekran görüntüsü alan sahneler |
 | `patches` | Firefox'un dosyalarındaki değişiklikler, dosya başına bir yama |
 | `scripts` | İndirme, derleme, test, bu sayfanın görüntülerini çizme |

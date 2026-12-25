@@ -1,0 +1,26 @@
+diff --git a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
+index cb3f6a41..f547ad00 100644
+--- a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
++++ b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
+@@ -1341,10 +1341,9 @@
+         android:id="@+id/saveLoginSettingFragment"
+         android:name="org.mozilla.fenix.settings.logins.fragment.SavedLoginsSettingFragment"
+         android:label="SaveLoginSettingFragment" />
+-    <fragment
++    <dialog
+         android:id="@+id/webExtensionActionPopupFragment"
+-        android:name="org.mozilla.fenix.addons.WebExtensionActionPopupFragment"
+-        tools:layout="@layout/fragment_add_on_internal_settings">
++        android:name="org.mozilla.fenix.addons.WebExtensionActionPopupFragment">
+         <argument
+             android:name="webExtensionId"
+             app:argType="string" />
+@@ -1352,7 +1351,7 @@
+             android:name="webExtensionTitle"
+             app:argType="string"
+             app:nullable="true" />
+-    </fragment>
++    </dialog>
+     <dialog
+         android:id="@+id/tabHistoryDialogFragment"
+         android:name="org.mozilla.fenix.tabhistory.TabHistoryDialogFragment"

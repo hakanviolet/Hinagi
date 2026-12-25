@@ -1,0 +1,40 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonPopupBaseFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonPopupBaseFragment.kt
+index 075d8c53..3f59b63c 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonPopupBaseFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonPopupBaseFragment.kt
+@@ -9,11 +9,10 @@ import android.os.Bundle
+ import android.view.Gravity
+ import android.view.View
+ import androidx.appcompat.app.AlertDialog
+-import androidx.constraintlayout.widget.ConstraintLayout
+-import androidx.fragment.app.Fragment
+ import androidx.navigation.fragment.findNavController
+ import androidx.preference.PreferenceManager
+ import com.google.android.material.R as materialR
++import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder
+ import mozilla.components.browser.state.action.ContentAction
+ import mozilla.components.browser.state.action.CustomTabListAction
+@@ -56,7 +55,7 @@ import org.mozilla.fenix.theme.ThemeManager
+ 
+ /** Provides shared functionality to our fragments for add-on settings and browser/page action popups. */
+ abstract class AddonPopupBaseFragment :
+-    Fragment(), EngineSession.Observer, UserInteractionHandler, ActivityResultHandler {
++    BottomSheetDialogFragment(), EngineSession.Observer, UserInteractionHandler, ActivityResultHandler {
+     private val promptsFeature = ViewBoundFeatureWrapper<PromptFeature>()
+     private val downloadsFeature = ViewBoundFeatureWrapper<DownloadsFeature>()
+ 
+@@ -273,13 +272,6 @@ abstract class AddonPopupBaseFragment :
+ 
+     private fun provideBrowserStore() = requireComponents.core.store
+ 
+-    /**
+-     * Provides a container for dynamic snackbars.
+-     *
+-     * @return A ConstraintLayout that will contain the dynamic snackbars.
+-     */
+-    abstract fun provideDynamicSnackbarContainer(): ConstraintLayout
+-
+     override fun onDestroyView() {
+         engineSession?.close()
+         session?.let {

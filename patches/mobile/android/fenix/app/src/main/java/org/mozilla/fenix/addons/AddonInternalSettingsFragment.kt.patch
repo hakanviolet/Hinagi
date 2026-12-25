@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonInternalSettingsFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonInternalSettingsFragment.kt
+index a73d9cda..dae635c9 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonInternalSettingsFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/AddonInternalSettingsFragment.kt
+@@ -77,7 +77,7 @@ class AddonInternalSettingsFragment : AddonPopupBaseFragment(), SystemInsetsPadd
+         )
+     }
+ 
+-    override fun provideDynamicSnackbarContainer(): ConstraintLayout {
++    private fun provideDynamicSnackbarContainer(): ConstraintLayout {
+         return binding.dynamicSnackbarContainer
+     }
+ 

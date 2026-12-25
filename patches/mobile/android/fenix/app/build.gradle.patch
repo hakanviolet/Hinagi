@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
-index 4e2a7445..9b5a4ff8 100644
+index 4e2a7445..7d5f2e38 100644
 --- a/mobile/android/fenix/app/build.gradle
 +++ b/mobile/android/fenix/app/build.gradle
 @@ -1,6 +1,12 @@
@@ -172,7 +172,7 @@ index 4e2a7445..9b5a4ff8 100644
              project.logger.debug("versionName override: $versionName")
  
              variant.outputs.each { output ->
-@@ -329,6 +376,83 @@ androidComponents {
+@@ -329,6 +376,102 @@ androidComponents {
      }
  }
  
@@ -180,6 +180,7 @@ index 4e2a7445..9b5a4ff8 100644
 +    onVariants(selector().all()) { variant ->
 +        def adaption = tasks.register("adaptEngine${variant.name.capitalize()}", AdaptEngine) {
 +            brand = new File(hinagiRoot, "src/brand/engine")
++            scripts = new File(hinagiRoot, "src/engine")
 +        }
 +        variant.artifacts.use(adaption)
 +                .wiredWithDirectories({ it.assets }, { it.adaptedAssets })
@@ -188,7 +189,7 @@ index 4e2a7445..9b5a4ff8 100644
 +}
 +
 +/**
-+ * The engine is Mozilla's own build. This gives its archive our name and logo.
++ * The engine is Mozilla's own build. This gives its archive our name and logo, and adds a few scripts of our own.
 + *
 + * The archive also has what the engine says for a page, such as the title of its windows, in every language. But it only
 + * makes use of the English text. This registers the other ones in its place.
@@ -207,6 +208,11 @@ index 4e2a7445..9b5a4ff8 100644
 +    @PathSensitive(PathSensitivity.RELATIVE)
 +    abstract DirectoryProperty getBrand()
 +
++    /** What to add. The engine runs panel.js together with its scripts for extensions. */
++    @InputDirectory
++    @PathSensitive(PathSensitivity.RELATIVE)
++    abstract DirectoryProperty getScripts()
++
 +    @OutputDirectory
 +    abstract DirectoryProperty getAdaptedAssets()
 +
@@ -223,6 +229,11 @@ index 4e2a7445..9b5a4ff8 100644
 +            "override chrome://global/locale/$it chrome://browser/locale/overrides/$it\n"
 +        }.join()
 +        def ours = brand.get().asFile.listFiles().collectEntries { [it.name, it.bytes] }
++        def additions = scripts.get().asFile.listFiles().sort()
++        // The engine keeps what it compiled once, even when the app is updated. Only another path makes it look again.
++        def folder = "hinagi/" + Long.toHexString(new CRC32().tap { crc -> additions.each { crc.update(it.bytes) } }.value)
++        def registrations = "content hinagi $folder/\n" +
++                "category webextension-scripts hinagi chrome://hinagi/content/panel.js\n"
 +
 +        new ZipFile(assets.file(ENGINE).get().asFile).withCloseable { engine ->
 +            assert engine.getEntry(REGISTRY) != null
@@ -231,9 +242,17 @@ index 4e2a7445..9b5a4ff8 100644
 +                    def path = entry.name.split("/")
 +                    def bytes = path.length > 1 && path[-2] == "branding" ? ours[path[-1]] : null
 +                    if (bytes == null) bytes = engine.getInputStream(entry).bytes
-+                    if (entry.name == REGISTRY) bytes = (new String(bytes, "UTF-8") + translations).getBytes("UTF-8")
++                    if (entry.name == REGISTRY) {
++                        bytes = (new String(bytes, "UTF-8") + translations + registrations).getBytes("UTF-8")
++                    }
 +                    adapted.putNextEntry(copyOf(entry, bytes))
 +                    adapted.write(bytes)
++                    adapted.closeEntry()
++                }
++                def time = engine.getEntry(REGISTRY).time
++                additions.each { script ->
++                    adapted.putNextEntry(new ZipEntry("chrome/$folder/$script.name").tap { it.time = time })
++                    adapted.write(script.bytes)
 +                    adapted.closeEntry()
 +                }
 +            }
@@ -256,7 +275,7 @@ index 4e2a7445..9b5a4ff8 100644
  androidComponents {
      onVariants(selector().all()) { variant ->
          tasks.register("writeRuntimeDependencies${variant.name.capitalize()}", WriteRuntimeDependencies) {
-@@ -348,8 +472,9 @@ androidComponents {
+@@ -348,8 +491,9 @@ androidComponents {
  // -------------------------------------------------------------------------------------------------
  
  android.defaultConfig.with {
@@ -268,7 +287,7 @@ index 4e2a7445..9b5a4ff8 100644
  
      // Reading the sentry token from a local file (if it exists). In a release task on taskcluster it will be available.
      buildConfigField 'String', 'SENTRY_TOKEN', 'null'
-@@ -472,7 +597,8 @@ nimbus {
+@@ -472,7 +616,8 @@ nimbus {
      // If nimbus's channels were accurately set up well for this project, then this
      // shouldn't be needed.
      channels = [
@@ -278,7 +297,7 @@ index 4e2a7445..9b5a4ff8 100644
              nightly: "nightly",
              beta: "beta",
              release: "release",
-@@ -481,7 +607,6 @@ nimbus {
+@@ -481,7 +626,6 @@ nimbus {
  }
  
  dependencies {
@@ -286,7 +305,7 @@ index 4e2a7445..9b5a4ff8 100644
      implementation project(':components:browser-engine-gecko')
      implementation project(':components:compose-awesomebar')
      implementation project(':components:compose-base')
-@@ -823,6 +948,8 @@ ${f.text}"""
+@@ -823,6 +967,8 @@ ${f.text}"""
  }
  
  def getSupportedLocales() {
@@ -295,7 +314,7 @@ index 4e2a7445..9b5a4ff8 100644
      // This isn't running as a task, instead the array is build when the gradle file is parsed.
      // https://github.com/mozilla-mobile/fenix/issues/14175
      def foundLocales = new StringBuilder()
-@@ -832,7 +959,9 @@ def getSupportedLocales() {
+@@ -832,7 +978,9 @@ def getSupportedLocales() {
          if (details.file.path.endsWith("${File.separator}strings.xml")) {
              def languageCode = details.file.parent.tokenize(File.separator).last().replaceAll('values-', '').replaceAll('-r', '-')
              languageCode = (languageCode == "values") ? "en-US" : languageCode
@@ -306,7 +325,7 @@ index 4e2a7445..9b5a4ff8 100644
          }
      }
  
-@@ -845,8 +974,7 @@ mozilla {
+@@ -845,8 +993,7 @@ mozilla {
      ktfmtSourcePaths = ["src/**/*.kt", "!**/build/**/*.kt"]
      detektSourcePaths = [
          "**/src/**/*.kt",

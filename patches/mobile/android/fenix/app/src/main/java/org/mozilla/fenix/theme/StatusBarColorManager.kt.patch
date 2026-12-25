@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/StatusBarColorManager.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/StatusBarColorManager.kt
+index 25d42bff..72a20c2c 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/StatusBarColorManager.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/theme/StatusBarColorManager.kt
+@@ -25,7 +25,7 @@ class StatusBarColorManager(
+ ) : FragmentLifecycleCallbacks() {
+ 
+     override fun onFragmentResumed(fragmentManager: FragmentManager, fragment: Fragment) {
+-        if (fragment is NavHostFragment || fragment is DialogFragment) {
++        if (fragment is NavHostFragment || (fragment as? DialogFragment)?.showsDialog == true) {
+             return
+         }
+ 

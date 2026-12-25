@@ -6,12 +6,11 @@ package app.hinagi.peek
 
 import android.content.Context
 import android.content.Intent
-import android.view.ViewGroup
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.view.children
+import app.hinagi.frame.createViewOnCard
 import app.hinagi.shell.coverPage
 import app.hinagi.sidebar.siteOf
 import java.security.cert.X509Certificate
@@ -25,7 +24,6 @@ import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.concept.engine.prompt.PromptRequest
 import mozilla.components.concept.engine.window.WindowRequest
 import mozilla.components.concept.fetch.Response
-import org.mozilla.geckoview.GeckoView
 
 /** Something that happened to a page, to be told to whoever looks after it. */
 typealias PageEvent = EngineSession.Observer.() -> Unit
@@ -95,12 +93,7 @@ class Peek(
     fun goBack() = session.goBack()
 
     fun createView(context: Context): EngineView {
-        val view = engine.createView(context)
-        // The usual surface can neither be clipped to a card nor be put in front of the one of the page below.
-        (view.asView() as? ViewGroup)
-            ?.children
-            ?.filterIsInstance<GeckoView>()
-            ?.forEach { it.setViewBackend(GeckoView.BACKEND_TEXTURE_VIEW) }
+        val view = engine.createViewOnCard(context)
         view.coverPage(isPrivate)
         view.render(session)
         this.view = view

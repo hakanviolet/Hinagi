@@ -1,0 +1,178 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/WebExtensionActionPopupFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/WebExtensionActionPopupFragment.kt
+index ae1eabd0..85ff4ad2 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/WebExtensionActionPopupFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/addons/WebExtensionActionPopupFragment.kt
+@@ -4,29 +4,32 @@
+ 
+ package org.mozilla.fenix.addons
+ 
++import android.content.res.Configuration
+ import android.os.Bundle
+ import android.view.LayoutInflater
+ import android.view.View
+ import android.view.ViewGroup
+-import androidx.constraintlayout.widget.ConstraintLayout
++import androidx.activity.OnBackPressedCallback
+ import androidx.navigation.fragment.findNavController
+ import androidx.navigation.fragment.navArgs
++import app.hinagi.extension.ExtensionPanel
++import app.hinagi.extension.fitPanelWidth
++import app.hinagi.extension.holdPanel
++import app.hinagi.frame.createViewOnCard
++import app.hinagi.shell.coverPage
++import com.google.android.material.bottomsheet.BottomSheetDialog
+ import mozilla.components.browser.state.action.WebExtensionAction
+ import mozilla.components.concept.engine.EngineSession
+ import mozilla.components.concept.engine.EngineView
+-import mozilla.components.feature.accounts.push.SendTabUseCases
++import mozilla.components.concept.engine.window.WindowRequest
+ import mozilla.components.lib.state.ext.consumeFrom
+-import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
+ import org.mozilla.fenix.R
+-import org.mozilla.fenix.databinding.FragmentAddOnInternalSettingsBinding
+-import org.mozilla.fenix.e2e.SystemInsetsPaddedFragment
++import org.mozilla.fenix.ext.openToBrowser
+ import org.mozilla.fenix.ext.requireComponents
+-import org.mozilla.fenix.ext.showToolbar
+-import org.mozilla.fenix.snackbar.FenixSnackbarDelegate
+-import org.mozilla.fenix.snackbar.SnackbarBinding
++import org.mozilla.fenix.ext.secure
+ 
+-/** A fragment to show the web extension action popup with [EngineView]. */
+-class WebExtensionActionPopupFragment : AddonPopupBaseFragment(), EngineSession.Observer, SystemInsetsPaddedFragment {
++/** A dialog to show the web extension action popup with [EngineView]. */
++class WebExtensionActionPopupFragment : AddonPopupBaseFragment(), EngineSession.Observer {
+ 
+     private val args by navArgs<WebExtensionActionPopupFragmentArgs>()
+     private val coreComponents by lazy { requireComponents.core }
+@@ -39,11 +42,28 @@ class WebExtensionActionPopupFragment : AddonPopupBaseFragment(), EngineSession.
+             safeArguments.putBoolean("isSessionConsumed", value)
+         }
+ 
+-    private val snackbarBinding = ViewBoundFeatureWrapper<SnackbarBinding>()
++    private val isPrivate
++        get() = requireComponents.appStore.state.mode.isPrivate
+ 
+-    private var _binding: FragmentAddOnInternalSettingsBinding? = null
+-    internal val binding
+-        get() = _binding!!
++    private val goBack =
++        object : OnBackPressedCallback(false) {
++            override fun handleOnBackPressed() {
++                engineSession?.goBack()
++            }
++        }
++
++    override fun onCreateDialog(savedInstanceState: Bundle?) =
++        (super.onCreateDialog(savedInstanceState) as BottomSheetDialog).apply {
++            setTitle(args.webExtensionTitle ?: args.webExtensionId)
++            secure(activity)
++            onBackPressedDispatcher.addCallback(goBack)
++            holdPanel()
++        }
++
++    override fun onConfigurationChanged(newConfig: Configuration) {
++        super.onConfigurationChanged(newConfig)
++        (dialog as? BottomSheetDialog)?.fitPanelWidth()
++    }
+ 
+     override fun onCreateView(
+         inflater: LayoutInflater,
+@@ -55,24 +75,19 @@ class WebExtensionActionPopupFragment : AddonPopupBaseFragment(), EngineSession.
+             initializeSession(it)
+         }
+ 
+-        return inflater.inflate(R.layout.fragment_add_on_internal_settings, container, false)
+-    }
+-
+-    override fun onResume() {
+-        super.onResume()
+-        val title = args.webExtensionTitle ?: args.webExtensionId
+-        showToolbar(title)
++        val page = coreComponents.engine.createViewOnCard(requireContext())
++        page.coverPage(isPrivate)
++        return ExtensionPanel(requireContext(), args.webExtensionId, page)
+     }
+ 
+     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+         super.onViewCreated(view, savedInstanceState)
+ 
+-        _binding = FragmentAddOnInternalSettingsBinding.bind(view)
+-
++        val panel = view as ExtensionPanel
+         val session = engineSession
+         // If we have the session, render it otherwise consume it from the store.
+         if (session != null) {
+-            binding.addonSettingsEngineView.render(session)
++            panel.render(session)
+             consumePopupSession()
+         } else {
+             consumeFrom(coreComponents.store) { state ->
+@@ -80,7 +95,7 @@ class WebExtensionActionPopupFragment : AddonPopupBaseFragment(), EngineSession.
+                     val popupSession = extState.popupSession
+                     if (popupSession != null) {
+                         initializeSession(popupSession)
+-                        binding.addonSettingsEngineView.render(popupSession)
++                        panel.render(popupSession)
+                         popupSession.register(this)
+                         consumePopupSession()
+                         engineSession = popupSession
+@@ -92,32 +107,37 @@ class WebExtensionActionPopupFragment : AddonPopupBaseFragment(), EngineSession.
+                 }
+             }
+         }
++    }
+ 
+-        snackbarBinding.set(
+-            feature =
+-                SnackbarBinding(
+-                    context = requireContext(),
+-                    browserStore = requireComponents.core.store,
+-                    appStore = requireComponents.appStore,
+-                    snackbarDelegate = FenixSnackbarDelegate(provideDynamicSnackbarContainer()),
+-                    navController = findNavController(),
+-                    tabsUseCases = requireComponents.useCases.tabsUseCases,
+-                    sendTabUseCases = SendTabUseCases(requireComponents.backgroundServices.accountManager),
+-                    customTabSessionId = null,
+-                    applicationScope = requireComponents.applicationScope,
+-                ),
+-            owner = this,
+-            view = view,
+-        )
++    override fun onNavigationStateChange(canGoBack: Boolean?, canGoForward: Boolean?) {
++        super<AddonPopupBaseFragment>.onNavigationStateChange(canGoBack, canGoForward)
++        canGoBack?.let { goBack.isEnabled = it }
++    }
++
++    override fun onWindowRequest(windowRequest: WindowRequest) {
++        if (windowRequest.type == WindowRequest.Type.CLOSE) close() else openTab(windowRequest)
+     }
+ 
+-    override fun provideDynamicSnackbarContainer(): ConstraintLayout {
+-        return binding.dynamicSnackbarContainer
++    /** Opens what the popup links to in a tab. Sites have no place in the popup. */
++    private fun openTab(windowRequest: WindowRequest) {
++        val session = windowRequest.prepare()
++        session.register(
++            object : EngineSession.Observer {
++                override fun onLoadingStateChange(loading: Boolean) {
++                    // Until now the popup was still needed to open the tab.
++                    session.unregister(this)
++                    if (!isAdded) return
++                    close()
++                    findNavController().openToBrowser()
++                }
++            }
++        )
++        requireComponents.useCases.tabsUseCases.addTab(selectTab = true, engineSession = session, private = isPrivate)
++        windowRequest.start()
+     }
+ 
+-    override fun onDestroyView() {
+-        super.onDestroyView()
+-        _binding = null
++    private fun close() {
++        findNavController().popBackStack(R.id.webExtensionActionPopupFragment, true)
+     }
+ 
+     private fun consumePopupSession() {

@@ -1,0 +1,76 @@
+diff --git a/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/InsetsSharingGeckoView.kt b/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/InsetsSharingGeckoView.kt
+new file mode 100644
+index 00000000..a09c8d29
+--- /dev/null
++++ b/mobile/android/android-components/components/browser/engine-gecko/src/main/java/mozilla/components/browser/engine/gecko/InsetsSharingGeckoView.kt
+@@ -0,0 +1,70 @@
++/* This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
++
++package mozilla.components.browser.engine.gecko
++
++import android.app.Activity
++import android.content.Context
++import android.content.ContextWrapper
++import android.view.View
++import androidx.core.view.OnApplyWindowInsetsListener as InsetsListener
++import androidx.core.view.ViewCompat
++import androidx.core.view.WindowInsetsCompat
++
++/**
++ * A [NestedGeckoView] that gets along with others in the same activity.
++ *
++ * Every [org.mozilla.geckoview.GeckoView] claims the one listener that a window has for its insets, and takes it with it
++ * when it goes away. The others would then no longer know how high the keyboard is.
++ */
++open class InsetsSharingGeckoView(context: Context) : NestedGeckoView(context) {
++    private val insetsListeners = linkedMapOf<String, InsetsListener>()
++
++    private val root: View?
++        get() =
++            generateSequence(context) { (it as? ContextWrapper)?.baseContext }
++                .firstNotNullOfOrNull { it as? Activity }
++                ?.window
++                ?.decorView
++                ?.rootView
++
++    override fun addWindowInsetsListener(key: String, listener: InsetsListener?) {
++        super.addWindowInsetsListener(key, listener)
++        if (listener != null) insetsListeners[key] = listener else insetsListeners.remove(key)
++    }
++
++    override fun removeWindowInsetsListener(key: String) {
++        super.removeWindowInsetsListener(key)
++        insetsListeners.remove(key)
++    }
++
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        attached += this
++        shareInsets()
++    }
++
++    override fun onDetachedFromWindow() {
++        super.onDetachedFromWindow()
++        attached -= this
++        shareInsets()
++    }
++
++    private fun shareInsets() {
++        val root = root ?: return
++        val views = attached.filter { it.root === root }
++        if (views.isEmpty()) return
++        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
++            val platformInsets = insets.toWindowInsets() ?: return@setOnApplyWindowInsetsListener insets
++            val applied = WindowInsetsCompat.toWindowInsetsCompat(view.onApplyWindowInsets(platformInsets))
++            views
++                .flatMap { it.insetsListeners.values }
++                .fold(applied) { updated, listener -> listener.onApplyWindowInsets(view, updated) }
++        }
++    }
++
++    private companion object {
++        val attached = mutableListOf<InsetsSharingGeckoView>()
++    }
++}

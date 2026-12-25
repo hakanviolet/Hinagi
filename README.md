@@ -20,7 +20,7 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 - **Peek.** Hold a link to see the page on a card, without opening a tab.
 - **Split view.** Two pages on the screen at once, with a handle between them to change their size.
 - **Space editor.** Colours, depth, texture, name and symbol.
-- **Page menu.** A floating card with quick buttons, the icons of your extensions and short rows.
+- **Page menu.** A floating card with quick buttons, the icons of your extensions and short rows. What an extension shows for its icon opens on a small card as well.
 - **Dialogs and settings.** Extension installs, permissions, site dialogs, sharing, settings, bookmarks, history, downloads and error pages take on the colours of the Space and sit on the same cards.
 - From Firefox: extensions, tracking protection, private tabs, passwords, bookmarks, reader view, translation, sync.
 
@@ -79,6 +79,7 @@ GitHub stores them encrypted, and only this workflow reads them. The key has to 
 | --- | --- |
 | `src/main` | Hinagi's interface (Kotlin, Compose) |
 | `src/brand` | Name, icons, colours, error pages and layouts that replace those of Firefox |
+| `src/engine` | Scripts that run inside Firefox's engine |
 | `src/test` | Tests, and scenes that take pictures of the screens |
 | `patches` | Changes to Firefox's files, one patch for each |
 | `scripts` | Download, build, test, draw the pictures for this page |

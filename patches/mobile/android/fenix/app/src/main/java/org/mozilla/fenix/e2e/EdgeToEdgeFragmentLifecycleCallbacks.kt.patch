@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/e2e/EdgeToEdgeFragmentLifecycleCallbacks.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/e2e/EdgeToEdgeFragmentLifecycleCallbacks.kt
+index 57f0e237..a4b14f5c 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/e2e/EdgeToEdgeFragmentLifecycleCallbacks.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/e2e/EdgeToEdgeFragmentLifecycleCallbacks.kt
+@@ -38,7 +38,7 @@ class EdgeToEdgeFragmentLifecycleCallbacks : FragmentLifecycleCallbacks() {
+         // DialogFragments which cycle through inner fragments should not change the edge-to-edge strategy for
+         // Fenix's main activity. One such example is the calendar picker handled in a MaterialDatePicker dialog
+         // which then uses a normal fragment for the actual picker functionality.
+-        if (f is DialogFragment || f.parentFragment is DialogFragment) return
++        if ((f as? DialogFragment)?.showsDialog == true || f.parentFragment is DialogFragment) return
+ 
+         // QRFragment is a generic Android Components fragment that is nested in Fenix.
+         // As such the edge-to-edge behavior is to be controlled only through its Fenix container.

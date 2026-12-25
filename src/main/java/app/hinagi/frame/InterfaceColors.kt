@@ -9,6 +9,7 @@ import android.content.res.loader.ResourcesLoader
 import android.content.res.loader.ResourcesProvider
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.StrictMode
 import android.system.Os
 import android.system.OsConstants
 import androidx.annotation.RequiresApi
@@ -43,6 +44,8 @@ internal class InterfaceColors(private val resources: Resources) {
     }
 
     private fun load(table: ByteArray): ResourcesProvider {
+        // The file is in memory only. Debug builds would take it for one on the disk and stop.
+        val policy = StrictMode.allowThreadDiskWrites()
         val file = Os.memfd_create("colors", 0)
         try {
             var written = 0
@@ -51,6 +54,7 @@ internal class InterfaceColors(private val resources: Resources) {
             return ParcelFileDescriptor.dup(file).use { ResourcesProvider.loadFromTable(it, null) }
         } finally {
             Os.close(file)
+            StrictMode.setThreadPolicy(policy)
         }
     }
 }

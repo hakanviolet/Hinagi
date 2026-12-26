@@ -208,11 +208,12 @@ function draw() {
   const { tabs, selected, pinned } = space();
   const open = tabs[selected];
   const address = open && open.site !== "blank" ? `${open.site}.example` : "";
+  const pill = `<div class="address">${icon("shield")}<span>${address}</span>${icon("dots")}</div>`;
   app.innerHTML = `
     <div class="side">
       <div class="tools"><button type="button" data-do="sidebar" aria-label="${t.sidebar}">${icon("sidebar")}</button>
         <span>${icon("back")}</span><span class="off">${icon("forward")}</span><span>${icon("reload")}</span></div>
-      <div class="address">${icon("shield")}<span>${address}</span>${icon("dots")}</div>
+      ${pill}
       <div class="essentials">${["music", "photos", "notes", "map"].map((site, i) => `<span class="${i % 2 ? "asleep" : ""}">${mark(site)}</span>`).join("")}</div>
       <div class="name">${icons[space().symbol] ? icon(space().symbol) : space().symbol}<span>${t.spaces[active]}</span></div>
       ${pinned ? `<div class="row asleep"><span>${mark(pinned.site)}<b>${pinned.title}</b></span></div>` : ""}
@@ -226,7 +227,8 @@ function draw() {
         <div class="bar"><button type="button" data-do="unpeek" aria-label="${t.close}">${icon("cross")}</button><span>${t.pier.title}<small>harbour.example</small></span>
         <button type="button" data-do="keep" aria-label="${t.openTab}">${icon("expand")}</button></div></div>` : ""}
     </div>
-    <button type="button" class="open" data-do="sidebar" aria-label="${t.sidebar}">${icon("sidebar")}<span>${address}</span></button>`;
+    <div class="dock"><button type="button" data-do="sidebar" aria-label="${t.sidebar}">${icon("sidebar")}</button>
+      ${pill}<button type="button" data-do="new" aria-label="${t.newTab}">${icon("plus")}</button></div>`;
 }
 
 const isNarrow = () => app.clientWidth <= 700;
@@ -263,7 +265,7 @@ function act(name, index) {
   draw();
   // Drawing again has replaced the button that had the focus.
   const next = { peek: "unpeek", unpeek: "peek", keep: "select", close: "new" }[name] ?? name;
-  const same = [...app.querySelectorAll(`button[data-do="${next}"]`)].filter((it) => getComputedStyle(it).visibility === "visible");
+  const same = [...app.querySelectorAll(`button[data-do="${next}"]`)].filter((it) => it.offsetParent);
   const target = same.find((it) => it.dataset.index === String(index)) ?? same[0];
   target?.focus({ preventScroll: true });
 }

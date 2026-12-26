@@ -87,7 +87,7 @@ GitHub bunları şifreli saklar ve yalnızca bu iş akışı okur. Anahtarın ta
 | `src/test` | Testler ve ekran görüntüsü alan sahneler |
 | `patches` | Firefox'un dosyalarındaki değişiklikler, dosya başına bir yama |
 | `scripts` | İndirme, derleme, test, bu sayfanın görüntülerini çizme |
-| `docs` | O görüntüler |
+| `docs` | Web sitesi ve `docs/screens` içinde o görüntüler |
 | `.github` | Test ve yayımlama iş akışları |
 | `fork.json` | Sürümler, diller ve kaynaktan çıkarılan dosyalar |
 | `engine` | Firefox'un kaynağı. `bootstrap.sh` oluşturur, depoya girmez |
@@ -116,6 +116,12 @@ Kapatılanlar: telemetri, çökme raporu gönderimi, Mozilla'nın deneyleri ve b
 Uygulama, araya ne kadar zaman girerse girsin, yeni sekme sayfasıyla değil son sekmeyle açılır. Ayarlar → Giriş sayfası bunu değiştirir.
 
 Eşitleme Mozilla hesabıyla, uzantılar Mozilla'nın mağazasından çalışmaya devam eder.
+
+## Web sitesi
+
+Site, `docs` klasörünün kendisidir; İngilizce ve Türkçedir, derleme adımı yoktur. *Settings → Pages* altında *Deploy from a branch*, `main`, `/docs` seçilince GitHub onu yayımlar. Öncesinde bakmak için `python3 -m http.server -d docs` çalıştırın.
+
+Renkleri, `src/main/java/app/hinagi/color` klasörünün çevirisi olan `docs/site/field.js` dosyasından gelir. İkisini birlikte değiştirin.
 
 ## Lisans
 

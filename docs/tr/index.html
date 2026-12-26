@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hinagi, Android için kenar çubuklu tarayıcı</title>
+  <meta name="description" content="Android için kenar çubuğu, alanlar, Göz at ve bölünmüş görünüm sunan bir tarayıcı. Firefox for Android’in bağımsız bir fork’u.">
+  <link rel="canonical" href="https://hakanviolet.github.io/Hinagi/tr/">
+  <link rel="alternate" hreflang="en" href="https://hakanviolet.github.io/Hinagi/">
+  <link rel="alternate" hreflang="tr" href="https://hakanviolet.github.io/Hinagi/tr/">
+  <meta property="og:title" content="Hinagi">
+  <meta property="og:description" content="Android için kenar çubuğu, alanlar, Göz at ve bölünmüş görünüm sunan bir tarayıcı. Firefox for Android’in bağımsız bir fork’u.">
+  <meta property="og:image" content="https://hakanviolet.github.io/Hinagi/site/card.jpg">
+  <meta property="og:url" content="https://hakanviolet.github.io/Hinagi/tr/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../site/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../site/fonts/rounded-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site/style.css">
+  <script type="module" src="../site/site.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <a class="logo" href="./"><svg viewBox="0 0 190 68" role="img" aria-label="Hinagi"><g fill="none" stroke="currentColor" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 7v43.2M5.6 33a11.6 11.6 0 0 1 23.2 0v17.2M43.8 21.4v28.8M58.8 21.4v28.8M58.8 33A11.6 11.6 0 0 1 82 33v17.2M95.2 35.8a14.4 14.4 0 1 0 28.8 0a14.4 14.4 0 1 0-28.8 0M124 21.4v28.8M137.2 35.8a14.4 14.4 0 1 0 28.8 0a14.4 14.4 0 1 0-28.8 0M166 21.4v29.2c0 8.2-5.8 12.8-14.2 12.8-5.8 0-10-2-12.4-5.6M181 21.4v28.8"/></g><path fill="currentColor" d="M37 13.6a6.8 6.8 0 0 1 13.6 0Z"/><path fill="var(--sun)" d="M174.2 13.6a6.8 6.8 0 0 1 13.6 0Z"/></svg></a>
+    <a class="hide" href="#features">Özellikler</a>
+    <a class="hide" href="#install">Kurulum</a>
+    <a href="https://github.com/hakanviolet/Hinagi">GitHub</a>
+    <a href="../" lang="en" hreflang="en">English</a>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <h1>Android için kenar çubuklu bir tarayıcı</h1>
+      <p>Sekmeleriniz dikey bir listede durur. Alanlar işi ve evi birbirinden ayırır, her birinin kendi renkleri vardır. Hinagi, Firefox’un üzerine kuruludur; uzantılar ve eşitleme çalışır.</p>
+      <div class="get"><a class="button" href="https://github.com/hakanviolet/Hinagi/releases/latest">APK’yı indir</a> <small id="release">Android 8.0 veya üstü, 64 bit ARM.</small></div>
+      <div class="horizon">
+        <div class="sun"></div>
+        <div class="window"><img src="../screens/tablet.webp" width="1920" height="1200" alt="Tablette Hinagi: adres, Essentials, bir alan ve sekmeleriyle kenar çubuğu, yanında bir sayfa."></div>
+      </div>
+      <div class="hint">Deneyin: kenar çubuğunun altından alan değiştirin ya da yazıdaki bağlantıya basılı tutup sayfasına göz atın.</div>
+    </div>
+
+    <section>
+      <div class="wrap editor">
+        <div>
+          <h2>Her alanın kendi ışığı var</h2>
+          <p>Renkleri, derinliği ve dokuyu seçin. Bu sayfa renkleri uygulamanın yaptığı gibi karıştırır, yani şu an yukarıda açık olan alanı giyiyor. Gece mürekkebe döner.</p>
+        </div>
+        <div class="controls">
+          <div><h3>Renkler</h3><div class="swatches"></div></div>
+          <div><h3><label for="depth">Derinlik</label></h3><input type="range" id="depth" min="0" max="100"></div>
+          <div><h3>Doku</h3><div class="textures"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <h2>Telefonda</h2>
+        <ul class="phones">
+        <li>
+          <div class="phone"><img src="../screens/sidebar-peek.webp" width="1724" height="1784" loading="lazy" alt="Sayfanın üzerinde açık kenar çubuğu: adres, Essentials, sabitlenmiş siteler, sekmeler ve alanlar."></div>
+          <h3>Kenar çubuğu</h3>
+          <p>Alttaki çubuktan yukarı kaydırın, sekmeleriniz orada.</p>
+        </li>
+        <li>
+          <div class="phone second"><img src="../screens/sidebar-peek.webp" width="1724" height="1784" loading="lazy" alt="Göz at ile sayfanın üzerindeki bir kartta açılan bağlantı."></div>
+          <h3>Göz at</h3>
+          <p>Bağlantıya basılı tutun, sayfası sekme açılmadan bir kartta görünsün.</p>
+        </li>
+        <li>
+          <div class="phone"><img src="../screens/split-editor.webp" width="1724" height="1784" loading="lazy" alt="Bölünmüş görünümde alt alta iki sayfa."></div>
+          <h3>Bölünmüş görünüm</h3>
+          <p>Aynı anda iki sayfa. Boyutlarını aradaki tutamaçla değiştirin.</p>
+        </li>
+        <li>
+          <div class="phone second"><img src="../screens/split-editor.webp" width="1724" height="1784" loading="lazy" alt="Gece görünümünde alan düzenleyici: simgeler, renkler, derinlik ve doku."></div>
+          <h3>Alan düzenleyici</h3>
+          <p>Ad, simge, renkler ve isterseniz ayrı oturumlar.</p>
+        </li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap leaf">
+        <h2>Altında Firefox var</h2>
+        <p class="lead">Motor, Mozilla’nın yayımladığı GeckoView’dur. Çevresindeki arayüz Hinagi’nin kendisine ait.</p>
+        <dl class="facts">
+          <div><dt>Yerinde duranlar</dt><dd>Uzantılar, izlenme koruması, gizli sekmeler, parolalar, yer imleri, okuyucu görünümü, çeviri ve Mozilla hesabıyla eşitleme.</dd></div>
+          <div><dt>Kapatılanlar</dt><dd>Telemetri, çökme raporları, Mozilla’nın deneyleri, sponsorlu içerik, tanıtım ekranları, sekme grupları ve Mozilla’nın kendi anahtarlarını isteyen özellikler: VPN, e-posta maskeleri, sayfa özetleri.</dd></div>
+          <div><dt>Birden fazla pencere</dt><dd>Telefonda ve tablette yan yana, Samsung DeX gibi masaüstü modlarında serbestçe. Her birinin kendi sekmesi ve alanı vardır.</dd></div>
+          <div><dt>Essentials</dt><dd>Hep lazım olan siteler, hangi alanda olursanız olun kenar çubuğunun üstünde durur.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <h2>Kurulum</h2>
+        <ol class="steps">
+        <li><h3>APK’yı indirin</h3><p>Bu sayfayı telefonunuzda açın. Dosya, projenin GitHub’daki sürümlerinden gelir.</p></li>
+        <li><h3>Yüklemeye izin verin</h3><p>Android, tarayıcınıza veya dosya yöneticinize “bilinmeyen uygulama yükleme” izni vermenizi ister.</p></li>
+        <li><h3>Dosyayı açın</h3><p>İlk alanınız hazır.</p></li>
+        </ol>
+        <p class="note">Hinagi kendini güncellemez. Firefox’un güvenlik düzeltmeleri yeni sürümlerle gelir. <a href="https://github.com/hakanviolet/Hinagi/releases">GitHub’daki sürümleri</a> takip edin ve her yenisini eskisinin üzerine kurun.</p>
+        <a class="button" href="https://github.com/hakanviolet/Hinagi/releases/latest">APK’yı indir</a>
+      </div>
+    </section>
+  </main>
+
+  <div class="water" aria-hidden="true"><i></i><i></i><i></i></div>
+  <footer>
+    <div class="wrap">
+      <p>Hinagi bağımsız bir projedir. Mozilla’nın veya düzeninden esinlendiği Zen Browser projesinin ürünü değildir ve onlarla bir bağı yoktur. Firefox ve Mozilla, Mozilla Foundation’ın ticari markalarıdır.</p>
+      <nav><a href="https://github.com/hakanviolet/Hinagi/blob/main/README.tr.md">Kaynak kodu</a> <a href="https://github.com/hakanviolet/Hinagi/issues">Sorun bildir</a> <a href="https://github.com/hakanviolet/Hinagi/blob/main/LICENSE">Lisans: MPL 2.0</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

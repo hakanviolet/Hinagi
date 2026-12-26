@@ -87,7 +87,7 @@ GitHub stores them encrypted, and only this workflow reads them. The key has to 
 | `src/test` | Tests, and scenes that take pictures of the screens |
 | `patches` | Changes to Firefox's files, one patch for each |
 | `scripts` | Download, build, test, draw the pictures for this page |
-| `docs` | Those pictures |
+| `docs` | The website, and those pictures in `docs/screens` |
 | `.github` | The workflows for tests and releases |
 | `fork.json` | Versions, languages and files taken out of the source |
 | `engine` | Firefox's source, created by `bootstrap.sh` and not part of the repository |
@@ -116,6 +116,12 @@ Turned off: telemetry, crash reports, Mozilla's experiments and notifications, s
 The app opens with your last tab instead of the new tab page, no matter how long you were away. Settings → Homepage changes that.
 
 Sync with a Mozilla account and extensions from Mozilla's store keep working.
+
+## Website
+
+The site is the folder `docs`, in English and Turkish, without a build step. GitHub serves it once *Settings → Pages* is set to *Deploy from a branch*, `main`, `/docs`. To look at it before that, run `python3 -m http.server -d docs`.
+
+Its colours come from `docs/site/field.js`, a translation of `src/main/java/app/hinagi/color`. Change both together.
 
 ## License
 

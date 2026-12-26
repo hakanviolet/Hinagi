@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
-index b1eec0ca..3cd0e5d7 100644
+index 71ec5fb1..1a621186 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
 @@ -19,6 +19,7 @@ import androidx.preference.Preference
@@ -37,7 +37,7 @@ index b1eec0ca..3cd0e5d7 100644
      private fun updateToolbarShortcut() {
          val category = requirePreference<PreferenceCategory>(R.string.pref_key_customization_category_toolbar_shortcut)
          val settings = requireComponents.settings
-@@ -378,7 +392,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+@@ -376,7 +390,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
  
      private fun setupToolbarLayout() {
          (requirePreference(R.string.pref_key_customization_category_toolbar_layout) as PreferenceCategory).apply {
@@ -46,7 +46,7 @@ index b1eec0ca..3cd0e5d7 100644
          }
  
          val layoutToggle = requirePreference<ToggleRadioButtonPreference>(R.string.pref_key_toolbar_expanded)
-@@ -460,6 +474,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+@@ -458,6 +472,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
  
      override fun onConfigurationChanged(newConfig: Configuration) {
          super.onConfigurationChanged(newConfig)

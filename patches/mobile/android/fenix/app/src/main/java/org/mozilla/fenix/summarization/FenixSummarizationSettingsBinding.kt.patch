@@ -1,0 +1,30 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/summarization/FenixSummarizationSettingsBinding.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/summarization/FenixSummarizationSettingsBinding.kt
+index 72e042c5..3ed37415 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/summarization/FenixSummarizationSettingsBinding.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/summarization/FenixSummarizationSettingsBinding.kt
+@@ -11,8 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.distinctUntilChanged
+-import kotlinx.coroutines.flow.first
+-import kotlinx.coroutines.flow.map
++import kotlinx.coroutines.flow.flowOf
+ import kotlinx.coroutines.launch
+ import mozilla.components.feature.summarize.settings.SummarizationSettings
+ import mozilla.components.lib.ai.controls.AIFeatureBlockStorage
+@@ -43,13 +42,9 @@ class FenixSummarizationSettingsBinding(
+     override fun onCreate(owner: LifecycleOwner) {
+         super.onCreate(owner)
+         owner.lifecycle.coroutineScope.launch {
+-            val isBlocked = aiFeatureBlockStorage.isBlocked.first()
+             combine(
+-                    summarizationSettings
+-                        .getFeatureEnabledUserStatus()
+-                        .map({
+-                            it ?: !isBlocked
+-                        }),
++                    // Summaries come from a service that needs Mozilla's own key.
++                    flowOf(false),
+                     summarizationSettings.getGestureEnabledUserStatus(),
+                     summarizationSettings.getShakeSensitivity(),
+                 ) { featureEnabled, gestureEnabled, sensitivity ->

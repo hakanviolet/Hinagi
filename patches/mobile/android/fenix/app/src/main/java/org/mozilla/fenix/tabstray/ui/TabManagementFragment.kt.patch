@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/TabManagementFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/TabManagementFragment.kt
-index 542e2930..a390bc13 100644
+index 1e17a905..e7aa319e 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/TabManagementFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/tabstray/ui/TabManagementFragment.kt
 @@ -49,7 +49,6 @@ import androidx.navigation3.runtime.NavEntry
@@ -26,7 +26,7 @@ index 542e2930..a390bc13 100644
  import org.mozilla.fenix.trackingprotection.TrackersBlockedFeature
  import org.mozilla.fenix.utils.Settings
  import org.mozilla.fenix.utils.getSnackbarTimeout
-@@ -893,17 +890,6 @@ class TabManagementFragment : Fragment() {
+@@ -883,17 +880,6 @@ class TabManagementFragment : Fragment() {
                      DownloadCancelDialogFragment.PromptStyling(
                          gravity = Gravity.BOTTOM,
                          shouldWidthMatchParent = true,

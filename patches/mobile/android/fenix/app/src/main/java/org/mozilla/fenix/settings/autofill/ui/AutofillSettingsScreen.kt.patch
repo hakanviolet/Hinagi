@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/autofill/ui/AutofillSettingsScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/autofill/ui/AutofillSettingsScreen.kt
-index 64d66202..380283a2 100644
+index 6dc38b89..93342628 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/autofill/ui/AutofillSettingsScreen.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/autofill/ui/AutofillSettingsScreen.kt
-@@ -5,15 +5,12 @@
+@@ -5,14 +5,11 @@
  package org.mozilla.fenix.settings.autofill.ui
  
  import androidx.compose.foundation.layout.Column
@@ -13,12 +13,11 @@ index 64d66202..380283a2 100644
  import androidx.compose.foundation.layout.padding
  import androidx.compose.foundation.rememberScrollState
  import androidx.compose.foundation.verticalScroll
- import androidx.compose.material3.ExperimentalMaterial3Api
 -import androidx.compose.material3.HorizontalDivider
  import androidx.compose.material3.Icon
  import androidx.compose.material3.Scaffold
  import androidx.compose.material3.Text
-@@ -29,6 +26,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
+@@ -28,6 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
  import androidx.compose.ui.unit.dp
  import androidx.navigation.NavHostController
  import androidx.navigation.compose.rememberNavController
@@ -26,7 +25,7 @@ index 64d66202..380283a2 100644
  import mozilla.components.compose.base.annotation.FlexibleWindowPreview
  import mozilla.components.compose.base.button.IconButton
  import mozilla.components.compose.base.theme.ThemedValue
-@@ -41,7 +39,6 @@ import org.mozilla.fenix.R
+@@ -40,7 +38,6 @@ import org.mozilla.fenix.R
  import org.mozilla.fenix.compose.list.IconListItem
  import org.mozilla.fenix.compose.list.SwitchListItem
  import org.mozilla.fenix.compose.list.TextListItem
@@ -34,7 +33,7 @@ index 64d66202..380283a2 100644
  import org.mozilla.fenix.debugsettings.addresses.FakeCreditCardsAddressesStorage.Companion.generateCreditCard
  import org.mozilla.fenix.debugsettings.addresses.FakeCreditCardsAddressesStorage.Companion.toAddress
  import org.mozilla.fenix.debugsettings.addresses.FakeCreditCardsAddressesStorage.Companion.toCreditCard
-@@ -85,16 +82,8 @@ internal fun AutofillSettingsScreen(
+@@ -84,16 +81,8 @@ internal fun AutofillSettingsScreen(
          contentWindowInsets = WindowInsets(0.dp),
      ) { paddingValues ->
          Column(modifier = Modifier.padding(paddingValues).fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -51,7 +50,7 @@ index 64d66202..380283a2 100644
              AutofillSettingsCreditCardSection(store)
          }
      }
-@@ -137,112 +126,94 @@ private fun AutofillSettingsAddressSection(
+@@ -135,112 +124,94 @@ private fun AutofillSettingsAddressSection(
  ) {
      val state by store.stateFlow.collectAsState()
  

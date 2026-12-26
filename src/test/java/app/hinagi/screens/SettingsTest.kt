@@ -26,8 +26,6 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import java.util.Locale
 import mozilla.components.concept.storage.CreditCard
-import mozilla.components.ui.icons.R as iconsR
-import mozilla.components.ui.widgets.WidgetSiteItemView
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,11 +43,11 @@ class SettingsTest : Windows() {
     private fun shootLayout(name: String, look: Look, @LayoutRes layout: Int, fill: (View) -> Unit = {}) =
         shootOnCard(name, look) { card -> card.inflater.inflate(layout, card, false).also(fill) }
 
-    private fun RecyclerView.show(rows: RecyclerView.Adapter<*>, look: Look, isRow: RecyclerView.(Int) -> Boolean = { true }) {
+    private fun RecyclerView.show(rows: RecyclerView.Adapter<*>, look: Look) {
         layoutManager = LinearLayoutManager(context)
         adapter = rows
         isVisible = true
-        putRowsOnCards(look, isRow)
+        putRowsOnCards(look) { true }
     }
 
     @Test
@@ -127,13 +125,6 @@ class SettingsTest : Windows() {
     }
 
     @Test
-    fun `sites without protection`() =
-        shootLayout("settings-exceptions-light", day, R.layout.component_exceptions) { screen ->
-            screen.findViewById<View>(R.id.exceptions_empty_view).isVisible = false
-            screen.findViewById<RecyclerView>(R.id.exceptions_list).show(Sites, day) { it in 1..Sites.NAMES.size }
-        }
-
-    @Test
     fun `sites with permissions`() =
         shootLayout("settings-sites-dark", night, R.layout.fragment_site_permissions_exceptions) { screen ->
             screen.findViewById<View>(R.id.delete_all_site_permissions_button).isVisible = true
@@ -186,48 +177,21 @@ class SettingsTest : Windows() {
         assertEquals(400, row.findViewById<TextView>(android.R.id.title).typeface?.weight)
     }
 
-    private object Sites : RecyclerView.Adapter<Sites.Row>() {
+    private object PermittedSites : RecyclerView.Adapter<PermittedSites.Row>() {
         val NAMES = listOf("kahvedefteri.example", "yazlik.example", "harita.example")
 
-        override fun getItemCount() = NAMES.size + 2
-
-        override fun getItemViewType(position: Int) = if (position in 1..NAMES.size) 0 else position + 1
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Row {
-            val inflater = LayoutInflater.from(parent.context)
-            return Row(
-                when (viewType) {
-                    0 -> inflater.inflate(R.layout.site_list_item, parent, false)
-                    itemCount -> inflater.inflate(R.layout.delete_exceptions_button, parent, false)
-                    else -> inflater.inflate(R.layout.exceptions_description, parent, false)
-                }
-            )
-        }
-
-        override fun onBindViewHolder(holder: Row, position: Int) =
-            when (val view = holder.itemView) {
-                is WidgetSiteItemView -> {
-                    view.setText(NAMES[position - 1], null)
-                    view.setSecondaryButton(iconsR.drawable.mozac_ic_cross_24, R.string.history_delete_item) {}
-                }
-                is MaterialButton -> Unit
-                else -> (view as TextView).setText(R.string.enhanced_tracking_protection_exceptions)
-            }
-
-        class Row(view: View) : RecyclerView.ViewHolder(view)
-    }
-
-    private object PermittedSites : RecyclerView.Adapter<Sites.Row>() {
-        override fun getItemCount() = Sites.NAMES.size
+        override fun getItemCount() = NAMES.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            Sites.Row(
+            Row(
                 LayoutInflater.from(parent.context)
                     .inflate(R.layout.fragment_site_permissions_exceptions_item, parent, false)
             )
 
-        override fun onBindViewHolder(holder: Sites.Row, position: Int) {
-            holder.itemView.findViewById<TextView>(R.id.exception_text).text = Sites.NAMES[position]
+        override fun onBindViewHolder(holder: Row, position: Int) {
+            holder.itemView.findViewById<TextView>(R.id.exception_text).text = NAMES[position]
         }
+
+        class Row(view: View) : RecyclerView.ViewHolder(view)
     }
 }

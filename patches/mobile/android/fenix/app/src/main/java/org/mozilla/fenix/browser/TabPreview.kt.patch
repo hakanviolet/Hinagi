@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt
-index 4b87f024..bf8bca2c 100644
+index d963c674..8327b13e 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/TabPreview.kt
 @@ -16,6 +16,9 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -12,7 +12,7 @@ index 4b87f024..bf8bca2c 100644
  import kotlin.math.min
  import kotlinx.coroutines.flow.first
  import kotlinx.coroutines.launch
-@@ -76,6 +79,7 @@ constructor(
+@@ -78,6 +81,7 @@ constructor(
      defStyle: Int = 0,
  ) : CoordinatorLayout(context, attrs, defStyle) {
      private val binding = TabPreviewBinding.inflate(LayoutInflater.from(context), this)
@@ -20,7 +20,7 @@ index 4b87f024..bf8bca2c 100644
      private val thumbnailLoader = ThumbnailLoader(context.components.core.thumbnailStorage)
      private val appStore = context.components.appStore
      private val browserStore = context.components.core.store
-@@ -327,6 +331,10 @@ constructor(
+@@ -335,6 +339,10 @@ constructor(
  
      /** Load a preview for a thumbnail. */
      fun loadDestinationPreview(destination: TabSessionState) {
@@ -31,7 +31,7 @@ index 4b87f024..bf8bca2c 100644
          doOnNextLayout {
              val thumbnail = binding.previewThumbnail
              val size = min(thumbnail.height, thumbnail.width)
-@@ -436,7 +444,9 @@ constructor(
+@@ -444,7 +452,9 @@ constructor(
              setContent {
                  FirefoxTheme {
                      Column {

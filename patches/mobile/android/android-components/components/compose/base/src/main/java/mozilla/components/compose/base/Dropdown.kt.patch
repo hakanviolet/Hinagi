@@ -1,8 +1,8 @@
 diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt
-index a90d69b0..c624cfb8 100644
+index bcd6d626..cc0ca51d 100644
 --- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt
 +++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/Dropdown.kt
-@@ -16,9 +16,9 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
+@@ -15,9 +15,9 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
  import androidx.compose.material3.ExposedDropdownMenuBox
  import androidx.compose.material3.Icon
  import androidx.compose.material3.MaterialTheme
@@ -13,7 +13,7 @@ index a90d69b0..c624cfb8 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.derivedStateOf
  import androidx.compose.runtime.getValue
-@@ -37,6 +37,7 @@ import mozilla.components.compose.base.menu.AnchoredDropdownMenu
+@@ -36,6 +36,7 @@ import mozilla.components.compose.base.menu.AnchoredDropdownMenu
  import mozilla.components.compose.base.menu.MenuItem
  import mozilla.components.compose.base.text.Text
  import mozilla.components.compose.base.text.value
@@ -21,7 +21,7 @@ index a90d69b0..c624cfb8 100644
  import mozilla.components.compose.base.theme.AcornTheme
  import mozilla.components.ui.icons.R as iconsR
  
-@@ -85,7 +86,7 @@ fun Dropdown(
+@@ -83,7 +84,7 @@ fun Dropdown(
              modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
              propagateMinConstraints = true,
          ) {
@@ -30,7 +30,7 @@ index a90d69b0..c624cfb8 100644
                  value = displayText,
                  innerTextField = {
                      Text(
-@@ -112,15 +113,8 @@ fun Dropdown(
+@@ -110,15 +111,8 @@ fun Dropdown(
                          contentDescription = null,
                      )
                  },

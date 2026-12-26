@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml b/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml
-index 1b39442a..896bd5e7 100644
+index 39014b96..6ba51a2f 100644
 --- a/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml
 +++ b/mobile/android/fenix/app/src/main/res/xml/home_preferences.xml
-@@ -7,51 +7,62 @@
+@@ -7,17 +7,20 @@
      xmlns:app="http://schemas.android.com/apk/res-auto">
      <androidx.preference.Preference
          android:key="@string/pref_key_wallpapers"
@@ -23,6 +23,10 @@ index 1b39442a..896bd5e7 100644
 -        android:title="@string/customize_toggle_contile" />
 +        android:title="@string/customize_toggle_contile"
 +        app:isPreferenceVisible="false" />
+ 
+     <androidx.preference.CheckBoxPreference
+         android:dependency="@string/pref_key_show_top_sites"
+@@ -27,37 +30,45 @@
  
      <androidx.preference.SwitchPreferenceCompat
        android:key="@string/pref_key_show_homepage_weather_widget"

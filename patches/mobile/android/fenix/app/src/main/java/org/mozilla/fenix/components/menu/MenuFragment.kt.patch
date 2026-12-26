@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuFragment.kt
-index d2bdee58..5dac7961 100644
+index 5cc58c5b..262d1f89 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/menu/MenuFragment.kt
 @@ -7,7 +7,6 @@ package org.mozilla.fenix.components.menu
@@ -67,9 +67,9 @@ index d2bdee58..5dac7961 100644
  import mozilla.components.compose.base.text.Text
 -import mozilla.components.compose.menu.Menu
  import mozilla.components.compose.menu.data.MenuAttribution
+ import mozilla.components.compose.menu.store.MenuAction as MenuStoreAction
  import mozilla.components.compose.menu.store.MenuState
- import mozilla.components.compose.menu.store.MenuStore
-@@ -74,13 +53,9 @@ import mozilla.components.support.utils.ext.isLandscape
+@@ -75,13 +54,9 @@ import mozilla.components.support.utils.ext.isLandscape
  import mozilla.components.support.utils.ext.pixelSizeFor
  import mozilla.components.support.utils.ext.top
  import mozilla.telemetry.glean.private.NoExtras
@@ -83,23 +83,23 @@ index d2bdee58..5dac7961 100644
  import org.mozilla.fenix.components.menu.configuration.BrowserMenuConfiguration
  import org.mozilla.fenix.components.menu.configuration.CustomTabMenuConfiguration
  import org.mozilla.fenix.components.menu.configuration.HomeMenuConfiguration
-@@ -89,7 +64,6 @@ import org.mozilla.fenix.components.menu.middleware.MenuTelemetryMiddleware
- import org.mozilla.fenix.components.menu.middleware.ToolbarMenuHighlightMiddleware
+@@ -91,7 +66,6 @@ import org.mozilla.fenix.components.menu.middleware.ToolbarMenuHighlightMiddlewa
+ import org.mozilla.fenix.components.menu.store.MenuAction
  import org.mozilla.fenix.ext.components
  import org.mozilla.fenix.ext.isToolbarAtBottom
 -import org.mozilla.fenix.ext.nav
  import org.mozilla.fenix.ext.openSetDefaultBrowserOption
  import org.mozilla.fenix.ext.requireComponents
  import org.mozilla.fenix.ipprotection.ui.IPProtectionSnackbarBinding
-@@ -101,7 +75,6 @@ private const val EXPANDED_OFFSET = 56
+@@ -103,7 +77,6 @@ private const val EXPANDED_OFFSET = 56
  private const val HIDING_FRICTION = 0.9f
  private const val MENU_ANIMATION_DURATION = 300L
  private const val MENU_ANIMATION_START_OFFSET_RATIO = 0.2f
 -private const val PRIVATE_HOME_MENU_BACKGROUND_ALPHA = 100
+ private const val KEY_CUSTOMIZE_MENU_BANNER_SHOWN = "customize_menu_banner_shown"
  
  /** A bottom sheet fragment hosting the customizable menu. */
- class MenuFragment : BottomSheetDialogFragment() {
-@@ -122,26 +95,8 @@ class MenuFragment : BottomSheetDialogFragment() {
+@@ -136,26 +109,8 @@ class MenuFragment : BottomSheetDialogFragment() {
      }
  
      private fun setupBottomSheet(dialog: BottomSheetDialog) {
@@ -126,7 +126,7 @@ index d2bdee58..5dac7961 100644
          // https://bugzilla.mozilla.org/show_bug.cgi?id=1982004
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
              bottomSheet.translationY = bottomSheet.height * MENU_ANIMATION_START_OFFSET_RATIO
-@@ -207,86 +162,23 @@ class MenuFragment : BottomSheetDialogFragment() {
+@@ -221,88 +176,23 @@ class MenuFragment : BottomSheetDialogFragment() {
  
      @Composable
      private fun MenuFragmentContent(menuStore: MenuStore) {
@@ -169,7 +169,9 @@ index d2bdee58..5dac7961 100644
 -                                stringResource(
 -                                    when (args.accessPoint) {
 -                                        MenuAccessPoint.External ->
--                                            R.string.browser_custom_tab_menu_handlebar_content_description
+-                                            R.string.browser_custom_tab_menu_handlebar_content_description_2
+-                                        MenuAccessPoint.Preview ->
+-                                            R.string.browser_close_custom_menu_preview_handlebar_content_description
 -                                        else -> R.string.browser_close_main_menu_handlebar_content_description
 -                                    }
 -                                ),
@@ -221,8 +223,8 @@ index d2bdee58..5dac7961 100644
      override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
          super.onViewCreated(view, savedInstanceState)
  
-@@ -444,73 +336,6 @@ class MenuFragment : BottomSheetDialogFragment() {
-     }
+@@ -504,73 +394,6 @@ class MenuFragment : BottomSheetDialogFragment() {
+         }
  }
  
 -@Composable

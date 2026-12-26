@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/toolbar/HomeToolbarComposable.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/toolbar/HomeToolbarComposable.kt
-index 99a74bff..682735b1 100644
+index 55642de7..7015c6c8 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/toolbar/HomeToolbarComposable.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/toolbar/HomeToolbarComposable.kt
 @@ -28,6 +28,9 @@ import androidx.compose.ui.semantics.semantics
@@ -12,19 +12,19 @@ index 99a74bff..682735b1 100644
  import kotlinx.coroutines.CoroutineScope
  import kotlinx.coroutines.delay
  import kotlinx.coroutines.launch
-@@ -95,8 +98,11 @@ internal class HomeToolbarComposable(
+@@ -94,7 +97,11 @@ internal class HomeToolbarComposable(
+     private val searchSuggestionsContent: @Composable (Modifier) -> Unit,
      private val navigationBarContent: (@Composable () -> Unit)?,
  ) : FenixHomeToolbar {
-     private val addressBarVisibility = mutableStateOf(true)
 +    private val shell = context.shell
- 
++
      init {
 +        shell?.toolbar = toolbarStore
 +
          // Reset the toolbar visibility & position whenever coming back to the home screen
          // like after changing the toolbar position in settings.
          toolbarStore.dispatch(ToolbarGravityUpdated(buildToolbarGravityConfig()))
-@@ -112,7 +118,7 @@ internal class HomeToolbarComposable(
+@@ -110,7 +117,7 @@ internal class HomeToolbarComposable(
          // the default color so they stay legible on the address bar background.
          val wallpaperTextColor = WallpaperTheme.onWallpaper.takeIf { !isPrivateMode }
  
@@ -33,7 +33,7 @@ index 99a74bff..682735b1 100644
              val sourceTabId = appStore.state.searchState.sourceTabId
              if (sourceTabId != null) {
                  navController.navigate(R.id.browserFragment)
-@@ -120,6 +126,15 @@ internal class HomeToolbarComposable(
+@@ -118,6 +125,15 @@ internal class HomeToolbarComposable(
              appStore.dispatch(SearchEnded)
              browserStore.dispatch(AwesomeBarAction.EngagementFinished(abandoned = true))
          }

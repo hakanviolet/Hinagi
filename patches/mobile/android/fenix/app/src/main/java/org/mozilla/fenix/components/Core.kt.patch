@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-index 6d425f1a..1dced570 100644
+index b479c7a7..1dced570 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 @@ -8,11 +8,11 @@ import android.content.Context
@@ -15,15 +15,7 @@ index 6d425f1a..1dced570 100644
  import mozilla.components.browser.domains.autocomplete.BaseDomainAutocompleteProvider
  import mozilla.components.browser.domains.autocomplete.ShippedDomainsProvider
  import mozilla.components.browser.engine.gecko.GeckoEngine
-@@ -131,7 +131,6 @@ import org.mozilla.fenix.historymetadata.DefaultHistoryMetadataService
- import org.mozilla.fenix.historymetadata.HistoryMetadataMiddleware
- import org.mozilla.fenix.historymetadata.HistoryMetadataService
- import org.mozilla.fenix.home.topsites.FenixDefaultTopSitesProvider
--import org.mozilla.fenix.longfox.LongFoxFeature
- import org.mozilla.fenix.media.MediaSessionService
- import org.mozilla.fenix.nimbus.BaselineFpp
- import org.mozilla.fenix.nimbus.FingerprintingProtection
-@@ -356,6 +355,8 @@ class Core(
+@@ -355,6 +355,8 @@ class Core(
  
          val middlewareList =
              listOf(
@@ -32,7 +24,7 @@ index 6d425f1a..1dced570 100644
                  ProfileMarkerMiddleware(markerName = "BrowserStore", profiler = engine.profiler),
                  LogMiddleware(tag = "BrowserStore", shouldIncludeDetailedData = { Config.channel.isDebug }),
                  LastAccessMiddleware(),
-@@ -439,14 +440,6 @@ class Core(
+@@ -438,14 +440,6 @@ class Core(
                  // Install the "icons" WebExtension to automatically load icons for every visited website.
                  icons.install(engine, this)
  
@@ -47,12 +39,3 @@ index 6d425f1a..1dced570 100644
                  WebNotificationFeature(
                      context,
                      engine,
-@@ -725,8 +718,6 @@ class Core(
-         DefaultSummarizationEligibilityChecker()
-     }
- 
--    val longFoxFeature by lazy { LongFoxFeature() }
--
-     /**
-      * Regular Shared Preferences. Any values previously encrypted by [SecureAbove22Preferences] are migrated on first
-      * access.

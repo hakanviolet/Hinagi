@@ -103,6 +103,7 @@ class MenuLayoutTest {
                 summary = MenuItemSummary(Text.String("Şimdi")),
                 icon = icon,
                 onClickEvent = Click,
+                actionButtonText = Text.String("Tamam"),
                 onDismissEvent = Click,
             )
         val menu = listOf(MenuItemsGroup.Row("banner", listOf(banner))) + pretendMenu(listOf(blocker))

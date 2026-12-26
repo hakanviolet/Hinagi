@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FenixApplication.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FenixApplication.kt
-index a1b93d90..f3c12913 100644
+index 637d6622..fb1cb984 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FenixApplication.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/FenixApplication.kt
 @@ -49,6 +49,7 @@ import mozilla.components.browser.state.action.SystemAction
@@ -10,7 +10,7 @@ index a1b93d90..f3c12913 100644
  import mozilla.components.compose.base.theme.Theme
  import mozilla.components.concept.ai.controls.isEnabled
  import mozilla.components.concept.base.crash.Breadcrumb
-@@ -116,7 +117,6 @@ import org.mozilla.fenix.components.Core
+@@ -114,7 +115,6 @@ import org.mozilla.fenix.components.Core
  import org.mozilla.fenix.components.appstate.AppAction
  import org.mozilla.fenix.components.initializeGlean
  import org.mozilla.fenix.components.metrics.MozillaProductDetector
@@ -18,7 +18,7 @@ index a1b93d90..f3c12913 100644
  import org.mozilla.fenix.experiments.maybeFetchExperiments
  import org.mozilla.fenix.ext.application
  import org.mozilla.fenix.ext.components
-@@ -143,6 +143,7 @@ import org.mozilla.fenix.session.VisibilityLifecycleCallback
+@@ -140,6 +140,7 @@ import org.mozilla.fenix.session.VisibilityLifecycleCallback
  import org.mozilla.fenix.settings.doh.DefaultDohSettingsProvider
  import org.mozilla.fenix.settings.doh.DohSettingsProvider
  import org.mozilla.fenix.startupCrash.StartupCrashActivity
@@ -26,7 +26,7 @@ index a1b93d90..f3c12913 100644
  import org.mozilla.fenix.theme.ThemeProvider
  import org.mozilla.fenix.theme.getTheme
  import org.mozilla.fenix.utils.Settings
-@@ -224,6 +225,9 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
+@@ -221,6 +222,9 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
          // content providers from Fenix and its libraries have run their initializers already.
          val start = SystemClock.elapsedRealtimeNanos()
  
@@ -36,7 +36,7 @@ index a1b93d90..f3c12913 100644
          // Capture A-C logs to Android logcat. Note that gecko maybe directly post to logcat
          // regardless of what we do here.
          Log.addSink(FenixLogSink(logsDebug = Config.channel.isDebug, AndroidLogSink()))
-@@ -419,22 +423,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
+@@ -417,22 +421,6 @@ open class FenixApplication : Application(), Provider, ThemeProvider {
      private fun setupPostMegazord() {
          setupLeakCanary()
  

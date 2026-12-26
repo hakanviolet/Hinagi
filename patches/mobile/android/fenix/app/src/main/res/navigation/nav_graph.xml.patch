@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
-index cb3f6a41..f547ad00 100644
+index 5e78fd1d..ed75946d 100644
 --- a/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
 +++ b/mobile/android/fenix/app/src/main/res/navigation/nav_graph.xml
-@@ -1341,10 +1341,9 @@
+@@ -1311,10 +1311,9 @@
          android:id="@+id/saveLoginSettingFragment"
          android:name="org.mozilla.fenix.settings.logins.fragment.SavedLoginsSettingFragment"
          android:label="SaveLoginSettingFragment" />
@@ -15,7 +15,7 @@ index cb3f6a41..f547ad00 100644
          <argument
              android:name="webExtensionId"
              app:argType="string" />
-@@ -1352,7 +1351,7 @@
+@@ -1322,7 +1321,7 @@
              android:name="webExtensionTitle"
              app:argType="string"
              app:nullable="true" />

@@ -2,7 +2,7 @@
 
 *[English](README.md)*
 
-Android için, Zen Browser'ın düzeninden esinlenen bir tarayıcı. Firefox for Android'in (Fenix) 162.0.2 sürümünün üzerine kurulu bağımsız bir fork'tur. Motor Mozilla'nın yayımladığı GeckoView'dur, arayüz ise bu depodaki koddur. Derleme, motorun arşivindeki Firefox adını ve logosunu Hinagi'ninkiyle değiştirir.
+Android için, Zen Browser'ın düzeninden esinlenen bir tarayıcı. Firefox for Android'in (Fenix) 163.0b7 sürümünün üzerine kurulu bağımsız bir fork'tur. Motor Mozilla'nın yayımladığı GeckoView'dur, arayüz ise bu depodaki koddur. Derleme, motorun arşivindeki Firefox adını ve logosunu Hinagi'ninkiyle değiştirir.
 
 Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağı yoktur.
 

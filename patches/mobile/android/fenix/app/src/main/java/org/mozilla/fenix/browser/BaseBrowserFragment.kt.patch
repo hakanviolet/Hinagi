@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
-index 96b3c8c8..6fd0946a 100644
+index f6afac35..9783fdc8 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
 @@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
@@ -49,7 +49,7 @@ index 96b3c8c8..6fd0946a 100644
  import kotlinx.coroutines.launch
  import mozilla.components.browser.state.action.ContentAction
  import mozilla.components.browser.state.action.SystemPermissionRequestAction
-@@ -519,7 +537,18 @@ abstract class BaseBrowserFragment :
+@@ -517,7 +535,18 @@ abstract class BaseBrowserFragment :
          )
      }
  
@@ -68,7 +68,7 @@ index 96b3c8c8..6fd0946a 100644
          val tab = getCurrentTab()
          browserInitialized =
              if (tab != null) {
-@@ -529,6 +558,17 @@ abstract class BaseBrowserFragment :
+@@ -527,6 +556,17 @@ abstract class BaseBrowserFragment :
              } else {
                  false
              }
@@ -86,7 +86,7 @@ index 96b3c8c8..6fd0946a 100644
      }
  
      @Suppress("CognitiveComplexMethod", "CyclomaticComplexMethod", "LongMethod", "DEPRECATION")
-@@ -550,10 +590,12 @@ abstract class BaseBrowserFragment :
+@@ -548,10 +588,12 @@ abstract class BaseBrowserFragment :
          _readerMenuController =
              DefaultReaderModeController(
                  readerViewFeature,
@@ -101,7 +101,7 @@ index 96b3c8c8..6fd0946a 100644
          _findInPageLauncher = {
              launchFindInPageFeature(view, store)
          }
-@@ -622,7 +664,9 @@ abstract class BaseBrowserFragment :
+@@ -620,7 +662,9 @@ abstract class BaseBrowserFragment :
                  ContextMenuFeature(
                      fragmentManager = parentFragmentManager,
                      store = store,
@@ -112,7 +112,7 @@ index 96b3c8c8..6fd0946a 100644
                      engineView = binding.engineView,
                      useCases = context.components.useCases.contextMenuUseCases,
                      tabId = customTabSessionId,
-@@ -1308,17 +1352,23 @@ abstract class BaseBrowserFragment :
+@@ -1307,17 +1351,23 @@ abstract class BaseBrowserFragment :
                              this.getTopToolbarHeight(includeTabStrip)
                          },
                          getBottomToolbarHeightValue = { includeTabStrip, includeNavBar ->
@@ -193,7 +193,7 @@ index 96b3c8c8..6fd0946a 100644
  
      /** Returns a list of context menu items [ContextMenuCandidate] for the context menu */
      protected abstract fun getContextMenuCandidates(
-@@ -2478,6 +2551,7 @@ abstract class BaseBrowserFragment :
+@@ -2476,6 +2549,7 @@ abstract class BaseBrowserFragment :
          browserEngine.behavior = null
          browserEngine.bottomMargin = 0
          browserEngine.topMargin = 0
@@ -201,7 +201,7 @@ index 96b3c8c8..6fd0946a 100644
          getSwipeRefreshLayout().apply {
              translationY = 0f
              requestLayout()
-@@ -2678,6 +2752,11 @@ abstract class BaseBrowserFragment :
+@@ -2676,6 +2750,11 @@ abstract class BaseBrowserFragment :
          if (findInPageIntegration.get() == null) {
              val findInPageBar =
                  view.findViewById(R.id.findInPageView) ?: (binding.findInPageViewStub.inflate() as FindInPageBar)
@@ -213,7 +213,7 @@ index 96b3c8c8..6fd0946a 100644
              findInPageIntegration.set(
                  feature =
                      FindInPageIntegration(
-@@ -2686,9 +2765,10 @@ abstract class BaseBrowserFragment :
+@@ -2684,9 +2763,10 @@ abstract class BaseBrowserFragment :
                          sessionId = customTabSessionId,
                          view = findInPageBar,
                          engineView = binding.engineView,

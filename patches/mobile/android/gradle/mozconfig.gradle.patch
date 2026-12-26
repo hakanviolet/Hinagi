@@ -1,8 +1,8 @@
 diff --git a/mobile/android/gradle/mozconfig.gradle b/mobile/android/gradle/mozconfig.gradle
-index f3b9f144..e8a975a7 100644
+index 04c0e134..504416a3 100644
 --- a/mobile/android/gradle/mozconfig.gradle
 +++ b/mobile/android/gradle/mozconfig.gradle
-@@ -242,7 +242,10 @@ def topobjdirProvider = providers.of(TopobjdirValueSource) {
+@@ -245,7 +245,10 @@ def topobjdirProvider = providers.of(TopobjdirValueSource) {
      }
  }
  

@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt
-index eb1acc92..510fe56d 100644
+index 6c467cd9..58697f4e 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/FontSizeSlider.kt
-@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
+@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.draw.alpha
@@ -10,7 +10,7 @@ index eb1acc92..510fe56d 100644
  import androidx.compose.ui.res.stringResource
  import androidx.compose.ui.semantics.semantics
  import androidx.compose.ui.semantics.testTag
-@@ -67,9 +68,9 @@ fun FontSizePreference(
+@@ -64,9 +65,9 @@ fun FontSizePreference(
  ) {
      val alpha = if (isEnabled) 1f else HALF_ALPHA
      // The values used to align with the top bar
@@ -22,7 +22,7 @@ index eb1acc92..510fe56d 100644
          Column(modifier = Modifier.alpha(alpha).padding(paddingFontSizeSection)) {
              Text(
                  text = stringResource(id = R.string.preference_accessibility_font_size_title),
-@@ -221,7 +222,7 @@ private fun Track(fraction: Float, isEnabled: Boolean) {
+@@ -205,7 +206,7 @@ private fun Track(fraction: Float, isEnabled: Boolean) {
              Modifier.fillMaxWidth()
                  .height(2.dp)
                  .background(
@@ -31,7 +31,7 @@ index eb1acc92..510fe56d 100644
                      MaterialTheme.shapes.medium,
                  ),
          verticalAlignment = Alignment.CenterVertically,
-@@ -232,7 +233,7 @@ private fun Track(fraction: Float, isEnabled: Boolean) {
+@@ -216,7 +217,7 @@ private fun Track(fraction: Float, isEnabled: Boolean) {
  
  @Composable
  private fun FilledTrack(fraction: Float, isEnabled: Boolean) {

@@ -1,16 +1,16 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
-index c7a9683a..91bcdb41 100644
+index 23237c69..e04e1609 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/BookmarksScreen.kt
-@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
+@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
  import androidx.compose.foundation.lazy.LazyListScope
  import androidx.compose.foundation.lazy.items
  import androidx.compose.foundation.lazy.itemsIndexed
 -import androidx.compose.material3.AlertDialog
  import androidx.compose.material3.CircularProgressIndicator
- import androidx.compose.material3.ExperimentalMaterial3Api
  import androidx.compose.material3.HorizontalDivider
-@@ -93,6 +92,7 @@ import mozilla.components.compose.base.button.FloatingActionButton
+ import androidx.compose.material3.Icon
+@@ -90,6 +89,7 @@ import mozilla.components.compose.base.button.FloatingActionButton
  import mozilla.components.compose.base.button.IconButton
  import mozilla.components.compose.base.button.OutlinedButton
  import mozilla.components.compose.base.button.TextButton

@@ -1,16 +1,18 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-index 514c67af..d0b7fbd1 100644
+index a4e633b9..ae20c615 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-@@ -6,11 +6,15 @@ package org.mozilla.fenix.components
- 
+@@ -7,13 +7,17 @@ package org.mozilla.fenix.components
  import android.app.Application
  import android.content.Context
+ import android.net.ConnectivityManager
 +import android.os.StrictMode
+ import android.text.format.DateFormat
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.ReadOnlyComposable
  import androidx.compose.ui.platform.LocalContext
  import androidx.core.app.NotificationManagerCompat
+ import androidx.core.content.getSystemService
 +import app.hinagi.space.Spaces
 +import app.hinagi.space.firstLayout
  import com.google.android.play.core.review.ReviewManagerFactory
@@ -18,7 +20,15 @@ index 514c67af..d0b7fbd1 100644
  import java.util.concurrent.TimeUnit
  import kotlinx.coroutines.CoroutineScope
  import mozilla.components.concept.ai.controls.AIFeatureBlock
-@@ -288,6 +292,12 @@ class Components(
+@@ -23,7 +27,6 @@ import mozilla.components.feature.addons.AddonManager
+ import mozilla.components.feature.addons.amo.AMOAddonsProvider
+ import mozilla.components.feature.addons.update.DefaultAddonUpdater
+ import mozilla.components.feature.autofill.AutofillConfiguration
+-import mozilla.components.feature.summarize.PageSummaryFeature
+ import mozilla.components.feature.summarize.settings.SummarizationSettings
+ import mozilla.components.feature.tabdata.coordinator.DefaultTabDataCoordinator
+ import mozilla.components.feature.tabdata.coordinator.TabDataCoordinator
+@@ -284,6 +287,12 @@ class Components(
          )
      }
      val settings by lazy { Settings(context) }
@@ -31,3 +41,11 @@ index 514c67af..d0b7fbd1 100644
      val fenixOnboarding by lazy { FenixOnboarding(context) }
  
      val playStoreReviewPromptController by lazy {
+@@ -570,7 +579,6 @@ class Components(
+ 
+     val aiFeatureRegistry by lazy {
+         AIFeatureRegistry.default(scope = applicationScope, context = context).also {
+-            it.register(PageSummaryFeature(summarizationSettings))
+             if (listenToPage.settings.available) {
+                 it.register(ListenToPageAIControlFeature(listenToPage.settings))
+             }

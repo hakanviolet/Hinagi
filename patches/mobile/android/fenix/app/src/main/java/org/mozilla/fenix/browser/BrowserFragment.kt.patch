@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BrowserFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BrowserFragment.kt
-index e9cffff3..7c828a69 100644
+index 288f1042..da6d7829 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BrowserFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BrowserFragment.kt
-@@ -326,6 +326,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
+@@ -323,6 +323,7 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
                          val directions = BrowserFragmentDirections.actionBrowserFragmentToTranslationsDialogFragment()
                          findNavController().navigateSafe(R.id.browserFragment, directions)
                      },
@@ -10,14 +10,3 @@ index e9cffff3..7c828a69 100644
                  ),
              owner = this,
              view = rootView,
-@@ -423,10 +424,6 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler, SystemIns
-         super.onStart()
-         val context = requireContext()
- 
--        if (context.components.appStore.state.longfoxEntryPointReady) {
--            context.components.appStore.dispatch(AppAction.UpdateShowFoxPeekAnimation(false))
--        }
--
-         subscribeToTabCollections()
-         updateLastBrowseActivity()
- 

@@ -1,9 +1,9 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarComposable.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarComposable.kt
-index c10c5ae4..d38a6050 100644
+index 2ba1dcf0..86a9c283 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarComposable.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/toolbar/BrowserToolbarComposable.kt
-@@ -27,6 +27,10 @@ import androidx.compose.ui.platform.ComposeView
- import androidx.coordinatorlayout.widget.CoordinatorLayout
+@@ -26,6 +26,10 @@ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.platform.ComposeView
  import androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
  import androidx.core.view.isVisible
 +import app.hinagi.shell.PageDock
@@ -13,7 +13,7 @@ index c10c5ae4..d38a6050 100644
  import mozilla.components.browser.state.action.AwesomeBarAction
  import mozilla.components.browser.state.state.CustomTabSessionState
  import mozilla.components.browser.state.state.ExternalAppType
-@@ -89,7 +93,11 @@ class BrowserToolbarComposable(
+@@ -88,7 +92,11 @@ class BrowserToolbarComposable(
      private val searchSuggestionsContent: @Composable (Modifier) -> Unit,
      private val navigationBarContent: (@Composable () -> Unit)?,
  ) : ScrollableToolbar {
@@ -25,7 +25,7 @@ index c10c5ae4..d38a6050 100644
          if (!settings.shouldUseMinimalBottomToolbarWhenEnteringText) {
              setupShowingToolbarsAfterKeyboardHidden()
          }
-@@ -135,6 +143,25 @@ class BrowserToolbarComposable(
+@@ -134,6 +142,25 @@ class BrowserToolbarComposable(
                      browserStore.dispatch(AwesomeBarAction.EngagementFinished(abandoned = true))
                  }
  
@@ -51,10 +51,10 @@ index c10c5ae4..d38a6050 100644
                  FirefoxTheme {
                      val materialColors = MaterialTheme.colorScheme
                      val colorScheme =
-@@ -287,7 +314,8 @@ class BrowserToolbarComposable(
+@@ -286,7 +313,8 @@ class BrowserToolbarComposable(
      fun setToolbarBehavior(toolbarPosition: ToolbarPosition, shouldDisableScroll: Boolean = false) {
          when (toolbarPosition) {
-             ToolbarPosition.BOTTOM -> {
+             BOTTOM -> {
 -                if (settings.isDynamicToolbarEnabled && !settings.shouldUseFixedTopToolbar) {
 +                val isSplit = (container.findViewInHierarchy { it is Panes } as? Panes)?.isSplit == true
 +                if (settings.isDynamicToolbarEnabled && !settings.shouldUseFixedTopToolbar && !isSplit) {

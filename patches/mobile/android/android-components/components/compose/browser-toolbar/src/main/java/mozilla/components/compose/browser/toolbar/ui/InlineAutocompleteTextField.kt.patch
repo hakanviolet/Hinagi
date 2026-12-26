@@ -1,8 +1,8 @@
 diff --git a/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt b/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt
-index efad8737..b992c031 100644
+index aa61b6b6..247f1b01 100644
 --- a/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt
 +++ b/mobile/android/android-components/components/compose/browser-toolbar/src/main/java/mozilla/components/compose/browser/toolbar/ui/InlineAutocompleteTextField.kt
-@@ -90,8 +90,6 @@ import kotlinx.coroutines.CoroutineScope
+@@ -86,8 +86,6 @@ import kotlinx.coroutines.CoroutineScope
  import kotlinx.coroutines.flow.collectLatest
  import kotlinx.coroutines.launch
  import mozilla.components.compose.base.theme.AcornTheme
@@ -11,7 +11,7 @@ index efad8737..b992c031 100644
  import mozilla.components.compose.browser.toolbar.concept.BrowserToolbarTestTags.ADDRESSBAR_SEARCH_BOX
  import mozilla.components.concept.toolbar.AutocompleteResult
  import mozilla.components.support.base.utils.MAX_URI_LENGTH
-@@ -131,6 +129,16 @@ internal fun InlineAutocompleteTextField(
+@@ -126,6 +124,16 @@ internal fun InlineAutocompleteTextField(
  ) {
      // Bound the editable text to a safe maximum to avoid any UX instability.
      val query = query.trimmed()
@@ -28,7 +28,7 @@ index efad8737..b992c031 100644
      val textFieldState =
          rememberTextFieldState(
              initialText = query,
-@@ -160,14 +168,14 @@ internal fun InlineAutocompleteTextField(
+@@ -155,14 +163,14 @@ internal fun InlineAutocompleteTextField(
      val keyboardController = LocalSoftwareKeyboardController.current
  
      val suggestionTextColor = MaterialTheme.colorScheme.onSurface
@@ -45,7 +45,7 @@ index efad8737..b992c031 100644
          )
  
      var suggestionBounds by remember { mutableStateOf<Rect?>(null) }
-@@ -219,7 +227,11 @@ internal fun InlineAutocompleteTextField(
+@@ -214,7 +222,11 @@ internal fun InlineAutocompleteTextField(
      }
  
      LaunchedEffect(query) {

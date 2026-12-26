@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -337,6 +338,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LabelledSlider(label: String?, value: Float, onChange: (Float) -> Unit) {
     val look = LocalLook.current
@@ -345,9 +347,8 @@ private fun LabelledSlider(label: String?, value: Float, onChange: (Float) -> Un
             Text(label, color = look.onPanel, style = Type.row)
             Spacer(Modifier.width(14.dp))
         }
-        @OptIn(ExperimentalMaterial3Api::class)
         Slider(
-            value = value,
+            state = rememberSliderState().also { it.value = value },
             onValueChange = onChange,
             thumb = {
                 // The same handle as on the wheel.

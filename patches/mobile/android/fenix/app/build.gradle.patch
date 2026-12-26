@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
-index 4e2a7445..7d5f2e38 100644
+index 452f8eb4..39adbee0 100644
 --- a/mobile/android/fenix/app/build.gradle
 +++ b/mobile/android/fenix/app/build.gradle
 @@ -1,6 +1,12 @@
@@ -161,7 +161,7 @@ index 4e2a7445..7d5f2e38 100644
                  include "arm64-v8a"
              } else {
                  include "armeabi-v7a", "arm64-v8a", "x86_64"
-@@ -305,9 +354,7 @@ androidComponents {
+@@ -297,9 +346,7 @@ androidComponents {
              // The Google Play Store does not allow multiple APKs for the same app that all have the
              // same version code. Therefore we need to have different version codes for our ARM and x86
              // builds.
@@ -172,7 +172,7 @@ index 4e2a7445..7d5f2e38 100644
              project.logger.debug("versionName override: $versionName")
  
              variant.outputs.each { output ->
-@@ -329,6 +376,102 @@ androidComponents {
+@@ -321,6 +368,102 @@ androidComponents {
      }
  }
  
@@ -275,7 +275,7 @@ index 4e2a7445..7d5f2e38 100644
  androidComponents {
      onVariants(selector().all()) { variant ->
          tasks.register("writeRuntimeDependencies${variant.name.capitalize()}", WriteRuntimeDependencies) {
-@@ -348,8 +491,9 @@ androidComponents {
+@@ -340,8 +483,9 @@ androidComponents {
  // -------------------------------------------------------------------------------------------------
  
  android.defaultConfig.with {
@@ -287,7 +287,7 @@ index 4e2a7445..7d5f2e38 100644
  
      // Reading the sentry token from a local file (if it exists). In a release task on taskcluster it will be available.
      buildConfigField 'String', 'SENTRY_TOKEN', 'null'
-@@ -472,7 +616,8 @@ nimbus {
+@@ -463,7 +607,8 @@ nimbus {
      // If nimbus's channels were accurately set up well for this project, then this
      // shouldn't be needed.
      channels = [
@@ -297,15 +297,7 @@ index 4e2a7445..7d5f2e38 100644
              nightly: "nightly",
              beta: "beta",
              release: "release",
-@@ -481,7 +626,6 @@ nimbus {
- }
- 
- dependencies {
--    implementation project('longfox')
-     implementation project(':components:browser-engine-gecko')
-     implementation project(':components:compose-awesomebar')
-     implementation project(':components:compose-base')
-@@ -823,6 +967,8 @@ ${f.text}"""
+@@ -812,6 +957,8 @@ ${f.text}"""
  }
  
  def getSupportedLocales() {
@@ -314,7 +306,7 @@ index 4e2a7445..7d5f2e38 100644
      // This isn't running as a task, instead the array is build when the gradle file is parsed.
      // https://github.com/mozilla-mobile/fenix/issues/14175
      def foundLocales = new StringBuilder()
-@@ -832,7 +978,9 @@ def getSupportedLocales() {
+@@ -821,7 +968,9 @@ def getSupportedLocales() {
          if (details.file.path.endsWith("${File.separator}strings.xml")) {
              def languageCode = details.file.parent.tokenize(File.separator).last().replaceAll('values-', '').replaceAll('-r', '-')
              languageCode = (languageCode == "values") ? "en-US" : languageCode
@@ -325,13 +317,3 @@ index 4e2a7445..7d5f2e38 100644
          }
      }
  
-@@ -845,8 +993,7 @@ mozilla {
-     ktfmtSourcePaths = ["src/**/*.kt", "!**/build/**/*.kt"]
-     detektSourcePaths = [
-         "**/src/**/*.kt",
--        "!**/build/**", "!**/resources/**", "!**/tmp/**",
--        "!**/longfox/**"
-+        "!**/build/**", "!**/resources/**", "!**/tmp/**"
-     ]
-     detektConfig = "$projectDir/../config/detekt.yml"
-     detektBaseline = "$projectDir/../config/detekt-baseline.xml"

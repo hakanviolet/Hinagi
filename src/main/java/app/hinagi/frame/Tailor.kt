@@ -74,7 +74,7 @@ class Tailor(private val activity: HomeActivity) : FragmentManager.FragmentLifec
     override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
         if (f is PreferenceFragmentCompat) f.groupOnCards(look)
         for (list in LISTS) {
-            v.findViewById<RecyclerView>(list)?.putRowsOnCards(look) { adapter?.getItemViewType(it) !in NO_ROWS }
+            v.findViewById<RecyclerView>(list)?.putRowsOnCards(look) { true }
         }
         // The share screen is as large as the window, and has a sheet of its own.
         if (f is ShareFragment) v.findViewById<View>(R.id.sharingLayout).floatAsCard(look)
@@ -89,14 +89,6 @@ class Tailor(private val activity: HomeActivity) : FragmentManager.FragmentLifec
         const val SETTLED = 400L
 
         /** Lists in the settings that are no settings themselves. */
-        val LISTS = listOf(R.id.exceptions_list, R.id.exceptions, R.id.credit_cards_list, R.id.locale_list)
-
-        /** What stands above and below the sites in a list of exceptions. */
-        val NO_ROWS =
-            listOf(
-                R.layout.exceptions_description,
-                R.layout.delete_exceptions_button,
-                R.layout.delete_logins_exceptions_button,
-            )
+        val LISTS = listOf(R.id.exceptions, R.id.credit_cards_list, R.id.locale_list)
     }
 }

@@ -2,7 +2,7 @@
 
 *[Türkçe](README.tr.md)*
 
-A browser for Android with a layout inspired by Zen Browser. It is an independent fork of Firefox for Android (Fenix) 162.0.2. The engine is GeckoView as published by Mozilla; the interface is the code in this repository. The build replaces Firefox's name and logo inside the engine's archive with Hinagi's.
+A browser for Android with a layout inspired by Zen Browser. It is an independent fork of Firefox for Android (Fenix) 163.0b7. The engine is GeckoView as published by Mozilla; the interface is the code in this repository. The build replaces Firefox's name and logo inside the engine's archive with Hinagi's.
 
 It is not a product of Mozilla or of the Zen Browser project, and it is not affiliated with either.
 

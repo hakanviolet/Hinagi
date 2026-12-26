@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.hinagi.frame.GroupCard
+import app.hinagi.frame.SignInRow
 import app.hinagi.ui.Look
 import com.google.android.material.R as materialR
 import io.mockk.every
@@ -45,6 +46,14 @@ import org.mozilla.fenix.R
 import org.mozilla.fenix.addons.AddonDetailsBindingDelegate
 import org.mozilla.fenix.addons.ui.AddonPermissionsScreen
 import org.mozilla.fenix.databinding.FragmentAddOnDetailsBinding
+import org.mozilla.fenix.exceptions.login.ExceptionsFragmentState as LoginExceptionsState
+import org.mozilla.fenix.exceptions.login.fakes.FakeLoginException
+import org.mozilla.fenix.exceptions.login.fakes.FakeLoginExceptionsInteractor
+import org.mozilla.fenix.exceptions.login.ui.LoginExceptionsScreen
+import org.mozilla.fenix.exceptions.trackingprotection.ExceptionsFragmentState as TrackingExceptionsState
+import org.mozilla.fenix.exceptions.trackingprotection.fakes.FakeTrackingProtectionException
+import org.mozilla.fenix.exceptions.trackingprotection.fakes.FakeTrackingProtectionExceptionsInteractor
+import org.mozilla.fenix.exceptions.trackingprotection.ui.TrackingProtectionExceptionsScreen
 import org.mozilla.fenix.settings.FontSizePreference
 import org.mozilla.fenix.settings.address.store.AddressState
 import org.mozilla.fenix.settings.address.store.AddressStore
@@ -193,6 +202,30 @@ class RowsTest : Windows() {
             AutofillSettingsScreen({ AutofillSettingsStore(AutofillSettingsState.default) }, null, isAddressSyncEnabled = true)
         }
 
+    @Test
+    fun `nobody is signed in`() = shootRows("rows-sign-in-light", day) { Column(Modifier.padding(top = 14.dp)) { GroupCard { SignInRow {} } } }
+
+    private val sites = listOf("kahvedefteri.example", "yazlik.example", "harita.example")
+
+    @Test
+    fun `sites without protection`() =
+        shootRows("settings-exceptions-light", day) {
+            TrackingProtectionExceptionsScreen(
+                TrackingExceptionsState(sites.map { FakeTrackingProtectionException(it) }),
+                FakeTrackingProtectionExceptionsInteractor(),
+            )
+        }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `sites whose passwords are not saved`() =
+        shootRows("settings-passwords-dark", night) {
+            LoginExceptionsScreen(
+                LoginExceptionsState(sites.mapIndexed { index, it -> FakeLoginException(index.toLong(), it) }),
+                FakeLoginExceptionsInteractor(),
+            )
+        }
+
     private val levels = listOf(ProtectionLevel.Default, ProtectionLevel.Increased, ProtectionLevel.Max, ProtectionLevel.Off)
 
     @Test
@@ -233,20 +266,22 @@ class RowsTest : Windows() {
         shootRows(name, look) {
             fun aid(id: String, title: Int, text: Int) =
                 AIControllableFeature.inMemory(FeatureId(id), Description(title, text, 0), initialEnabled = !isBlocked)
-            AIControlsScreen(
-                registeredFeatures =
-                    listOf(
-                        aid("a", R.string.ai_controls_translations_title, R.string.ai_controls_translations_description),
-                        aid("b", R.string.ai_controls_voice_search_title, R.string.ai_controls_voice_search_description),
-                    ),
-                showDialog = false,
-                isBlocked = isBlocked,
-                onDialogDismiss = {},
-                onDialogConfirm = {},
-                onToggle = {},
-                onFeatureNavLinkClick = { _, _ -> },
-                onBannerLearnMoreClick = {},
-            )
+            CompositionLocalProvider(LocalInspectionMode provides false) {
+                AIControlsScreen(
+                    registeredFeatures =
+                        listOf(
+                            aid("a", R.string.ai_controls_translations_title, R.string.ai_controls_translations_description),
+                            aid("b", R.string.ai_controls_voice_search_title, R.string.ai_controls_voice_search_description),
+                        ),
+                    showDialog = false,
+                    isBlocked = isBlocked,
+                    onDialogDismiss = {},
+                    onDialogConfirm = {},
+                    onToggle = {},
+                    onFeatureNavLinkClick = { _, _ -> },
+                    onBannerLearnMoreClick = {},
+                )
+            }
         }
 
     @Test fun `helpers that are on`() = aids("rows-aids-light", day, isBlocked = false)

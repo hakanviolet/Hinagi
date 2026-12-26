@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
-index 7da500bd..9e0efe22 100644
+index 077d5832..02309d33 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
 @@ -32,7 +32,6 @@ import androidx.annotation.IdRes
@@ -31,8 +31,8 @@ index 7da500bd..9e0efe22 100644
  import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
  import org.mozilla.fenix.components.share.SEND_TO_DEVICES_ACTION
  import org.mozilla.fenix.components.share.SendToDevicesDialogFragment
-@@ -178,9 +179,7 @@ import org.mozilla.fenix.home.topsites.DefaultPinnedSitesBinding
- import org.mozilla.fenix.ipprotection.store.ErrorMessages
+@@ -178,9 +179,7 @@ import org.mozilla.fenix.home.intent.StartSearchIntentProcessor
+ import org.mozilla.fenix.home.topsites.DefaultPinnedSitesBinding
  import org.mozilla.fenix.ipprotection.store.IPProtectionInfoPrompter
  import org.mozilla.fenix.messaging.FenixMessageSurfaceId
 -import org.mozilla.fenix.messaging.MessageNotificationWorker
@@ -52,7 +52,7 @@ index 7da500bd..9e0efe22 100644
      private var isVisuallyComplete = false
  
      @VisibleForTesting internal var isDeferringIntentsUntilOnboardingCompletes = false
-@@ -604,7 +607,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -605,7 +608,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
              }
          }
  
@@ -64,7 +64,7 @@ index 7da500bd..9e0efe22 100644
          ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
  
          privateNotificationObserver =
-@@ -791,6 +798,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -794,6 +801,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
  
      final override fun onSaveInstanceState(outState: Bundle) {
          super.onSaveInstanceState(outState)
@@ -72,7 +72,7 @@ index 7da500bd..9e0efe22 100644
          pendingSendToDevicesTab?.let {
              outState.putParcelable(PENDING_SEND_TO_DEVICES_TAB_KEY, it)
          }
-@@ -879,24 +887,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -882,24 +890,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                  Events.defaultBrowserChanged.record(NoExtras())
              }
  
@@ -97,21 +97,7 @@ index 7da500bd..9e0efe22 100644
          onBackPressedCallback.isEnabled = true
  
          // This was done in order to refresh search engines when app is running in background
-@@ -927,13 +922,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
- 
-         ProfilerMarkers.homeActivityOnStart(binding.rootContainer, components.core.engine.profiler)
- 
--        if (components.settings.longfoxPeekAnimationShownCount < Settings.LONGFOX_PEEK_ANIMATION_MAX_SHOWS) {
--            components.settings.appLaunchCount++
--            components.appStore.dispatch(
--                AppAction.UpdateShowFoxPeekAnimation(components.settings.shouldShowLongfoxPeekAnimationThisTime())
--            )
--        }
--
-         components.core.engine.profiler?.addMarker(
-             MarkersActivityLifecycleCallbacks.MARKER_NAME,
-             startProfilerTime,
-@@ -1073,6 +1061,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1069,6 +1064,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      /** Handles intents received when the activity is open. */
      final override fun onNewIntent(intent: Intent) {
          super.onNewIntent(intent)
@@ -120,7 +106,7 @@ index 7da500bd..9e0efe22 100644
          handleNewIntent(intent)
          startupPathProvider.onIntentReceived(intent)
      }
-@@ -1251,8 +1241,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1247,8 +1244,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      ): View? =
          when (name) {
              EngineView::class.java.name ->

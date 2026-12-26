@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
-index 9190824a..06e827e8 100644
+index 2c65dad7..92890503 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 @@ -18,6 +18,7 @@ import androidx.annotation.VisibleForTesting.Companion.PRIVATE
@@ -10,17 +10,7 @@ index 9190824a..06e827e8 100644
  import java.io.File
  import java.security.InvalidParameterException
  import java.util.concurrent.TimeUnit.MILLISECONDS
-@@ -108,9 +109,6 @@ class Settings(
-         private const val ALLOWED_INT = 2
-         private const val INACTIVE_TAB_MINIMUM_TO_SHOW_AUTO_CLOSE_DIALOG = 20
- 
--        const val LONGFOX_PEEK_ANIMATION_MAX_SHOWS = 5
--        const val LONGFOX_PEEK_ANIMATION_LAUNCH_INTERVAL = 3
--
-         const val THIRTY_SECONDS_MS = 30 * 1000L
-         const val FOUR_HOURS_MS = 60 * 60 * 4 * 1000L
-         const val ONE_MINUTE_MS = 60 * 1000L
-@@ -703,7 +701,7 @@ class Settings(
+@@ -728,7 +729,7 @@ class Settings(
      var crashReportChoice by
          stringPreference(
              appContext.getPreferenceKey(R.string.pref_key_crash_reporting_choice),
@@ -29,7 +19,7 @@ index 9190824a..06e827e8 100644
          )
  
      val isRemoteDebuggingEnabled by
-@@ -712,17 +710,14 @@ class Settings(
+@@ -737,17 +738,14 @@ class Settings(
              default = false,
          )
  
@@ -54,7 +44,7 @@ index 9190824a..06e827e8 100644
  
      var hasMadeMarketingTelemetrySelection by
          booleanPreference(
-@@ -841,18 +836,13 @@ class Settings(
+@@ -866,18 +864,13 @@ class Settings(
       * because this setting was added in early 2025 and we want to make sure that users who upgrade and had telemetry
       * disabled don't start sending the daily usage ping telemetry.
       */
@@ -79,7 +69,7 @@ index 9190824a..06e827e8 100644
  
      /**
       * This lets us know if the user has disabled experimentation manually so that we know if we should re-enable
-@@ -1046,8 +1036,8 @@ class Settings(
+@@ -1071,8 +1064,8 @@ class Settings(
          lastHomeActivity = currentTimeMillis()
      }
  
@@ -90,7 +80,7 @@ index 9190824a..06e827e8 100644
  
      /** Indicates if the user has selected the option to start on the home screen after four hours of inactivity. */
      var openHomepageAfterFourHoursOfInactivity by
-@@ -1629,19 +1619,14 @@ class Settings(
+@@ -1654,19 +1647,14 @@ class Settings(
              )
          }
  
@@ -117,7 +107,7 @@ index 9190824a..06e827e8 100644
  
      val toolbarPosition: ToolbarPosition
          get() =
-@@ -2301,12 +2286,15 @@ class Settings(
+@@ -2326,12 +2314,15 @@ class Settings(
              default = { FxNimbus.features.searchOptimizationOption.value().showSportsCard },
          )
  
@@ -138,7 +128,7 @@ index 9190824a..06e827e8 100644
          )
  
      var isDynamicToolbarEnabled by
-@@ -2419,11 +2407,9 @@ class Settings(
+@@ -2444,11 +2435,9 @@ class Settings(
          )
  
      /** Indicates if the Contile functionality should be visible. */
@@ -153,7 +143,7 @@ index 9190824a..06e827e8 100644
  
      /** Blocklist used to filter items from the home screen that have previously been removed. */
      var homescreenBlocklist by
-@@ -2679,11 +2665,9 @@ class Settings(
+@@ -2704,11 +2693,9 @@ class Settings(
          )
  
      /** Indicates if the Homepage as a New Tab is enabled. */
@@ -168,7 +158,7 @@ index 9190824a..06e827e8 100644
  
      /** Indicates if the Homepage Search Bar is enabled. */
      var enableHomepageSearchBar by
-@@ -2814,12 +2798,9 @@ class Settings(
+@@ -2832,12 +2819,9 @@ class Settings(
       * computed lazily, and based on whether Firefox Suggest is enabled.
       */
      @Suppress("DEPRECATION")
@@ -184,7 +174,7 @@ index 9190824a..06e827e8 100644
  
      /**
       * Indicates if the user has chosen to show search suggestions for web content in the awesomebar. The default value
-@@ -2880,6 +2861,9 @@ class Settings(
+@@ -2898,6 +2882,9 @@ class Settings(
       *   rendered on. Don't use application's context!
       */
      fun getBrowserToolbarHeight(uiContext: Context): Int {
@@ -194,7 +184,7 @@ index 9190824a..06e827e8 100644
          val isTallWindow = uiContext.resources.configuration.screenHeightDp > TALL_SCREEN_HEIGHT_DP
          val isWideWindow = uiContext.resources.configuration.screenWidthDp > WIDE_SCREEN_WIDTH_DP
          val isBottomExpandedOnTallNarrowWindow =
-@@ -2894,11 +2878,9 @@ class Settings(
+@@ -2912,11 +2899,9 @@ class Settings(
      }
  
      /** Indicates if the microsurvey feature is enabled. */
@@ -207,19 +197,19 @@ index 9190824a..06e827e8 100644
 +        get() = false
 +        set(_) = Unit
  
-     /** Nimbus controlled feature flag that Indicates if the Shake to Summarize feature should be enabled */
-     var shakeToSummarizeFeatureFlagEnabled by
-@@ -3351,7 +3333,8 @@ class Settings(
+     /**
+      * Secret-settings override for the tab reload cover base feature. Defaults to the Nimbus `tab-reload-cover.enabled`
+@@ -3391,7 +3376,8 @@ class Settings(
      var tabGroupsEnabled by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_tab_groups),
--            default = { DefaultTabManagementFeatureHelper.tabGroupsEnabled },
+-            default = true,
 +            // Spaces take their place.
-+            default = { false },
++            default = false,
          )
  
      /** Whether drag and drop is enabled for the Tab Groups feature. */
-@@ -3376,11 +3359,9 @@ class Settings(
+@@ -3416,11 +3402,9 @@ class Settings(
          )
  
      /** Whether the Tab Groups strip is shown while the active tab is in a group. */
@@ -234,7 +224,7 @@ index 9190824a..06e827e8 100644
  
      /** Whether the Tab Groups strip should be shown: its feature is enabled and the tab strip is not shown. */
      val shouldShowTabGroupsStrip: Boolean
-@@ -3451,11 +3432,9 @@ class Settings(
+@@ -3505,11 +3489,9 @@ class Settings(
          )
  
      /** Whether the current URL should be shown separate from the addressbar when tapped. */
@@ -247,49 +237,5 @@ index 9190824a..06e827e8 100644
 +        get() = false
 +        set(_) = Unit
  
-     /** Whether entering the browser menu customization screen is allowed. */
+     /** Whether customizing the sections of the browser menu and their items is allowed. */
      var isMenuCustomizationScreenEnabled by
-@@ -3464,43 +3443,6 @@ class Settings(
-             default = { false },
-         )
- 
--    /** Whether Longfox is enabled. */
--    var longfoxEnabled by
--        booleanPreference(
--            key = appContext.getPreferenceKey(R.string.pref_key_enable_longfox),
--            default = { FxNimbus.features.longfox.value().enabled },
--        )
--
--    /**
--     * Number of times the app has been foregrounded (cold start or returned from background). Used to gate the longfox
--     * peek animation.
--     */
--    var appLaunchCount by
--        intPreference(
--            key = appContext.getPreferenceKey(R.string.pref_key_app_launch_count),
--            default = 0,
--        )
--
--    /**
--     * Number of times the longfox peek animation has been shown on the homepage. Capped at
--     * [LONGFOX_PEEK_ANIMATION_MAX_SHOWS]; once reached the animation is no longer shown.
--     */
--    var longfoxPeekAnimationShownCount by
--        intPreference(
--            key = appContext.getPreferenceKey(R.string.pref_key_longfox_peek_animation_shown_count),
--            default = 0,
--        )
--
--    /**
--     * Returns true when the longfox peek animation should be armed for the current app foreground: feature enabled, not
--     * yet reached the show cap, and on every Nth launch.
--     */
--    fun shouldShowLongfoxPeekAnimationThisTime(): Boolean =
--        longfoxEnabled &&
--            longfoxPeekAnimationShownCount < LONGFOX_PEEK_ANIMATION_MAX_SHOWS &&
--            appLaunchCount > 0 &&
--            appLaunchCount % LONGFOX_PEEK_ANIMATION_LAUNCH_INTERVAL == 0
--
-     /** Indicates whether the app should automatically clean up downloaded files. */
-     fun shouldCleanUpDownloadsAutomatically(): Boolean {
-         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(appContext)

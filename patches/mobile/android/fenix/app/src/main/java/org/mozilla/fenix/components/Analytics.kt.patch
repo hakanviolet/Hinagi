@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
-index e72e6b93..2305d3d9 100644
+index 24a62aa6..5fb2eb57 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Analytics.kt
-@@ -102,7 +102,7 @@ class Analytics(
+@@ -104,7 +104,7 @@ class Analytics(
                  releaseChannel = MOZ_UPDATE_CHANNEL,
                  distributionId = distributionId,
              )
@@ -11,7 +11,7 @@ index e72e6b93..2305d3d9 100644
  
          val intent =
              Intent(context, HomeActivity::class.java).apply {
-@@ -144,7 +144,7 @@ class Analytics(
+@@ -147,7 +147,7 @@ class Analytics(
                          serverEndpoint = gleanServerEndpoint,
                      )
                  ),

@@ -7,11 +7,11 @@
     "tr"
   ],
   "firefox": {
-    "version": "162.0.2",
-    "buildId": "20261218144139",
-    "channel": "release",
-    "source": "https://archive.mozilla.org/pub/firefox/releases/162.0.2/source/firefox-162.0.2.source.tar.xz",
-    "sha256": "179f6e2001555ac363f766f7cd1d846799e134b45f27edf870491ad776fd33e9"
+    "version": "163.0b7",
+    "buildId": "20261221090540",
+    "channel": "beta",
+    "source": "https://archive.mozilla.org/pub/firefox/releases/163.0b7/source/firefox-163.0b7.source.tar.xz",
+    "sha256": "e1139f78b04c0375f24de5a59ea791e9395982d5a73c96020ca4926f1a34ad8f"
   },
   "android": {
     "platform": "platforms;android-37.2",
@@ -49,13 +49,10 @@
     "mobile/android/fenix/app/src/main/res/drawable-*/*search_widget*",
     "mobile/android/fenix/app/src/main/res/drawable-*/*search_bar_*widget_preview*",
     "mobile/android/fenix/app/src/main/res/drawable-*/nova_onboarding_*",
-    "mobile/android/fenix/app/src/main/res/drawable-nodpi/firefox_as_default_banner_illustration.xml",
+    "mobile/android/fenix/app/src/main/res/drawable-nodpi/customize_menu_banner_illustration.xml",
     "mobile/android/fenix/app/src/main/res/drawable-nodpi/kit_sleeping_under_laptop.webp",
     "mobile/android/fenix/app/src/main/res/drawable-*/fenix_error_1.webp",
     "mobile/android/fenix/app/src/main/res/drawable-*/team_badge_*.webp",
-    "mobile/android/fenix/app/longfox",
-    "mobile/android/fenix/app/src/main/java/org/mozilla/fenix/home/logo/LogoController.kt",
-    "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/home/logo/LogoControllerTest.kt",
-    "mobile/android/fenix/app/src/test/java/org/mozilla/fenix/trackingprotection/TrackersBlockedCardTest.kt"
+    "mobile/android/fenix/app/longfox"
   ]
 }

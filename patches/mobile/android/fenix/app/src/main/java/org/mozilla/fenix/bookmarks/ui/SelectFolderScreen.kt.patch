@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/ui/SelectFolderScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/ui/SelectFolderScreen.kt
-index 2abebcab..f2108b0a 100644
+index fe251099..1055db37 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/ui/SelectFolderScreen.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/bookmarks/ui/SelectFolderScreen.kt
-@@ -22,9 +22,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
+@@ -21,9 +21,9 @@ import androidx.compose.material3.CircularProgressIndicator
  import androidx.compose.material3.Icon
  import androidx.compose.material3.ListItemDefaults
  import androidx.compose.material3.MaterialTheme
@@ -13,7 +13,7 @@ index 2abebcab..f2108b0a 100644
  import androidx.compose.material3.TopAppBar
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.LaunchedEffect
-@@ -53,6 +53,7 @@ import mozilla.components.compose.base.button.IconButton
+@@ -52,6 +52,7 @@ import mozilla.components.compose.base.button.IconButton
  import mozilla.components.compose.base.menu.DropdownMenu
  import mozilla.components.compose.base.menu.MenuItem
  import mozilla.components.compose.base.text.Text
@@ -21,7 +21,7 @@ index 2abebcab..f2108b0a 100644
  import mozilla.components.compose.base.utils.BackInvokedHandler
  import mozilla.components.ui.icons.R as iconsR
  import org.mozilla.fenix.Config
-@@ -175,7 +176,7 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
+@@ -173,7 +174,7 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
  
      TopAppBar(
          title = {
@@ -30,7 +30,7 @@ index 2abebcab..f2108b0a 100644
                  value = text,
                  onValueChange = { newValue ->
                      text = newValue
-@@ -183,7 +184,7 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
+@@ -181,7 +182,7 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
                  },
                  modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                  placeholder = {
@@ -39,7 +39,7 @@ index 2abebcab..f2108b0a 100644
                  },
                  leadingIcon = {
                      Icon(
-@@ -193,6 +194,7 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
+@@ -191,6 +192,7 @@ private fun SelectFolderSearchTopBar(store: BookmarksStore) {
                  },
                  singleLine = true,
                  shape = MaterialTheme.shapes.medium,

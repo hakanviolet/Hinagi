@@ -1,5 +1,5 @@
 diff --git a/mobile/android/android-components/components/feature/addons/src/main/java/mozilla/components/feature/addons/ui/AddonsManagerAdapter.kt b/mobile/android/android-components/components/feature/addons/src/main/java/mozilla/components/feature/addons/ui/AddonsManagerAdapter.kt
-index 0593c2f2..22086f9e 100644
+index f83fdc4f..096a9e46 100644
 --- a/mobile/android/android-components/components/feature/addons/src/main/java/mozilla/components/feature/addons/ui/AddonsManagerAdapter.kt
 +++ b/mobile/android/android-components/components/feature/addons/src/main/java/mozilla/components/feature/addons/ui/AddonsManagerAdapter.kt
 @@ -32,7 +32,7 @@ import androidx.recyclerview.widget.ListAdapter
@@ -11,7 +11,7 @@ index 0593c2f2..22086f9e 100644
  import mozilla.components.feature.addons.Addon
  import mozilla.components.feature.addons.R
  import mozilla.components.feature.addons.ui.CustomViewHolder.AddonViewHolder
-@@ -561,7 +561,7 @@ class AddonsManagerAdapter(
+@@ -504,7 +504,7 @@ class AddonsManagerAdapter(
  
              if (pendingUpdateMessage != null) {
                  messageBarUpdateView.setContent {

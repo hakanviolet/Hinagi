@@ -1,8 +1,16 @@
 diff --git a/mobile/android/fenix/app/src/main/res/xml/preferences.xml b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
-index b18591d1..e4fb8769 100644
+index f0c23312..45e93582 100644
 --- a/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 +++ b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
-@@ -174,7 +174,8 @@
+@@ -97,6 +97,7 @@
+         <androidx.preference.Preference
+             android:key="@string/pref_key_page_summaries"
+             app:iconSpaceReserved="false"
++            app:isPreferenceVisible="false"
+             android:title="@string/preferences_page_summaries" />
+ 
+         <androidx.preference.Preference
+@@ -172,7 +173,8 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_data_choices"
              app:iconSpaceReserved="false"
@@ -12,7 +20,7 @@ index b18591d1..e4fb8769 100644
  
      </androidx.preference.PreferenceCategory>
  
-@@ -216,7 +217,8 @@
+@@ -214,7 +216,8 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_firefox_labs"
              app:iconSpaceReserved="false"
@@ -22,7 +30,7 @@ index b18591d1..e4fb8769 100644
  
          <androidx.preference.SwitchPreferenceCompat
              android:key="@string/pref_key_leakcanary"
-@@ -227,7 +229,8 @@
+@@ -225,7 +228,8 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_remote_improvements"
              android:title="@string/preferences_remote_improvements"
@@ -32,7 +40,7 @@ index b18591d1..e4fb8769 100644
  
          <androidx.preference.SwitchPreferenceCompat
              android:key="@string/pref_key_remote_debugging"
-@@ -254,7 +257,8 @@
+@@ -252,7 +256,8 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_rate"
              app:iconSpaceReserved="false"

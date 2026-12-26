@@ -1,0 +1,31 @@
+diff --git a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/SecureTextField.kt b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/SecureTextField.kt
+index 1d62d9b7..c6acb969 100644
+--- a/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/SecureTextField.kt
++++ b/mobile/android/android-components/components/compose/base/src/main/java/mozilla/components/compose/base/textfield/SecureTextField.kt
+@@ -9,7 +9,8 @@ import androidx.compose.foundation.text.KeyboardOptions
+ import androidx.compose.foundation.text.input.InputTransformation
+ import androidx.compose.foundation.text.input.TextFieldState
+ import androidx.compose.foundation.text.input.TextObfuscationMode
+-import androidx.compose.material3.OutlinedSecureTextField
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.SecureTextField as MaterialSecureTextField
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.text.input.KeyboardType
+@@ -47,7 +48,7 @@ fun SecureTextField(
+         KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+     textObfuscationMode: TextObfuscationMode = TextObfuscationMode.System,
+ ) {
+-    OutlinedSecureTextField(
++    MaterialSecureTextField(
+         state = state,
+         modifier = modifier.fillMaxWidth(),
+         enabled = isEnabled,
+@@ -60,5 +61,7 @@ fun SecureTextField(
+         inputTransformation = inputTransformation,
+         textObfuscationMode = textObfuscationMode,
+         keyboardOptions = keyboardOptions,
++        shape = MaterialTheme.shapes.medium,
++        colors = fieldColors(),
+     )
+ }

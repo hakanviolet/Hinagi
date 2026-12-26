@@ -1,16 +1,16 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/logins/ui/LoginDetailsScreen.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/logins/ui/LoginDetailsScreen.kt
-index b32751b1..03de05bb 100644
+index 87db651e..761d63dc 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/logins/ui/LoginDetailsScreen.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/logins/ui/LoginDetailsScreen.kt
-@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
- import androidx.compose.foundation.layout.wrapContentHeight
- import androidx.compose.foundation.rememberScrollState
+@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.text.input.TextFieldState
+ import androidx.compose.foundation.text.input.TextObfuscationMode
  import androidx.compose.foundation.verticalScroll
 -import androidx.compose.material3.AlertDialog
- import androidx.compose.material3.ExperimentalMaterial3Api
  import androidx.compose.material3.Icon
  import androidx.compose.material3.Scaffold
-@@ -49,6 +48,7 @@ import kotlinx.coroutines.launch
+ import androidx.compose.material3.SnackbarHost
+@@ -48,6 +47,7 @@ import kotlinx.coroutines.launch
  import mozilla.components.compose.base.annotation.FlexibleWindowPreview
  import mozilla.components.compose.base.button.IconButton
  import mozilla.components.compose.base.button.TextButton

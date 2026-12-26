@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt
-index e5df5024..de03b1f9 100644
+index 739b669f..a850df4b 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/search/awesomebar/AwesomeBarComposable.kt
-@@ -130,10 +130,12 @@ class AwesomeBarComposable(
+@@ -128,10 +128,12 @@ class AwesomeBarComposable(
              }
          val isSearchActive = appStore.observeAsComposableState { it.searchState.isSearchActive }.value
          val state = searchStore.observeAsComposableState { it }.value
@@ -16,7 +16,7 @@ index e5df5024..de03b1f9 100644
                          true -> AwesomeBarOrientation.BOTTOM
                          false -> AwesomeBarOrientation.TOP
                      }
-@@ -210,22 +212,21 @@ class AwesomeBarComposable(
+@@ -208,22 +210,21 @@ class AwesomeBarComposable(
                  )
              }
              if (state.shouldShowSearchSuggestions) {
@@ -54,7 +54,7 @@ index e5df5024..de03b1f9 100644
                      val currentTabDetailsToShow =
                          when (state.query.isBlank() && showCurrentTabData) {
                              true -> state.currentTabData
-@@ -264,7 +265,7 @@ class AwesomeBarComposable(
+@@ -262,7 +263,7 @@ class AwesomeBarComposable(
                          )
                      }
                  }

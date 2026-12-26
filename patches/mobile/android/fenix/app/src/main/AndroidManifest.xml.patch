@@ -1,8 +1,17 @@
 diff --git a/mobile/android/fenix/app/src/main/AndroidManifest.xml b/mobile/android/fenix/app/src/main/AndroidManifest.xml
-index 221b8484..63f7397f 100644
+index 221b8484..d62eccd1 100644
 --- a/mobile/android/fenix/app/src/main/AndroidManifest.xml
 +++ b/mobile/android/fenix/app/src/main/AndroidManifest.xml
-@@ -55,15 +55,12 @@
+@@ -7,6 +7,8 @@
+     xmlns:tools="http://schemas.android.com/tools">
+ 
+     <uses-permission android:name="android.permission.INTERNET" />
++    <!-- Goes to the window that already shows a tab. -->
++    <uses-permission android:name="android.permission.REORDER_TASKS" />
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+ 
+     <!-- Allows for storing and retrieving screenshots -->
+@@ -55,15 +57,12 @@
      <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />
      <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS" />
  
@@ -22,7 +31,7 @@ index 221b8484..63f7397f 100644
  
      <permission
          android:name="${applicationId}.permission.PROFILER_INTERNAL"
-@@ -110,383 +107,6 @@
+@@ -110,383 +109,6 @@
                  android:resource="@xml/shortcuts" />
          </activity-alias>
  
@@ -406,3 +415,23 @@ index 221b8484..63f7397f 100644
          <!--
            Fennec declared entry for homescreen pinned shortcuts.
          -->
+@@ -556,6 +178,19 @@
+             </intent-filter>
+         </activity>
+ 
++        <!-- Every window after the first one. There can be any number of them. -->
++        <activity
++            android:name="app.hinagi.window.WindowActivity"
++            android:theme="@style/SplashScreenThemeBase"
++            android:autoRemoveFromRecents="true"
++            android:configChanges="keyboard|keyboardHidden|mcc|mnc|orientation|screenSize|layoutDirection|smallestScreenSize|screenLayout"
++            android:documentLaunchMode="always"
++            android:exported="false"
++            android:resizeableActivity="true"
++            android:supportsPictureInPicture="true"
++            android:taskAffinity="app.hinagi.window"
++            android:windowSoftInputMode="adjustResize" />
++
+         <activity
+             android:name=".customtabs.ExternalAppBrowserActivity"
+             android:autoRemoveFromRecents="false"

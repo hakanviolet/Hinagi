@@ -1,0 +1,13 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/AppStore.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/AppStore.kt
+index 26a44ce4..01287da5 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/AppStore.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/AppStore.kt
+@@ -15,7 +15,7 @@ import org.mozilla.fenix.components.appstate.AppStoreReducer
+  *
+  * This store is not persisted to disk and is scoped to the life-cycle of the application.
+  */
+-class AppStore(
++open class AppStore(
+     initialState: AppState = AppState(),
+     middlewares: List<Middleware<AppState, AppAction>> = emptyList(),
+ ) : Store<AppState, AppAction>(initialState, AppStoreReducer::reduce, middlewares)

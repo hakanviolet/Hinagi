@@ -35,7 +35,7 @@ class SpacesTest {
         file = File(folder.root, "hinagi/spaces.json")
     }
 
-    private fun TestScope.spaces() = Spaces(file, backgroundScope, StandardTestDispatcher(testScheduler)) { first }
+    private fun TestScope.spaces() = SavedSpaces(file, backgroundScope, StandardTestDispatcher(testScheduler)) { first }
 
     @Test
     fun `a fresh install starts with the first layout`() = runTest {

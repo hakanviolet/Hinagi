@@ -378,6 +378,10 @@ internal fun SpaceMenu(
             MenuRow(stringResource(R.string.hinagi_cancel), iconsR.drawable.mozac_ic_cross_24, onClick = onDismiss)
             return@PanelMenu
         }
+        MenuRow(stringResource(R.string.hinagi_window_new), R.drawable.hinagi_ic_window_24) {
+            onDismiss()
+            actions.openWindow(space.id)
+        }
         MenuRow(stringResource(R.string.hinagi_space_edit), iconsR.drawable.mozac_ic_themes_24) {
             onDismiss()
             actions.editSpace(space.id)
@@ -438,6 +442,11 @@ internal fun EntryMenu(
                 MenuRow(stringResource(R.string.hinagi_split_end), R.drawable.hinagi_ic_split_24, onClick = then { actions.endSplit(entry) })
             null -> Unit
         }
+        MenuRow(
+            stringResource(R.string.hinagi_window_move),
+            R.drawable.hinagi_ic_window_24,
+            onClick = then { actions.moveToWindow(entry) },
+        )
         if (entry.tabId != null) {
             MenuRow(
                 stringResource(R.string.hinagi_duplicate),

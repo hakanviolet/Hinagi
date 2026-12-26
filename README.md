@@ -19,6 +19,7 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 - **Essentials.** Sites that show up in every Space.
 - **Peek.** Hold a link to see the page on a card, without opening a tab.
 - **Split view.** Two pages on the screen at once, with a handle between them to change their size.
+- **Windows.** Several windows at once, side by side on a phone or tablet, or freely on a desktop such as Samsung DeX. Each has its own tab and Space. Open one from a tab, a link, the menu of a Space or the app's icon.
 - **Space editor.** Colours, depth, texture, name and symbol.
 - **Page menu.** A floating card with quick buttons, the icons of your extensions and short rows. What an extension shows for its icon opens on a small card as well.
 - **Dialogs and settings.** Extension installs, permissions, site dialogs, sharing, settings, bookmarks, history, downloads and error pages take on the colours of the Space and sit on the same cards.

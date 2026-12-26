@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-index 514c67af..d0b7fbd1 100644
+index 514c67af..4bd9fe68 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-@@ -6,11 +6,15 @@ package org.mozilla.fenix.components
+@@ -6,11 +6,19 @@ package org.mozilla.fenix.components
  
  import android.app.Application
  import android.content.Context
@@ -11,23 +11,92 @@ index 514c67af..d0b7fbd1 100644
  import androidx.compose.runtime.ReadOnlyComposable
  import androidx.compose.ui.platform.LocalContext
  import androidx.core.app.NotificationManagerCompat
++import app.hinagi.space.SavedSpaces
 +import app.hinagi.space.Spaces
++import app.hinagi.window.Parts
++import app.hinagi.window.Windows
++import app.hinagi.window.moveToFront
 +import app.hinagi.space.firstLayout
  import com.google.android.play.core.review.ReviewManagerFactory
 +import java.io.File
  import java.util.concurrent.TimeUnit
  import kotlinx.coroutines.CoroutineScope
  import mozilla.components.concept.ai.controls.AIFeatureBlock
-@@ -288,6 +292,12 @@ class Components(
+@@ -136,7 +144,36 @@ class Components(
+      */
+     val applicationScope: CoroutineScope,
+     private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
++    private val parts: Parts = Parts(),
+ ) {
++    private fun <T> lazy(create: () -> T) = parts.lazy(create)
++
++    val windows: Windows by lazy {
++        Windows(
++            store = core.store,
++            appStore = appStore,
++            spaces = savedSpaces,
++            moveToFront = context::moveToFront,
++            onModeChange = { settings.lastKnownMode = it },
++        )
++    }
++
++    /** A new window, with components that show it what it should see. */
++    fun openWindow(taskId: Int) =
++        windows.add(taskId).also { window ->
++            val core =
++                Core(
++                    context,
++                    analytics.crashReporter,
++                    strictMode,
++                    performance.visualCompletenessQueue,
++                    applicationScope,
++                    Parts(core.parts, mapOf("store" to window.store)),
++                )
++            val own = mapOf("core" to core, "appStore" to window.appStore, "spaces" to window.spaces)
++            window.components = Components(context, applicationScope, currentTimeMillis, Parts(parts, own))
++        }
++
+     val backgroundServices by lazy {
+         BackgroundServices(
+             context,
+@@ -153,7 +190,7 @@ class Components(
+         )
+     }
+     val services by lazy { Services(context, core.store, backgroundServices.accountManager, settings) }
+-    val core by lazy {
++    val core: Core by lazy {
+         Core(context, analytics.crashReporter, strictMode, performance.visualCompletenessQueue, applicationScope)
+     }
+ 
+@@ -252,7 +289,7 @@ class Components(
+         Analytics(context, settings, nimbus, performance.visualCompletenessQueue, buildMetadata)
+     }
+ 
+-    val remoteSettingsService = lazy {
++    val remoteSettingsService = parts.lazy("remoteSettingsService") {
+         RemoteSettingsService(
+             context,
+             when (settings.remoteSettingsServer) {
+@@ -288,6 +325,13 @@ class Components(
          )
      }
      val settings by lazy { Settings(context) }
-+    val spaces by lazy {
++    val spaces: Spaces by lazy { savedSpaces }
++    private val savedSpaces by lazy {
 +        // Needed for the very first frame, so there is no point in waiting for another thread.
 +        strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
-+            Spaces(File(context.filesDir, "hinagi/spaces.json"), applicationScope) { firstLayout(context) }
++            SavedSpaces(File(context.filesDir, "hinagi/spaces.json"), applicationScope) { firstLayout(context) }
 +        }
 +    }
      val fenixOnboarding by lazy { FenixOnboarding(context) }
  
      val playStoreReviewPromptController by lazy {
+@@ -319,7 +363,7 @@ class Components(
+ 
+     val blocklistHandler by lazy { BlocklistHandler(settings) }
+ 
+-    val appStore by lazy {
++    val appStore: AppStore by lazy {
+         AppStore(
+                 initialState =
+                     AppState(

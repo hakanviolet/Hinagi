@@ -59,10 +59,13 @@ Keep both files to yourself and back them up. If the key is lost, the installed 
 
 ## Building on GitHub
 
-Two workflows run on GitHub's machines:
+Three workflows run on GitHub's machines:
 
 - **Tests** runs Hinagi's own tests when code reaches `main` and for pull requests.
 - **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first, then choose *Actions → Release → Run workflow*.
+- **Firefox** looks for a new version of Firefox every day. If there is one, it moves the patches to it, runs the tests and opens a pull request. If something is in the way, it opens an issue that names it.
+
+For the pull requests, *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* has to be on. Without it, the workflow opens an issue with a link instead.
 
 Release takes the signing key from two secrets (*Settings → Secrets and variables → Actions → New repository secret*):
 
@@ -92,9 +95,12 @@ After changing a file in `engine`, run `scripts/export-patches.py` to write the 
 
 ### Moving to a new version of Firefox
 
-1. Update `version`, `buildId`, `source` and `sha256` in `fork.json`.
-2. Remove `engine` and run `scripts/bootstrap.sh`. It names the patches that no longer fit.
-3. Fix those files by hand, renew the patches with `scripts/export-patches.py` and run the tests.
+The workflow *Firefox* does this by itself as long as Mozilla has not rewritten the places Hinagi changes. If it has, which is to be expected for a new major version, some files need a hand:
+
+1. Run `scripts/update-firefox.py`. It writes the current version to `fork.json`. Do not commit that yet, because the next step compares it with the last commit.
+2. Move `engine` away and run `scripts/bootstrap.sh`. It merges the patches with Mozilla's changes and names those that do not fit.
+3. Fix those files in `engine`. Places that both have changed are marked with `<<<<<<<`.
+4. Run `scripts/prepare.py`, renew the patches with `scripts/export-patches.py` and run the tests.
 
 Security fixes come this way, too. Mozilla releases a new version every two weeks, and a browser that falls behind is not safe for everyday use.
 

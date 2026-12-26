@@ -59,10 +59,13 @@ Bu iki dosyayı kimseyle paylaşmayın ve yedekleyin. Anahtar kaybolursa kurulu 
 
 ## GitHub'da derleme
 
-GitHub'ın makinelerinde iki iş akışı çalışır:
+GitHub'ın makinelerinde üç iş akışı çalışır:
 
 - **Tests**, kod `main` dalına ulaşınca ve çekme isteklerinde Hinagi'nin kendi testlerini çalıştırır.
 - **Release**, `fork.json` içinde yazan sürümü derler, imzalar ve [Releases](../../releases) sayfasında yayımlar. Önce `version` değerini yükseltin, sonra *Actions → Release → Run workflow* yolunu izleyin.
+- **Firefox**, her gün yeni bir Firefox sürümü olup olmadığına bakar. Varsa yamaları ona taşır, testleri çalıştırır ve bir çekme isteği açar. Bir engel çıkarsa onu adıyla bildiren bir issue açar.
+
+Çekme istekleri için *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* açık olmalıdır. Kapalıysa iş akışı onun yerine bağlantı içeren bir issue açar.
 
 Release, imza anahtarını iki gizli değerden alır (*Settings → Secrets and variables → Actions → New repository secret*):
 
@@ -92,9 +95,12 @@ GitHub bunları şifreli saklar ve yalnızca bu iş akışı okur. Anahtarın ta
 
 ### Yeni bir Firefox sürümüne geçmek
 
-1. `fork.json` içindeki `version`, `buildId`, `source` ve `sha256` değerlerini güncelleyin.
-2. `engine` klasörünü kaldırıp `scripts/bootstrap.sh` çalıştırın. Artık uymayan yamalar adlarıyla bildirilir.
-3. O dosyaları elle düzeltin, `scripts/export-patches.py` ile yamaları yenileyin ve testleri çalıştırın.
+Mozilla, Hinagi'nin değiştirdiği yerleri yeniden yazmadıysa bunu *Firefox* iş akışı kendisi yapar. Yazdıysa, ki yeni bir ana sürümde bu beklenir, bazı dosyalar elle düzeltilir:
+
+1. `scripts/update-firefox.py` çalıştırın. Güncel sürümü `fork.json` dosyasına yazar. Bunu henüz commit etmeyin, çünkü sonraki adım son commit ile karşılaştırır.
+2. `engine` klasörünü başka yere taşıyıp `scripts/bootstrap.sh` çalıştırın. Yamaları Mozilla'nın değişiklikleriyle birleştirir, uymayanları adlarıyla bildirir.
+3. O dosyaları `engine` içinde düzeltin. İki tarafın da değiştirdiği yerler `<<<<<<<` ile işaretlidir.
+4. `scripts/prepare.py` çalıştırın, `scripts/export-patches.py` ile yamaları yenileyin ve testleri çalıştırın.
 
 Güvenlik düzeltmeleri de bu yolla gelir. Mozilla iki haftada bir yeni sürüm yayımlar; geride kalan bir tarayıcı günlük kullanım için güvenli değildir.
 

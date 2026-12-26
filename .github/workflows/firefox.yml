@@ -1,0 +1,139 @@
+name: Firefox
+
+# Looks for a new version of Firefox every day. If there is one, this moves the patches to it, runs the tests and
+# proposes the result as a pull request. What does not work out ends up in an issue.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Only try this version of Firefox and propose nothing
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: firefox
+
+defaults:
+  run:
+    # Named like this, the shell also stops when a command inside a pipe fails.
+    shell: bash
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.look.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          stop() { echo "::notice::$1"; exit 0; }
+
+          mine=$(python3 -c "import json; print(json.load(open('fork.json'))['firefox']['version'])")
+          version=$WANTED
+          if [ -z "$version" ]; then
+              version=$(curl --fail --silent --show-error --retry 3 https://product-details.mozilla.org/1.0/mobile_versions.json |
+                  python3 -c "import json, sys; print(json.load(sys.stdin)['version'])")
+              if [ "$(printf '%s\n' "$mine" "$version" | sort --version-sort | tail -1)" = "$mine" ]; then
+                  stop "Hinagi is up to date with Firefox $mine."
+              fi
+          fi
+          [[ $version =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::Not a version of Firefox: $version"; exit 1; }
+
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+              titles=$(gh pr list --state all --limit 200 --json title --jq '.[].title'
+                  gh issue list --state all --limit 200 --json title --jq '.[].title')
+              if grep --fixed-strings --line-regexp --quiet \
+                  -e "Move to Firefox $version" -e "Firefox $version is ready" -e "Firefox $version needs work" <<< "$titles"; then
+                  stop "Firefox $version has been tried before. Run this workflow by hand to try it again."
+              fi
+              curl --fail --silent --head --output /dev/null \
+                  "https://archive.mozilla.org/pub/firefox/releases/$version/source/firefox-$version.source.tar.xz" ||
+                  stop "The source of Firefox $version is not there yet."
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # This runs code from Firefox and from many libraries, so it may read the repository and nothing else.
+  move:
+    needs: look
+    if: needs.look.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Name the new version
+        env:
+          VERSION: ${{ needs.look.outputs.version }}
+        run: scripts/update-firefox.py "$VERSION"
+
+      - uses: ./.github/actions/prepare
+        with:
+          cache: 'false'
+
+      - name: Renew the patches
+        run: |
+          scripts/export-patches.py
+          git add --all
+          git diff --cached --binary > "$RUNNER_TEMP/move.patch"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: move
+          path: ${{ runner.temp }}/move.patch
+          retention-days: 7
+
+      # Gradle keeps the memory it took for compiling, and the tests need some of it.
+      - name: Compile
+        working-directory: engine/mobile/android/fenix
+        run: |
+          ./gradlew :app:compileDebugUnitTestKotlin :app:adaptEngineDebug -PhinagiTests -PallowWarnings -PdisableLeakCanary
+          ./gradlew --stop
+
+      - name: Test
+        run: scripts/test.sh
+
+  propose:
+    needs: [look, move]
+    if: ${{ !cancelled() && needs.look.outputs.version != '' && !inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        # It is not there if a patch does not fit.
+        continue-on-error: true
+        with:
+          name: move
+          path: ${{ runner.temp }}
+
+      - name: Propose the move, or tell what is in the way
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.look.outputs.version }}
+          RESULT: ${{ needs.move.result }}
+        run: scripts/propose-firefox.sh

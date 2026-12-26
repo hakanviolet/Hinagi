@@ -54,6 +54,5 @@ git -C engine.part tag pristine
 mv engine.part engine
 
 echo "patching"
-find patches -name '*.patch' -print0 | sort --zero-terminated |
-    while IFS= read -r -d '' patch; do git -C engine apply "../$patch"; done
+python3 scripts/apply-patches.py
 python3 scripts/prepare.py

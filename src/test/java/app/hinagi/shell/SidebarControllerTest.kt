@@ -9,6 +9,7 @@ import app.hinagi.sidebar.Entry
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.space.SpaceMiddleware
+import app.hinagi.space.SavedSpaces
 import app.hinagi.space.Spaces
 import io.mockk.every
 import io.mockk.mockk
@@ -72,6 +73,7 @@ class SidebarControllerTest {
         every { application.components } returns components
         val activity = mockk<HomeActivity>(relaxed = true)
         every { activity.applicationContext } returns application
+        every { activity.browserWindow } returns null
         controller = SidebarController(activity, mockk(relaxed = true), mockk(relaxed = true))
     }
 

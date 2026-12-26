@@ -13,12 +13,20 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import mozilla.components.browser.state.action.BrowserAction
+import mozilla.components.browser.state.action.CrashAction
+import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.RestoreCompleteAction
 import mozilla.components.browser.state.action.TabListAction.AddTabAction
 import mozilla.components.browser.state.action.TabListAction.RemoveTabAction
+import mozilla.components.browser.state.action.TabListAction.RestoreAction
 import mozilla.components.browser.state.action.TabListAction.SelectTabAction
+import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createTab
+import mozilla.components.browser.state.state.recover.RecoverableTab
+import mozilla.components.browser.state.state.recover.TabState
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.lib.state.Middleware
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -189,6 +197,28 @@ class WindowsTest {
     }
 
     @Test
+    fun `low memory does not empty what is on screen`() {
+        val seen = mutableListOf<String>()
+        val watch: Middleware<BrowserState, BrowserAction> = { _, next, action ->
+            // There is no engine here that could suspend anything.
+            if (action is EngineAction.SuspendEngineSessionAction) seen += action.tabId else next(action)
+        }
+        store = BrowserStore(middleware = listOf(WindowMiddleware { windows }, watch))
+        windows = Windows(store, appStore, spaces)
+        first = window(1)
+        listOf("a", "b", "c", "d").forEach { add(it) }
+        first.partnerOf = { "c" }
+        first.isOnPage = true
+        second()
+        listOf("a", "b", "c", "d").forEach { store.dispatch(EngineAction.SuspendEngineSessionAction(it)) }
+
+        assertEquals(listOf("a"), seen)
+        store.dispatch(CrashAction.SessionCrashedAction("b"))
+        store.dispatch(EngineAction.SuspendEngineSessionAction("b"))
+        assertEquals(listOf("a", "b"), seen)
+    }
+
+    @Test
     fun `each window has its own Space`() {
         val second = second()
         spaces.edit { activate("work") }
@@ -248,19 +278,72 @@ class WindowsTest {
         assertEquals("b", first.selected)
     }
 
-    @Test
-    fun `a window waits for the tabs of the last session`() {
-        val saved = Bundle().also { second().save(it) }
+    /** Starts the app anew. [open] opens windows before the tabs are back, of which "c" was the selected one. */
+    private fun restart(open: () -> Unit) {
         store = BrowserStore(middleware = listOf(WindowMiddleware { windows }))
         windows = Windows(store, AppStore(), spaces)
-        val one = window(1)
-        val two = window(2, saved = saved)
-        two.comeForward()
-        listOf("a", "b", "c").forEach { add(it) }
+        open()
+        val tabs = listOf("a", "b", "c").map { RecoverableTab(null, TabState(id = it, url = "https://$it.example")) }
+        store.dispatch(RestoreAction(tabs, selectedTabId = "c", RestoreAction.RestoreLocation.BEGINNING))
         store.dispatch(RestoreCompleteAction)
+    }
 
-        assertEquals("b", two.selected)
-        assertEquals("b", store.state.selectedTabId)
-        assertNull(one.selected)
+    private fun saved(window: BrowserWindow) = Bundle().also(window::save)
+
+    @Test
+    fun `the page of the last session goes to the window the app was started with`() {
+        lateinit var second: BrowserWindow
+        restart {
+            first = window(1)
+            second = window(2, Windows.Start(null, "home"))
+        }
+
+        assertEquals("c", first.selected)
+        assertNull(second.selected)
+        first.comeForward()
+        assertEquals("c", store.state.selectedTabId)
+    }
+
+    @Test
+    fun `alone, it is there at once`() {
+        restart { first = window(1) }
+        assertEquals("c", first.selected)
+    }
+
+    @Test
+    fun `windows find their own tabs after a restart`() {
+        val savedSecond = saved(second())
+        first.comeForward()
+        select("a")
+        val savedFirst = saved(first)
+        for (last in listOf(1, 2)) {
+            lateinit var second: BrowserWindow
+            restart {
+                first = window(1, saved = savedFirst)
+                second = window(2, saved = savedSecond)
+                if (last == 2) second.comeForward()
+            }
+
+            assertEquals("a", first.selected)
+            assertEquals("b", second.selected)
+            assertEquals(if (last == 1) "a" else "b", store.state.selectedTabId)
+        }
+    }
+
+    @Test
+    fun `a link opened during the restart stays`() {
+        val saved = saved(first)
+        restart {
+            first = window(1, saved = saved)
+            add("link")
+        }
+        assertEquals("link", first.selected)
+    }
+
+    @Test
+    fun `a new window started from the app's icon stays empty`() {
+        lateinit var window: BrowserWindow
+        restart { window = window(2, Windows.Start(null, null)) }
+        assertNull(window.selected)
     }
 }

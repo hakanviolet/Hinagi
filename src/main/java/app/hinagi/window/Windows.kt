@@ -74,6 +74,7 @@ class Windows(
         val former = leaving.remove(window.taskId)
         // Alone, a window sees everything as it is.
         if (former?.wasFront == true && open.size == 1) front = window
+        window.takesRestored = start == null && window == front && !store.state.restoreComplete
         if (window == front) {
             window.awaited = start?.tabId
             return
@@ -99,7 +100,7 @@ class Windows(
     }
 
     private fun BrowserWindow.remember() {
-        tabId = this@Windows.store.state.selectedTabId
+        tabId = awaited ?: this@Windows.store.state.selectedTabId
         spaceId = this@Windows.spaces.current.activeId
         state = appStore.state
     }
@@ -128,14 +129,30 @@ class Windows(
         return build().also { front?.let { onModeChange(it.appStore.state.mode) } }
     }
 
-    /** The tabs of the last session are there. The window in front may have been waiting for one. */
+    /** Something may have been opened before the last session is back, a link from another app perhaps. It stays. */
+    internal fun onRestoring() {
+        if (store.state.restoreComplete || store.state.selectedTabId == null) return
+        front?.awaited = store.state.selectedTabId
+    }
+
+    /**
+     * The tabs of the last session are there, and one of them is selected. That is the one of the window the app was
+     * started with. Others know themselves what they are waiting for.
+     */
     internal fun onRestored() {
-        val window = front ?: return
-        val tabId = window.awaited ?: return
-        window.awaited = null
-        if (store.state.selectedTabId != tabId && store.state.findTab(tabId) != null && !isElsewhere(tabId, window)) {
-            store.dispatch(TabListAction.SelectTabAction(tabId))
+        val restored = store.state.selectedTabId
+        for (window in open) {
+            if (window.takesRestored && window != front && window.tabId == null) window.tabId = restored
         }
+        front?.takeIf { !it.takesRestored }?.let { window ->
+            val tabId = window.awaited?.takeIf { store.state.findTab(it) != null && !isElsewhere(it, window) }
+            if (tabId == null) selectNone() else if (tabId != restored) store.dispatch(TabListAction.SelectTabAction(tabId))
+        }
+        for (window in open) {
+            window.awaited = null
+            window.takesRestored = false
+        }
+        refresh()
     }
 
     /** Takes the page out of the window in front. */
@@ -146,6 +163,9 @@ class Windows(
 
     /** Every tab that is on screen in a window other than the one in front. */
     fun elsewhere(): Set<String> = open.filter { it != front }.flatMapTo(HashSet(), ::shownIn)
+
+    /** Whether a tab is on screen anywhere. */
+    fun isShown(tabId: String) = open.any { tabId in shownIn(it) }
 
     private fun shownIn(window: BrowserWindow) =
         listOfNotNull(window.page, window.partner?.takeIf { canBePartner(it, window) })

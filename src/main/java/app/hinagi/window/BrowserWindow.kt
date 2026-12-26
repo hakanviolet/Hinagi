@@ -32,6 +32,9 @@ internal constructor(
     /** A tab that has yet to be restored. */
     internal var awaited: String? = null
 
+    /** Whether the page of the last session belongs here, once it has been restored. */
+    internal var takesRestored = false
+
     /** The tab whose page is on screen here. */
     @Volatile
     internal var page: String? = null

@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
-index 7da500bd..bc78b206 100644
+index 7da500bd..9aee7d34 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
 @@ -32,7 +32,6 @@ import androidx.annotation.IdRes
@@ -42,7 +42,7 @@ index 7da500bd..bc78b206 100644
  import org.mozilla.fenix.onboarding.seedOnboardingCompletedTimestampForDebugIfNeeded
  import org.mozilla.fenix.pbmlock.DefaultPrivateBrowsingLockStorage
  import org.mozilla.fenix.pbmlock.PrivateBrowsingLockFeature
-@@ -225,6 +225,15 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -225,6 +225,19 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      lateinit var themeManager: ThemeManager
      lateinit var browsingModeManager: BrowsingModeManager
  
@@ -50,15 +50,19 @@ index 7da500bd..bc78b206 100644
 +    var shell: Shell? = null
 +        private set
 +
-+    /** What is special about this window among all of them. Custom tabs have a life of their own. */
-+    val browserWindow by lazy {
-+        if (this is ExternalAppBrowserActivity) null else application.components.openWindow(taskId)
-+    }
++    private val ownWindow by lazy { application.components.openWindow(taskId) }
++
++    /**
++     * What is special about this window among all of them. Custom tabs have a life of their own, and Android asks for
++     * services before the activity knows where it belongs.
++     */
++    val browserWindow
++        get() = if (this is ExternalAppBrowserActivity || application == null) null else ownWindow
 +
      private var isVisuallyComplete = false
  
      @VisibleForTesting internal var isDeferringIntentsUntilOnboardingCompletes = false
-@@ -504,7 +513,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -504,7 +517,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
          // There is disk read violations on some devices such as samsung and pixel for android 9/10
          components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
              // Browsing mode & theme setup should always be called before super.onCreate.
@@ -70,7 +74,7 @@ index 7da500bd..bc78b206 100644
              setupTheme()
  
              super.onCreate(savedInstanceState)
-@@ -604,7 +616,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -604,7 +620,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
              }
          }
  
@@ -82,7 +86,7 @@ index 7da500bd..bc78b206 100644
          ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
  
          privateNotificationObserver =
-@@ -791,6 +807,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -791,6 +811,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
  
      final override fun onSaveInstanceState(outState: Bundle) {
          super.onSaveInstanceState(outState)
@@ -91,7 +95,7 @@ index 7da500bd..bc78b206 100644
          pendingSendToDevicesTab?.let {
              outState.putParcelable(PENDING_SEND_TO_DEVICES_TAB_KEY, it)
          }
-@@ -879,24 +897,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -879,24 +901,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                  Events.defaultBrowserChanged.record(NoExtras())
              }
  
@@ -116,7 +120,7 @@ index 7da500bd..bc78b206 100644
          onBackPressedCallback.isEnabled = true
  
          // This was done in order to refresh search engines when app is running in background
-@@ -927,13 +932,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -927,13 +936,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
  
          ProfilerMarkers.homeActivityOnStart(binding.rootContainer, components.core.engine.profiler)
  
@@ -130,7 +134,7 @@ index 7da500bd..bc78b206 100644
          components.core.engine.profiler?.addMarker(
              MarkersActivityLifecycleCallbacks.MARKER_NAME,
              startProfilerTime,
-@@ -1039,7 +1037,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1039,7 +1041,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
          (window.decorView as? ViewGroup)?.setOnHierarchyChangeListener(null)
  
          val activityStartedWithLink = startupPathProvider.startupPathForActivity == StartupPathProvider.StartupPath.VIEW
@@ -142,7 +146,7 @@ index 7da500bd..bc78b206 100644
              stopMediaSession()
          }
  
-@@ -1073,6 +1074,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1073,6 +1078,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      /** Handles intents received when the activity is open. */
      final override fun onNewIntent(intent: Intent) {
          super.onNewIntent(intent)
@@ -151,7 +155,7 @@ index 7da500bd..bc78b206 100644
          handleNewIntent(intent)
          startupPathProvider.onIntentReceived(intent)
      }
-@@ -1251,8 +1254,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1251,8 +1258,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      ): View? =
          when (name) {
              EngineView::class.java.name ->
@@ -165,7 +169,7 @@ index 7da500bd..bc78b206 100644
                      .apply {
                          selectionActionDelegate =
                              DefaultSelectionActionDelegate(
-@@ -1356,7 +1362,19 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1356,7 +1366,19 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
          return false
      }
  
@@ -185,7 +189,7 @@ index 7da500bd..bc78b206 100644
          ProfilerMarkers.addForDispatchTouchEvent(components.core.engine.profiler, ev)
          return super.dispatchTouchEvent(ev)
      }
-@@ -1641,6 +1659,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1641,6 +1663,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
          if (this is ExternalAppBrowserActivity) {
              return
          }

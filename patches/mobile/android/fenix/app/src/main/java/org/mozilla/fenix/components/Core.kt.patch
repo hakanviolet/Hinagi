@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-index 6d425f1a..e38b56f2 100644
+index 6d425f1a..6058f0b3 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 @@ -8,11 +8,13 @@ import android.content.Context
@@ -52,6 +52,15 @@ index 6d425f1a..e38b56f2 100644
  
      /** [Client] implementation to be used for code depending on `concept-fetch`` */
      val client: Client by lazy {
+@@ -339,7 +344,7 @@ class Core(
+     }
+ 
+     /** The [BrowserStore] holds the global [BrowserState]. */
+-    val store by lazy {
++    val store: BrowserStore by lazy {
+         val searchExtraParamsNimbus = FxNimbus.features.searchExtraParams.value()
+         val searchExtraParams =
+             searchExtraParamsNimbus
 @@ -356,6 +361,9 @@ class Core(
  
          val middlewareList =

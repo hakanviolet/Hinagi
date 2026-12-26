@@ -8,11 +8,11 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M10.75,8.25h7.75a2,2 0,0 1,2 2v7a2,2 0,0 1,-2 2h-7.75a2,2 0,0 1,-2 -2v-7a2,2 0,0 1,2 -2z"
+        android:pathData="M5.5,4.75h13a2,2 0,0 1,2 2v10.5a2,2 0,0 1,-2 2h-13a2,2 0,0 1,-2 -2v-10.5a2,2 0,0 1,2 -2z"
         android:strokeWidth="1.5"
         android:strokeColor="#000000" />
     <path
-        android:pathData="M5.5,15.25a2,2 0,0 1,-2 -2v-6.5a2,2 0,0 1,2 -2h7.75a2,2 0,0 1,2 2"
+        android:pathData="M3.5,9h17"
         android:strokeWidth="1.5"
         android:strokeLineCap="round"
         android:strokeColor="#000000" />

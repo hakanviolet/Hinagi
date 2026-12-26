@@ -4,8 +4,10 @@
 package app.hinagi.window
 
 import mozilla.components.browser.state.action.BrowserAction
+import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.RestoreCompleteAction
 import mozilla.components.browser.state.action.TabListAction
+import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
@@ -19,6 +21,16 @@ class WindowMiddleware(private val windows: () -> Windows) : Middleware<BrowserS
                 next(action.copy(excludedFallbackTabIds = action.excludedFallbackTabIds + windows().elsewhere()))
             is TabListAction.RemoveTabsAction ->
                 next(action.copy(excludedFallbackTabIds = action.excludedFallbackTabIds + windows().elsewhere()))
+            // When memory runs low Firefox only spares the selected tab, but there may be more on screen. A page that has
+            // crashed has to go, though.
+            is EngineAction.SuspendEngineSessionAction ->
+                if (!windows().isShown(action.tabId) || store.state.findTab(action.tabId)?.engineState?.crashed == true) {
+                    next(action)
+                }
+            is TabListAction.RestoreAction -> {
+                windows().onRestoring()
+                next(action)
+            }
             is RestoreCompleteAction -> {
                 next(action)
                 windows().onRestored()

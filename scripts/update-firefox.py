@@ -4,8 +4,8 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 """update-firefox.py [version]
 
-Writes another version of Firefox to fork.json, the current one unless told otherwise. Its source ends up in downloads/,
-where bootstrap.sh finds it. If Hinagi's own version is out already, that is raised as well.
+Writes another version of Firefox to fork.json, the current one unless told otherwise. A beta like 163.0b7 will do, too.
+Its source ends up in downloads/, where bootstrap.sh finds it. If Hinagi's own version is out already, that is raised as well.
 """
 
 import json
@@ -78,7 +78,7 @@ def main():
     fork = json.loads(text)
     firefox, android = fork["firefox"], fork["android"]
     version = sys.argv[1] if len(sys.argv) > 1 else json.loads(read(CURRENT))["version"]
-    if not re.fullmatch(r"\d+(\.\d+)+", version):
+    if not re.fullmatch(r"\d+(\.\d+)+(b\d+)?", version):
         sys.exit(f"Not a version of Firefox: {version}")
     if version == firefox["version"]:
         sys.exit(f"Already on Firefox {version}")
@@ -100,6 +100,7 @@ def main():
     }
     in_fork = {
         **in_readmes,
+        f'"channel": "{firefox["channel"]}"': f'"channel": "{"beta" if "b" in version else "release"}"',
         firefox["buildId"]: only(r"^(\d{14})$", files[STAMP]),
         firefox["sha256"]: sha256,
         f'"buildTools": "{android["buildTools"]}"': f'"buildTools": "{build_tools}"',

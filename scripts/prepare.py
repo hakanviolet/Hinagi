@@ -79,7 +79,8 @@ def config_status(venv_path):
         "defines": {},
         "substs": {
             "MOZ_BUILD_APP": "mobile/android",
-            "MOZ_APP_VERSION": firefox["version"],
+            # Betas go by the number of the release they lead to.
+            "MOZ_APP_VERSION": firefox["version"].partition("b")[0],
             "MOZ_UPDATE_CHANNEL": firefox["channel"],
             # A truthy value selects the published multi-architecture AAR
             # instead of a locally built -SNAPSHOT.

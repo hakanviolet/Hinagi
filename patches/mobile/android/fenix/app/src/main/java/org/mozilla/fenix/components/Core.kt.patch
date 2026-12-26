@@ -1,12 +1,14 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-index b479c7a7..1dced570 100644
+index b479c7a7..6058f0b3 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Core.kt
-@@ -8,11 +8,11 @@ import android.content.Context
+@@ -8,11 +8,13 @@ import android.content.Context
  import android.content.res.Configuration
  import androidx.annotation.VisibleForTesting
  import androidx.core.content.ContextCompat
 +import app.hinagi.space.SpaceMiddleware
++import app.hinagi.window.Parts
++import app.hinagi.window.WindowMiddleware
  import java.util.concurrent.TimeUnit
  import kotlinx.coroutines.CoroutineScope
  import kotlinx.coroutines.MainScope
@@ -15,16 +17,53 @@ index b479c7a7..1dced570 100644
  import mozilla.components.browser.domains.autocomplete.BaseDomainAutocompleteProvider
  import mozilla.components.browser.domains.autocomplete.ShippedDomainsProvider
  import mozilla.components.browser.engine.gecko.GeckoEngine
-@@ -355,6 +355,8 @@ class Core(
+@@ -166,7 +168,10 @@ class Core(
+     strictMode: StrictModeManager,
+     visualCompletenessQueue: RunWhenReadyQueue,
+     @Suppress("UnusedPrivateProperty") private val applicationScope: CoroutineScope,
++    val parts: Parts = Parts(),
+ ) {
++    private fun <T> lazy(create: () -> T) = parts.lazy(create)
++
+     /** The browser engine component initialized based on the build configuration (see build variants). */
+     val engine: Engine by lazy {
+         val defaultSettings =
+@@ -276,13 +281,14 @@ class Core(
+      *
+      * NB: This does not need to be lazy as it is initialized with the engine on startup.
+      */
+-    val requestInterceptor =
++    val requestInterceptor by lazy {
+         AppRequestInterceptor(
+             context = context,
+             isPrivateForSession = { session ->
+                 store.state.findTabOrCustomTab(session)?.content?.private ?: true
+             },
+         )
++    }
+ 
+     /** [Client] implementation to be used for code depending on `concept-fetch`` */
+     val client: Client by lazy {
+@@ -338,7 +344,7 @@ class Core(
+     }
+ 
+     /** The [BrowserStore] holds the global [BrowserState]. */
+-    val store by lazy {
++    val store: BrowserStore by lazy {
+         val searchExtraParamsNimbus = FxNimbus.features.searchExtraParams.value()
+         val searchExtraParams =
+             searchExtraParamsNimbus
+@@ -355,6 +361,9 @@ class Core(
  
          val middlewareList =
              listOf(
++                WindowMiddleware { context.components.windows },
 +                // Comes first, because it decides which cookies a new tab gets to see.
 +                SpaceMiddleware(context.components.spaces),
                  ProfileMarkerMiddleware(markerName = "BrowserStore", profiler = engine.profiler),
                  LogMiddleware(tag = "BrowserStore", shouldIncludeDetailedData = { Config.channel.isDebug }),
                  LastAccessMiddleware(),
-@@ -438,14 +440,6 @@ class Core(
+@@ -438,14 +447,6 @@ class Core(
                  // Install the "icons" WebExtension to automatically load icons for every visited website.
                  icons.install(engine, this)
  
@@ -39,3 +78,46 @@ index b479c7a7..1dced570 100644
                  WebNotificationFeature(
                      context,
                      engine,
+@@ -545,25 +546,25 @@ class Core(
+     // Use these for startup-path code, where we don't want to do any work that's not strictly necessary.
+     // For example, this is how the GeckoEngine delegates (history, logins) are configured.
+     // We can fully initialize GeckoEngine without initialized our storage.
+-    val lazyHistoryStorage = lazy { PlacesHistoryStorage(context, crashReporter) }
+-    val lazyBookmarksStorage = lazy { PlacesBookmarksStorage(context) }
+-    val lazyPasswordsStorage = lazy { SyncableLoginsStorage(context, lazySecurePrefs) }
+-    val lazyAutofillStorage = lazy { AutofillCreditCardsAddressesStorage(context, lazySecurePrefs) }
+-    val lazyDomainsAutocompleteProvider = lazy {
++    val lazyHistoryStorage = parts.lazy("lazyHistoryStorage") { PlacesHistoryStorage(context, crashReporter) }
++    val lazyBookmarksStorage = parts.lazy("lazyBookmarksStorage") { PlacesBookmarksStorage(context) }
++    val lazyPasswordsStorage = parts.lazy("lazyPasswordsStorage") { SyncableLoginsStorage(context, lazySecurePrefs) }
++    val lazyAutofillStorage = parts.lazy("lazyAutofillStorage") { AutofillCreditCardsAddressesStorage(context, lazySecurePrefs) }
++    val lazyDomainsAutocompleteProvider = parts.lazy("lazyDomainsAutocompleteProvider") {
+         // Assume this is used together with other autocomplete providers (like history) which have priority 0
+         // and set priority 1 for the domains provider to ensure other providers' results are shown first.
+         ShippedDomainsProvider(1).also { shippedDomainsProvider ->
+             shippedDomainsProvider.initialize(context)
+         }
+     }
+-    val lazySessionAutocompleteProvider = lazy {
++    val lazySessionAutocompleteProvider = parts.lazy("lazySessionAutocompleteProvider") {
+         SessionAutocompleteProvider(store)
+     }
+ 
+     /** The storage component to sync and persist tabs in a Firefox Sync account. */
+-    val lazyRemoteTabsStorage = lazy { RemoteTabsStorage(context, crashReporter) }
++    val lazyRemoteTabsStorage = parts.lazy("lazyRemoteTabsStorage") { RemoteTabsStorage(context, crashReporter) }
+ 
+-    val recentlyClosedTabsStorage = lazy { RecentlyClosedTabsStorage(context, engine, crashReporter) }
++    val recentlyClosedTabsStorage = parts.lazy("recentlyClosedTabsStorage") { RecentlyClosedTabsStorage(context, engine, crashReporter) }
+ 
+     // For most other application code (non-startup), these wrappers are perfectly fine and more ergonomic.
+     val historyStorage: PlacesHistoryStorage
+@@ -737,7 +738,7 @@ class Core(
+         )
+ 
+     // Temporary. See https://github.com/mozilla-mobile/fenix/issues/19155
+-    private val lazySecurePrefs = lazy { getAbove22Preferences() }
++    private val lazySecurePrefs = parts.lazy("lazySecurePrefs") { getAbove22Preferences() }
+     val trackingProtectionPolicyFactory =
+         TrackingProtectionPolicyFactory(context.components.settings, context.resources)
+ 

@@ -8,6 +8,7 @@ import android.util.AtomicFile
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,35 +29,54 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import mozilla.components.support.base.log.logger.Logger
 
+/** The Spaces and what is in them. */
+interface Spaces {
+    val state: StateFlow<Layout>
+
+    val current: Layout
+        get() = state.value
+
+    fun edit(change: Layout.() -> Layout)
+
+    /** Writes right away, for when the app may be about to go. */
+    fun flush()
+}
+
 /**
  * Keeps the [Layout] and writes it to [file] shortly after every change.
  *
  * @param initial What a fresh install starts with.
  */
-class Spaces(
+class SavedSpaces(
     file: File,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     initial: () -> Layout,
-) {
+) : Spaces {
     private val logger = Logger("Spaces")
     private val storage = AtomicFile(file)
     private val writeLock = Mutex()
     private val layout = MutableStateFlow(read() ?: initial())
 
-    val state: StateFlow<Layout> = layout.asStateFlow()
+    override val state: StateFlow<Layout> = layout.asStateFlow()
 
-    val current: Layout
-        get() = layout.value
+    private val observers = CopyOnWriteArrayList<() -> Unit>()
 
     init {
         @OptIn(FlowPreview::class) layout.drop(1).debounce(WRITE_DELAY).onEach { write(it) }.launchIn(scope)
     }
 
-    fun edit(change: Layout.() -> Layout) = layout.update(change)
+    override fun edit(change: Layout.() -> Layout) {
+        layout.update(change)
+        observers.forEach { it() }
+    }
 
-    /** Writes right away, for when the app may be about to go. */
-    fun flush() {
+    /** Calls [onChange] right after every change, before anyone else can look. */
+    fun observe(onChange: () -> Unit) {
+        observers += onChange
+    }
+
+    override fun flush() {
         scope.launch { write(current) }
     }
 

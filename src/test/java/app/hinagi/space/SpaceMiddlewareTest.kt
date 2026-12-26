@@ -37,7 +37,7 @@ class SpaceMiddlewareTest {
     fun setUp() {
         file = File.createTempFile("spaces", null).apply { delete() }
         spaces =
-            Spaces(file, CoroutineScope(job + Dispatchers.Unconfined)) {
+            SavedSpaces(file, CoroutineScope(job + Dispatchers.Unconfined)) {
                 Layout(
                     spaces = listOf(Space("Home", "SUN", id = "home"), Space("Work", "WORK", ownLogins = true, id = "work")),
                     activeId = "home",

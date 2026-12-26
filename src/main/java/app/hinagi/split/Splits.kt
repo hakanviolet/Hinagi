@@ -31,6 +31,9 @@ class Splits(saved: List<String> = emptyList()) {
     var all by mutableStateOf(saved.mapNotNull(::read))
         private set
 
+    /** Whether a tab can be shown here. Another window may have it. */
+    var isFree: (tabId: String) -> Boolean = { true }
+
     fun of(tabId: String?): Split? = tabId?.let { all.firstOrNull { split -> it in split } }
 
     /** Shows [second] next to [first]. Both leave the partners they had. */

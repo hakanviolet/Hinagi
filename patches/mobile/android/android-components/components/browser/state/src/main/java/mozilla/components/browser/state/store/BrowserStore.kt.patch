@@ -1,0 +1,13 @@
+diff --git a/mobile/android/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/store/BrowserStore.kt b/mobile/android/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/store/BrowserStore.kt
+index 6f68a2d8..739bc804 100644
+--- a/mobile/android/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/store/BrowserStore.kt
++++ b/mobile/android/android-components/components/browser/state/src/main/java/mozilla/components/browser/state/store/BrowserStore.kt
+@@ -26,7 +26,7 @@ import org.mockito.DoNotMock
+             "Use a real instance instead. To verify behavior, use CaptureActionsMiddleware to assert dispatched actions, " +
+             "or assert on the resulting BrowserState."
+ )
+-class BrowserStore(
++open class BrowserStore(
+     initialState: BrowserState = BrowserState(),
+     middleware: List<Middleware<BrowserState, BrowserAction>> = emptyList(),
+ ) :

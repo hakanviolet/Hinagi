@@ -19,6 +19,7 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 - **Essentials.** Her alanda görünen siteler.
 - **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür.
 - **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir.
+- **Pencereler.** Telefonda ve tablette yan yana, Samsung DeX gibi masaüstü modlarında serbestçe birden fazla pencere. Her birinin kendi sekmesi ve alanı vardır. Sekmeden, bağlantıdan, alanın menüsünden ya da uygulama simgesinden açılır.
 - **Alan düzenleyici.** Renkler, derinlik, doku, ad ve simge.
 - **Sayfa menüsü.** Kenarlardan ayrık bir kart: hızlı düğmeler, uzantıların simgeleri, kısa satırlar. Simgeye dokununca uzantının paneli de küçük bir kartta açılır.
 - **Pencereler ve ayarlar.** Uzantı kurulumu, izinler, sitelerin açtığı pencereler, paylaşma, ayarlar, yer imleri, geçmiş, indirilenler ve hata sayfaları alanın renklerini alır ve aynı kartlarda durur.

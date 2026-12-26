@@ -59,6 +59,8 @@ import app.hinagi.ui.Backdrop
 import app.hinagi.ui.FloatingPanel
 import app.hinagi.ui.Look
 import app.hinagi.ui.Sizes
+import app.hinagi.window.WindowActivity
+import app.hinagi.window.Windows
 import kotlin.math.floor
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -106,6 +108,8 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     val backdrop = Backdrop(activity.resources.displayMetrics.density)
     val actions = SidebarController(activity, navController, this)
 
+    private val browserWindow = checkNotNull(activity.browserWindow)
+
     var screen by mutableStateOf(Screen.OTHER)
         private set
 
@@ -146,6 +150,10 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         backdrop.show(shownField, tone)
         backdrop.edge = look(shownField).scheme.hairline
         measure()
+        splits.isFree = browserWindow::canBePartner
+        browserWindow.partnerOf = { splits.of(it)?.partnerOf(it) }
+        // Pages may ask for screens such as the settings. They belong in the window that is used.
+        browserWindow.onComeForward = { components.core.requestInterceptor.setNavigationController(navController) }
         navController.addOnDestinationChangedListener { _, destination, _ ->
             // Dialogs lie on top of a screen that is still there.
             if (destination !is FloatingWindow) {
@@ -157,6 +165,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                         R.id.browserFragment -> Screen.PAGE
                         else -> Screen.OTHER
                     }
+                browserWindow.isOnPage = screen == Screen.PAGE
                 if (screen == Screen.OTHER) {
                     hideSidebar()
                     closePeek()
@@ -213,6 +222,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
 
     /** Shows a tab next to the selected one. */
     fun split(tabId: String) {
+        if (browserWindow.reveal(tabId)) return
         store.state.selectedTabId?.let { splits.join(it, tabId) }
     }
 
@@ -229,6 +239,23 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
             )
         )
     }
+
+    /** Opens a link in a window of its own. */
+    fun openInWindow(url: String, parentId: String) {
+        val parent = store.state.findTab(parentId) ?: return
+        val isPrivate = parent.content.private
+        val tabId =
+            components.useCases.tabsUseCases.addTab(
+                url = url,
+                selectTab = false,
+                parentId = parentId,
+                contextId = parent.contextId,
+                private = isPrivate,
+            )
+        openWindow(Windows.Start(tabId, spaces.current.activeId, isPrivate))
+    }
+
+    fun openWindow(start: Windows.Start) = WindowActivity.open(activity, start)
 
     /** Shows where a link goes, without leaving the page it is on. */
     fun peek(url: String, parentId: String) {

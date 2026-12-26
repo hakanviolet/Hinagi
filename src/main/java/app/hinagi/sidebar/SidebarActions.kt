@@ -79,6 +79,12 @@ interface SidebarActions {
 
     fun endSplit(entry: Entry)
 
+    /** Opens another window with a Space and nothing else in it. */
+    fun openWindow(spaceId: String)
+
+    /** Shows [entry] in a window of its own instead of this one. */
+    fun moveToWindow(entry: Entry)
+
     /** Closes every tab of a Space that is not pinned. */
     fun closeTabs(spaceId: String)
 

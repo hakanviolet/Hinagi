@@ -16,6 +16,7 @@ import app.hinagi.sidebar.Slot
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
+import app.hinagi.window.Windows
 import mozilla.appservices.places.BookmarkRoot
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.UndoAction
@@ -48,6 +49,7 @@ class SidebarController(
     private val shell: Shell,
 ) : SidebarActions {
     private val components = activity.components
+    private val window = activity.browserWindow
     private val spaces = components.spaces
     private val store = components.core.store
     private val tabs = components.useCases.tabsUseCases
@@ -90,6 +92,7 @@ class SidebarController(
 
     override fun open(entry: Entry) {
         val pinId = entry.pinId
+        if (entry.tabId != null && window?.reveal(entry.tabId) == true) return shell.hideSidebar()
         when {
             entry.tabId != null -> tabs.selectTab(entry.tabId)
             pinId != null -> wake(pinId, select = true)
@@ -223,6 +226,33 @@ class SidebarController(
         shell.hideSidebar()
     }
 
+    override fun openWindow(spaceId: String) {
+        shell.hideSidebar()
+        shell.openWindow(Windows.Start(tabId = null, spaceId))
+    }
+
+    override fun moveToWindow(entry: Entry) {
+        shell.hideSidebar()
+        val tabId = entry.tabId ?: entry.pinId?.let { wake(it, select = false) } ?: return
+        if (window?.reveal(tabId) == true) return
+        shell.splits.end(tabId)
+        // A page can only be in one place, so it has to go here first.
+        if (entry.isSelected) leavePage(tabId)
+        shell.openWindow(Windows.Start(tabId, spaces.current.activeId, shell.isPrivate))
+    }
+
+    /** Shows the page looked at last before the one of [tabId], or the empty Space if there is none. */
+    private fun leavePage(tabId: String) {
+        val layout = spaces.current
+        val others = if (shell.isPrivate) store.state.privateTabs else store.state.normalTabs
+        val next =
+            others
+                .filter { it.id != tabId && window?.isElsewhere(it.id) != true }
+                .filter { shell.isPrivate || layout.isIn(layout.active.id, it.id) }
+                .maxByOrNull { it.lastAccess }
+        if (next != null) tabs.selectTab(next.id) else window?.selectNone()
+    }
+
     override fun endSplit(entry: Entry) {
         entry.tabId?.let(shell.splits::end)
         shell.hideSidebar()
@@ -251,6 +281,7 @@ class SidebarController(
     /** Shows the page looked at last among [candidates], or the empty Space if there is none. */
     private fun show(candidates: List<TabSessionState>, mode: BrowsingMode?) {
         val layout = spaces.current
+        val candidates = candidates.filterNot { window?.isElsewhere(it.id) == true }
         val tab =
             if (mode == BrowsingMode.Private) {
                 candidates.maxByOrNull { it.lastAccess }

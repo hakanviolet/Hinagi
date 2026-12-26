@@ -66,7 +66,7 @@ class SplitFeature(
 
     private fun findPartner(state: BrowserState): Partner? {
         val selected = state.selectedTab ?: return null
-        val split = splits.of(selected.id) ?: return null
+        val split = splits.of(selected.id)?.takeIf { splits.isFree(it.partnerOf(selected.id)) } ?: return null
         val tab = state.findTab(split.partnerOf(selected.id)) ?: return null
         return Partner(
             tabId = tab.id,

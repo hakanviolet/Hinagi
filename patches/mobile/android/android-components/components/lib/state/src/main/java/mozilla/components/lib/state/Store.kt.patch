@@ -1,0 +1,41 @@
+diff --git a/mobile/android/android-components/components/lib/state/src/main/java/mozilla/components/lib/state/Store.kt b/mobile/android/android-components/components/lib/state/src/main/java/mozilla/components/lib/state/Store.kt
+index 2f2bd8c8..f5308834 100644
+--- a/mobile/android/android-components/components/lib/state/src/main/java/mozilla/components/lib/state/Store.kt
++++ b/mobile/android/android-components/components/lib/state/src/main/java/mozilla/components/lib/state/Store.kt
+@@ -75,15 +75,11 @@ open class Store<S : State, A : Action>(
+      *
+      * @return Unit. Previously this returned a new Job that was launched here, but this no longer happens.
+      */
+-    fun dispatch(action: A) {
++    open fun dispatch(action: A) {
+         synchronized(this) {
+             if (reducerChain == null) {
+                 var chain: (A) -> Unit = { action ->
+-                    val newState = reducer(state, action)
+-                    if (newState != mutableStateFlow.value) {
+-                        mutableStateFlow.value = newState
+-                        subscriptions.forEach { subscription -> subscription.dispatch(newState) }
+-                    }
++                    show(reducer(state, action))
+                 }
+                 middleware.reversed().forEach { middleware ->
+                     val next = chain
+@@ -95,6 +91,18 @@ open class Store<S : State, A : Action>(
+         }
+     }
+ 
++    /**
++     * Replaces the [State] without an [Action]. Hinagi's windows need this. They look at the state of another store.
++     */
++    fun show(newState: S) {
++        synchronized(this) {
++            if (newState != mutableStateFlow.value) {
++                mutableStateFlow.value = newState
++                subscriptions.forEach { subscription -> subscription.dispatch(newState) }
++            }
++        }
++    }
++
+     /**
+      * A [Subscription] is returned whenever an observer is registered via the [observeManually] method. Calling
+      * [unsubscribe] on the [Subscription] will unregister the observer.

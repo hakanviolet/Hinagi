@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
-index 7da500bd..9e0efe22 100644
+index 7da500bd..bc78b206 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/HomeActivity.kt
 @@ -32,7 +32,6 @@ import androidx.annotation.IdRes
@@ -10,7 +10,7 @@ index 7da500bd..9e0efe22 100644
  import androidx.core.net.toUri
  import androidx.core.os.BundleCompat
  import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-@@ -46,6 +45,10 @@ import androidx.navigation.NavDirections
+@@ -46,6 +45,11 @@ import androidx.navigation.NavDirections
  import androidx.navigation.fragment.NavHostFragment
  import androidx.navigation.ui.AppBarConfiguration
  import androidx.navigation.ui.NavigationUI
@@ -18,10 +18,11 @@ index 7da500bd..9e0efe22 100644
 +import app.hinagi.shell.Shell
 +import app.hinagi.shell.coverPage
 +import app.hinagi.split.Panes
++import app.hinagi.window.WindowActivity
  import java.util.Locale
  import kotlinx.coroutines.Dispatchers.IO
  import kotlinx.coroutines.Dispatchers.Main
-@@ -126,9 +129,7 @@ import org.mozilla.fenix.components.appstate.SupportedMenuNotifications
+@@ -126,9 +130,7 @@ import org.mozilla.fenix.components.appstate.SupportedMenuNotifications
  import org.mozilla.fenix.components.menu.MenuAccessPoint
  import org.mozilla.fenix.components.menu.share.QRCodeDialogFragment
  import org.mozilla.fenix.components.metrics.BreadcrumbsRecorder
@@ -31,7 +32,7 @@ index 7da500bd..9e0efe22 100644
  import org.mozilla.fenix.components.share.QR_CODE_URI_KEY
  import org.mozilla.fenix.components.share.SEND_TO_DEVICES_ACTION
  import org.mozilla.fenix.components.share.SendToDevicesDialogFragment
-@@ -178,9 +179,7 @@ import org.mozilla.fenix.home.topsites.DefaultPinnedSitesBinding
+@@ -178,9 +180,7 @@ import org.mozilla.fenix.home.topsites.DefaultPinnedSitesBinding
  import org.mozilla.fenix.ipprotection.store.ErrorMessages
  import org.mozilla.fenix.ipprotection.store.IPProtectionInfoPrompter
  import org.mozilla.fenix.messaging.FenixMessageSurfaceId
@@ -41,7 +42,7 @@ index 7da500bd..9e0efe22 100644
  import org.mozilla.fenix.onboarding.seedOnboardingCompletedTimestampForDebugIfNeeded
  import org.mozilla.fenix.pbmlock.DefaultPrivateBrowsingLockStorage
  import org.mozilla.fenix.pbmlock.PrivateBrowsingLockFeature
-@@ -225,6 +224,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -225,6 +225,15 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      lateinit var themeManager: ThemeManager
      lateinit var browsingModeManager: BrowsingModeManager
  
@@ -49,10 +50,27 @@ index 7da500bd..9e0efe22 100644
 +    var shell: Shell? = null
 +        private set
 +
++    /** What is special about this window among all of them. Custom tabs have a life of their own. */
++    val browserWindow by lazy {
++        if (this is ExternalAppBrowserActivity) null else application.components.openWindow(taskId)
++    }
++
      private var isVisuallyComplete = false
  
      @VisibleForTesting internal var isDeferringIntentsUntilOnboardingCompletes = false
-@@ -604,7 +607,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -504,7 +513,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+         // There is disk read violations on some devices such as samsung and pixel for android 9/10
+         components.strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
+             // Browsing mode & theme setup should always be called before super.onCreate.
+-            browsingModeManager = createBrowsingModeManager(intent)
++            browsingModeManager =
++                browserWindow?.enter((this as? WindowActivity)?.start, savedInstanceState) {
++                    createBrowsingModeManager(intent)
++                } ?: createBrowsingModeManager(intent)
+             setupTheme()
+ 
+             super.onCreate(savedInstanceState)
+@@ -604,7 +616,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
              }
          }
  
@@ -64,15 +82,16 @@ index 7da500bd..9e0efe22 100644
          ProfilerMarkers.addListenerForOnGlobalLayout(components.core.engine, this, binding.root)
  
          privateNotificationObserver =
-@@ -791,6 +798,7 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -791,6 +807,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
  
      final override fun onSaveInstanceState(outState: Bundle) {
          super.onSaveInstanceState(outState)
 +        shell?.save(outState)
++        browserWindow?.save(outState)
          pendingSendToDevicesTab?.let {
              outState.putParcelable(PENDING_SEND_TO_DEVICES_TAB_KEY, it)
          }
-@@ -879,24 +887,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -879,24 +897,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
                  Events.defaultBrowserChanged.record(NoExtras())
              }
  
@@ -97,7 +116,7 @@ index 7da500bd..9e0efe22 100644
          onBackPressedCallback.isEnabled = true
  
          // This was done in order to refresh search engines when app is running in background
-@@ -927,13 +922,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -927,13 +932,6 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
  
          ProfilerMarkers.homeActivityOnStart(binding.rootContainer, components.core.engine.profiler)
  
@@ -111,7 +130,19 @@ index 7da500bd..9e0efe22 100644
          components.core.engine.profiler?.addMarker(
              MarkersActivityLifecycleCallbacks.MARKER_NAME,
              startProfilerTime,
-@@ -1073,6 +1061,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1039,7 +1037,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+         (window.decorView as? ViewGroup)?.setOnHierarchyChangeListener(null)
+ 
+         val activityStartedWithLink = startupPathProvider.startupPathForActivity == StartupPathProvider.StartupPath.VIEW
+-        if (this !is ExternalAppBrowserActivity && !activityStartedWithLink) {
++        browserWindow?.leave(isComingBack = isChangingConfigurations)
++        // What plays may be in another window.
++        val isLast = !application.components.windows.isAnyOpen
++        if (this !is ExternalAppBrowserActivity && !activityStartedWithLink && isLast) {
+             stopMediaSession()
+         }
+ 
+@@ -1073,6 +1074,8 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      /** Handles intents received when the activity is open. */
      final override fun onNewIntent(intent: Intent) {
          super.onNewIntent(intent)
@@ -120,7 +151,7 @@ index 7da500bd..9e0efe22 100644
          handleNewIntent(intent)
          startupPathProvider.onIntentReceived(intent)
      }
-@@ -1251,8 +1241,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+@@ -1251,8 +1254,11 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
      ): View? =
          when (name) {
              EngineView::class.java.name ->
@@ -134,3 +165,34 @@ index 7da500bd..9e0efe22 100644
                      .apply {
                          selectionActionDelegate =
                              DefaultSelectionActionDelegate(
+@@ -1356,7 +1362,19 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+         return false
+     }
+ 
++    final override fun onWindowFocusChanged(hasFocus: Boolean) {
++        super.onWindowFocusChanged(hasFocus)
++        if (hasFocus) browserWindow?.comeForward()
++    }
++
++    final override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
++        super.onTopResumedActivityChanged(isTopResumedActivity)
++        if (isTopResumedActivity) browserWindow?.comeForward()
++    }
++
+     override fun dispatchTouchEvent(ev: MotionEvent?): Boolean {
++        // What is touched has to know so before the focus gets here.
++        if (ev?.actionMasked == MotionEvent.ACTION_DOWN) browserWindow?.comeForward()
+         ProfilerMarkers.addForDispatchTouchEvent(components.core.engine.profiler, ev)
+         return super.dispatchTouchEvent(ev)
+     }
+@@ -1641,6 +1659,10 @@ open class HomeActivity : LocaleAwareAppCompatActivity(), NavHostActivity, Crash
+         if (this is ExternalAppBrowserActivity) {
+             return
+         }
++        if (this is WindowActivity) {
++            if (start.tabId != null) openToBrowser(BrowserDirection.FromGlobal, null)
++            return
++        }
+ 
+         // Normal tabs + cold start -> Should go back to browser if we had any tabs open when we left last
+         // except for PBM + Cold Start there won't be any tabs since they're evicted so we never will navigate

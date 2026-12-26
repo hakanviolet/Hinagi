@@ -43,6 +43,11 @@
     <string name="hinagi_close">Kapat</string>
     <string name="hinagi_cancel">Vazgeç</string>
 
+    <!-- Windows, for screens with room for more than one -->
+    <string name="hinagi_window_new">Yeni pencere</string>
+    <string name="hinagi_window_move">Yeni pencereye taşı</string>
+    <string name="hinagi_window_open">Yeni pencerede aç</string>
+
     <!-- Spaces. A Space is a set of tabs with a name, a symbol and colours. -->
     <string name="hinagi_space_personal">Kişisel</string>
     <string name="hinagi_space_work">İş</string>

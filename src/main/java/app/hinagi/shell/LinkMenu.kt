@@ -20,7 +20,11 @@ fun Shell.linkMenu(context: Context): List<ContextMenuCandidate> {
             showFor = { tab, hit -> hit.link?.let { tab.isUrlSchemeAllowed(it) } == true && hit.isHttpLink() },
             action = { tab, hit -> hit.link?.let { open(it, tab.id) } },
         )
-    return listOf(candidate("peek", R.string.hinagi_peek, ::peek), candidate("split", R.string.hinagi_split, ::openBeside))
+    return listOf(
+        candidate("peek", R.string.hinagi_peek, ::peek),
+        candidate("split", R.string.hinagi_split, ::openBeside),
+        candidate("window", R.string.hinagi_window_open, ::openInWindow),
+    )
 }
 
 /** Where a tap would lead, null for things that are not a link. */

@@ -1,0 +1,21 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ext/Context.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ext/Context.kt
+index f44906ff..91455eed 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ext/Context.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/ext/Context.kt
+@@ -20,6 +20,7 @@ import java.util.Locale
+ import mozilla.components.compose.base.theme.layout.AcornWindowSize
+ import mozilla.components.support.base.log.logger.Logger
+ import mozilla.components.support.locale.LocaleManager
++import app.hinagi.window.browserWindow
+ import org.mozilla.fenix.FenixApplication
+ import org.mozilla.fenix.R
+ import org.mozilla.fenix.components.Components
+@@ -32,7 +33,7 @@ val Context.application: FenixApplication
+ 
+ /** Get the requireComponents of this application. */
+ val Context.components: Components
+-    get() = application.components
++    get() = browserWindow?.components ?: application.components
+ 
+ fun Context.asActivity() = (this as? ContextThemeWrapper)?.baseContext as? Activity ?: this as? Activity
+ 

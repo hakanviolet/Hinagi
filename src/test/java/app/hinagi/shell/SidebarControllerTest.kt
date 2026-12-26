@@ -51,7 +51,7 @@ class SidebarControllerTest {
         file = File.createTempFile("spaces", null).apply { delete() }
         val scope = CoroutineScope(job + Dispatchers.Unconfined)
         spaces =
-            Spaces(file, scope) {
+            SavedSpaces(file, scope) {
                 Layout(
                     spaces =
                         listOf(

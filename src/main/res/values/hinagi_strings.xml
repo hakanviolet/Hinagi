@@ -43,6 +43,11 @@
     <string name="hinagi_close">Close</string>
     <string name="hinagi_cancel">Cancel</string>
 
+    <!-- Windows, for screens with room for more than one -->
+    <string name="hinagi_window_new">New window</string>
+    <string name="hinagi_window_move">Move to new window</string>
+    <string name="hinagi_window_open">Open in new window</string>
+
     <!-- Spaces. A Space is a set of tabs with a name, a symbol and colours. -->
     <string name="hinagi_space_personal">Personal</string>
     <string name="hinagi_space_work">Work</string>

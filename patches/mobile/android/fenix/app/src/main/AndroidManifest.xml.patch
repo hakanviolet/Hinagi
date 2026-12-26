@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/AndroidManifest.xml b/mobile/android/fenix/app/src/main/AndroidManifest.xml
-index 221b8484..63f7397f 100644
+index 221b8484..f82645f6 100644
 --- a/mobile/android/fenix/app/src/main/AndroidManifest.xml
 +++ b/mobile/android/fenix/app/src/main/AndroidManifest.xml
 @@ -55,15 +55,12 @@
@@ -406,3 +406,23 @@ index 221b8484..63f7397f 100644
          <!--
            Fennec declared entry for homescreen pinned shortcuts.
          -->
+@@ -556,6 +176,19 @@
+             </intent-filter>
+         </activity>
+ 
++        <!-- Every window after the first one. There can be any number of them. -->
++        <activity
++            android:name="app.hinagi.window.WindowActivity"
++            android:theme="@style/SplashScreenThemeBase"
++            android:autoRemoveFromRecents="true"
++            android:configChanges="keyboard|keyboardHidden|mcc|mnc|orientation|screenSize|layoutDirection|smallestScreenSize|screenLayout"
++            android:documentLaunchMode="always"
++            android:exported="false"
++            android:resizeableActivity="true"
++            android:supportsPictureInPicture="true"
++            android:taskAffinity="app.hinagi.window"
++            android:windowSoftInputMode="adjustResize" />
++
+         <activity
+             android:name=".customtabs.ExternalAppBrowserActivity"
+             android:autoRemoveFromRecents="false"

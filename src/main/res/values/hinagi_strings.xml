@@ -55,6 +55,7 @@
     <string name="hinagi_space_remove">Delete Space</string>
     <!-- %1$s is the name of a Space. -->
     <string name="hinagi_space_remove_warning">Delete %1$s with all its tabs and pinned sites?</string>
+    <string name="hinagi_space_remove_warning_logins">Delete %1$s with all its tabs, pinned sites and logins?</string>
     <string name="hinagi_space_empty">Nothing open here yet</string>
 
     <!-- Space editor -->

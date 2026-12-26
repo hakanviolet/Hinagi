@@ -4,6 +4,7 @@
 
 package app.hinagi.shell
 
+import android.os.Looper
 import app.hinagi.sidebar.Entry
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
@@ -11,6 +12,7 @@ import app.hinagi.space.SpaceMiddleware
 import app.hinagi.space.Spaces
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +32,9 @@ import org.junit.runner.RunWith
 import org.mozilla.fenix.FenixApplication
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.components.Components
+import org.mozilla.geckoview.StorageController
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /** Moving tabs between Spaces that keep their logins apart. */
 @RunWith(RobolectricTestRunner::class)
@@ -40,6 +44,7 @@ class SidebarControllerTest {
     private lateinit var spaces: Spaces
     private lateinit var store: BrowserStore
     private lateinit var controller: SidebarController
+    private val storage = mockk<StorageController>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -61,6 +66,7 @@ class SidebarControllerTest {
         val components = mockk<Components>(relaxed = true)
         every { components.spaces } returns spaces
         every { components.core.store } returns store
+        every { components.core.geckoRuntime.storageController } returns storage
         every { components.useCases.tabsUseCases } returns TabsUseCases(store)
         val application = mockk<FenixApplication>()
         every { application.components } returns components
@@ -127,5 +133,26 @@ class SidebarControllerTest {
         assertEquals("hinagi-work", tab.contextId)
         assertEquals("work", spaces.current.homeOf(tab.id))
         assertTrue(spaces.current.pins.isEmpty())
+    }
+
+    @Test
+    fun `a Space takes its logins along when it goes`() {
+        spaces.edit { activate("work") }
+        open("a")
+        controller.removeSpace("work")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        verify(exactly = 1) { storage.clearDataForSessionContext("hinagi-work") }
+        assertTrue(store.state.tabs.isEmpty())
+        assertTrue(store.state.undoHistory.tabs.isEmpty())
+    }
+
+    @Test
+    fun `the last Space keeps its logins, too`() {
+        spaces.edit { removeSpace("home").removeSpace("trips") }
+        controller.removeSpace("work")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        verify(exactly = 0) { storage.clearDataForSessionContext(any()) }
     }
 }

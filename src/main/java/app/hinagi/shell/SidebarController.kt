@@ -5,6 +5,8 @@
 package app.hinagi.shell
 
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.navigation.NavController
 import app.hinagi.color.Preset
 import app.hinagi.sidebar.Entry
@@ -286,12 +288,19 @@ class SidebarController(
 
     override fun removeSpace(spaceId: String) {
         val before = spaces.current
+        val space = before.space(spaceId) ?: return
         if (before.spaces.size == 1) return
         val inside = store.state.normalTabs.map { it.id }.filter { before.homeOf(it) == spaceId }
         val wasActive = before.active.id == spaceId
         spaces.edit { removeSpace(spaceId) }
         if (wasActive) show(store.state.normalTabs, null)
         tabs.removeTabs(inside)
+        // A tab that came back would bring the cookie jar back, too.
+        if (space.ownLogins) store.dispatch(UndoAction.ClearRecoverableTabs(store.state.undoHistory.tag))
+        // It may have been in use before. The pages are closed in a moment, and until then they could still fill it.
+        Handler(Looper.getMainLooper()).post {
+            components.core.geckoRuntime.storageController.clearDataForSessionContext(space.jar)
+        }
     }
 
     override fun visit(place: Place) {

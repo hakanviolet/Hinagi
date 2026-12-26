@@ -55,6 +55,7 @@
     <string name="hinagi_space_remove">Alanı sil</string>
     <!-- %1$s is the name of a Space. -->
     <string name="hinagi_space_remove_warning">%1$s, tüm sekmeleri ve sabitlenen siteleriyle birlikte silinsin mi?</string>
+    <string name="hinagi_space_remove_warning_logins">%1$s, tüm sekmeleri, sabitlenen siteleri ve oturumlarıyla birlikte silinsin mi?</string>
     <string name="hinagi_space_empty">Burada henüz açık sekme yok</string>
 
     <!-- Space editor -->

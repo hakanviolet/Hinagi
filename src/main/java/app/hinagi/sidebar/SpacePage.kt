@@ -358,7 +358,15 @@ internal fun SpaceMenu(
     PanelMenu(isOpen, onDismiss) {
         if (isRemoving) {
             Text(
-                text = stringResource(R.string.hinagi_space_remove_warning, space.name),
+                text =
+                    stringResource(
+                        if (space.ownLogins) {
+                            R.string.hinagi_space_remove_warning_logins
+                        } else {
+                            R.string.hinagi_space_remove_warning
+                        },
+                        space.name,
+                    ),
                 modifier = Modifier.width(240.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                 color = LocalLook.current.onPanel,
                 style = Type.row,

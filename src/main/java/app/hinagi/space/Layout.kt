@@ -22,9 +22,13 @@ data class Space(
     val ownLogins: Boolean = false,
     val id: String = UUID.randomUUID().toString(),
 ) {
-    /** The engine's name for this Space's cookie jar, null for the shared one. */
+    /** The engine's name for this Space's own cookie jar, whether it is in use or not. */
+    val jar: String
+        get() = "hinagi-$id"
+
+    /** The cookie jar for sites opened here, null for the shared one. */
     val contextId: String?
-        get() = if (ownLogins) "hinagi-$id" else null
+        get() = if (ownLogins) jar else null
 }
 
 /**

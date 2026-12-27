@@ -1,0 +1,23 @@
+diff --git a/BrowserKit/Sources/ToolbarKit/AddressToolbar/BrowserAddressToolbar.swift b/BrowserKit/Sources/ToolbarKit/AddressToolbar/BrowserAddressToolbar.swift
+index a40dbec..ce776cc 100644
+--- a/BrowserKit/Sources/ToolbarKit/AddressToolbar/BrowserAddressToolbar.swift
++++ b/BrowserKit/Sources/ToolbarKit/AddressToolbar/BrowserAddressToolbar.swift
+@@ -20,7 +20,7 @@ public class BrowserAddressToolbar: UIView,
+                                     UIContextMenuInteractionDelegate,
+                                     UIDragInteractionDelegate {
+     private enum UX {
+-        static let horizontalSpace: CGFloat = 8
++        static let horizontalSpace: CGFloat = 2
+         static let borderHeight: CGFloat = 1
+         static let actionSpacing: CGFloat = 0
+         static let buttonSize = CGSize(width: 44, height: 44)
+@@ -552,8 +552,7 @@ public class BrowserAddressToolbar: UIView,
+ 
+         // Navigation action spacing
+         let hasNavigationActions = !navigationActionStack.arrangedSubviews.isEmpty
+-        let isRegular = traitCollection.horizontalSizeClass == .regular
+-        leadingLocationContainerConstraint?.constant = hasNavigationActions && isRegular ? -UX.horizontalSpace : 0
++        leadingLocationContainerConstraint?.constant = hasNavigationActions ? -UX.horizontalSpace : 0
+ 
+         // Page action spacing
+         let hasPageActions = !trailingPageActionStack.arrangedSubviews.isEmpty

@@ -11,10 +11,11 @@ import WebKit
 struct TabSpaces {
     let spaces: Spaces
 
-    /// Files a tab next to its parent, or else in the Space in front. Tabs that have a place keep it.
+    /// Files a tab where it was meant to go, next to its parent, or else in the Space in front. Tabs that have a place
+    /// keep it.
     func adopt(_ tab: Tab, parent: Tab? = nil) {
         guard !tab.isPrivate else { return }
-        spaces.edit { $0.adopting(tab.tabUUID, parentId: parent?.tabUUID) }
+        spaces.edit { $0.adopting(tab.tabUUID, parentId: parent?.tabUUID, in: spaces.destination) }
     }
 
     /// Brings the Space of a tab that is on screen now to the front.
@@ -53,22 +54,21 @@ struct TabSpaces {
         configuration.websiteDataStore = store
     }
 
+    /// Throws away the cookies and the data of all sites in a jar that nobody uses anymore.
+    static func empty(_ jar: UUID) {
+        guard #available(iOS 17.0, *) else { return }
+        Task {
+            // The pages are closed in a moment, and until then they could still fill it.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            await WKWebsiteDataStore(forIdentifier: jar)
+                .removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+        }
+    }
+
     /// A tab that was never filed counts as one of the Space in front.
     private func isVisible(_ tab: Tab, in spaceId: String) -> Bool {
         let layout = spaces.layout
         if layout.isIn(spaceId, tab.tabUUID) { return true }
         return layout.home(of: tab.tabUUID) == nil && spaceId == layout.active.id
-    }
-}
-
-extension TabManager {
-    /// Brings a Space to the front, with the tab that was last looked at there.
-    func showSpace(_ spaceId: String, of spaces: Spaces = .shared) {
-        guard spaces.layout.space(spaceId) != nil else { return }
-        spaces.edit { $0.activating(spaceId) }
-        let layout = spaces.layout
-        let last = normalTabs.first { $0.tabUUID == layout.recent[spaceId] }
-        let newestId = layout.inOrder(normalTabs.map(\.tabUUID)).first
-        selectTab(last ?? normalTabs.first { $0.tabUUID == newestId } ?? addTab())
     }
 }

@@ -1,0 +1,12 @@
+diff --git a/firefox-ios/Client/Coordinators/Router/Route.swift b/firefox-ios/Client/Coordinators/Router/Route.swift
+index e2da117..a3ed6ba 100644
+--- a/firefox-ios/Client/Coordinators/Router/Route.swift
++++ b/firefox-ios/Client/Coordinators/Router/Route.swift
+@@ -86,6 +86,7 @@ enum Route {
+         case downloads
+         case newPrivateTab = "new-private-tab"
+         case newTab = "new-tab"
++        case sidebar
+ 
+         var libraryPanel: LibraryPanelType {
+             switch self {

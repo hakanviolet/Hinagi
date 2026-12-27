@@ -41,15 +41,41 @@ opened
 xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fexample.com"
 shoot page 20
 opened
+xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fwww.wikipedia.org"
+sleep 15
 xcrun simctl terminate "$device" "$bundle"
 
-# Another Space, in the file where Hinagi keeps them.
+# The file where Hinagi keeps the Spaces.
 spaces="$(xcrun simctl get_app_container "$device" "$bundle" data)/Library/Application Support/hinagi/spaces.json"
-python3 -c "
+change() { # a line of Python about the layout
+    python3 -c "
 import json, sys
 layout = json.load(open(sys.argv[1]))
-layout |= {'activeId': layout['spaces'][1]['id'], 'homes': {}, 'recent': {}}
+home, other = [space['id'] for space in layout['spaces'][:2]]
+$1
 json.dump(layout, open(sys.argv[1], 'w'))" "$spaces"
+}
+sidebar() { # name
+    sleep 10
+    xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/sidebar"
+    shoot "$1" 10
+    opened
+}
+
+change "
+def pin(name, url, space): return {'id': name, 'title': name, 'url': url} | ({'spaceId': space} if space else {})
+layout['pins'] = [
+    pin('GitHub', 'https://github.com', None),
+    pin('Mozilla', 'https://www.mozilla.org', None),
+    pin('MDN', 'https://developer.mozilla.org', None),
+    pin('Apple', 'https://www.apple.com', home),
+    pin('Swift', 'https://www.swift.org', home),
+]"
+xcrun simctl launch "$device" "$bundle"
+sidebar sidebar
+xcrun simctl terminate "$device" "$bundle"
+
+change "layout |= {'activeId': other, 'homes': {}, 'recent': {}}"
 xcrun simctl launch "$device" "$bundle"
 sleep 10
 xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/new-tab"
@@ -61,5 +87,6 @@ xcrun simctl ui "$device" appearance dark
 xcrun simctl launch "$device" "$bundle" -AppleLanguages "(tr)" -AppleLocale tr_TR
 shoot dark-turkish 20
 opened
+sidebar sidebar-dark-turkish
 xcrun simctl terminate "$device" "$bundle"
 shoot icon 5

@@ -1,0 +1,36 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift
+index 6f9a08a..89f6bbe 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift
+@@ -3,6 +3,7 @@
+ // file, You can obtain one at http://mozilla.org/MPL/2.0/
+ 
+ import Common
++import HinagiKit
+ import Redux
+ import UIKit
+ 
+@@ -30,11 +31,21 @@ enum NavigationActionsBuilder {
+         a11yLabel: .Toolbars.NewTabButton,
+         a11yId: AccessibilityIdentifiers.Toolbar.addNewTabButton)
+ 
++    /// Leads to the sidebar, which has taken the place of the tab tray.
++    private static let sidebarAction = ToolbarActionConfiguration(
++        actionType: .tabs,
++        iconName: "sidebarLarge",
++        isEnabled: true,
++        a11yLabel: Words.sidebarShow.text,
++        a11yId: AccessibilityIdentifiers.Toolbar.tabsButton)
++
+     static func getActions(isShowingNavigationToolbar: Bool,
+                            canGoBack: Bool,
+-                           canGoForward: Bool) -> [ToolbarActionConfiguration] {
+-        guard !isShowingNavigationToolbar else { return [] }
++                           canGoForward: Bool,
++                           isEditing: Bool = false) -> [ToolbarActionConfiguration] {
++        guard !isShowingNavigationToolbar else { return isEditing ? [] : [sidebarAction] }
+         return [
++            sidebarAction,
+             backAction(enabled: canGoBack),
+             forwardAction(enabled: canGoForward)
+         ]

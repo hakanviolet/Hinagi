@@ -26,7 +26,3 @@ public enum Preset: String, CaseIterable, Sendable {
         }
     }
 }
-
-func localized(_ key: String) -> String {
-    NSLocalizedString(key, bundle: .module, comment: "")
-}

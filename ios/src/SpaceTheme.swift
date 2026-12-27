@@ -35,16 +35,25 @@ struct SpaceTheme: Theme {
         field: ColorField([Tint(296, 0.6), Tint(268, 0.45)], depth: 0.5),
         type: .privateMode
     )
-    @MainActor private static var last: [ThemeType: SpaceTheme] = [:]
+    @MainActor private static var known: [ThemeType: [ColorField: SpaceTheme]] = [:]
 
-    /// The theme for the Space in front. Views ask for it all the time, so it is only made anew when the Space changes.
+    /// The theme for the Space in front.
     @MainActor
     static func current(_ type: ThemeType, of spaces: Spaces = .shared) -> SpaceTheme {
-        if type == .privateMode { return hidden }
-        let field = spaces.layout.active.field
-        if let theme = last[type], theme.field == field { return theme }
+        type == .privateMode ? hidden : of(spaces.layout.active.field, type: type)
+    }
+
+    @MainActor
+    static func of(_ field: ColorField, isDark: Bool) -> SpaceTheme { of(field, type: isDark ? .dark : .light) }
+
+    /// Views ask for these all the time, so each one is only made once.
+    @MainActor
+    private static func of(_ field: ColorField, type: ThemeType) -> SpaceTheme {
+        if let theme = known[type]?[field] { return theme }
         let theme = SpaceTheme(field: field, type: type)
-        last[type] = theme
+        // Colours that are being chosen come and go by the hundred.
+        if known[type, default: [:]].count > 40 { known[type] = [:] }
+        known[type, default: [:]][field] = theme
         return theme
     }
 }
@@ -57,11 +66,11 @@ private struct SpacePalette: ThemeColourPalette {
     let inverse: Scheme
 
     /// By day cards are lighter than what they lie on, and by night as well.
-    private var ground: UIColor { ui(scheme.isDark ? scheme.panel : scheme.panelRaised) }
-    private var card: UIColor { ui(scheme.isDark ? scheme.panelRaised : scheme.panel) }
-    private var raised: UIColor { ui(scheme.onPanel.with(alpha: 0.1).over(scheme.panel)) }
-    private var onPanel: UIColor { ui(scheme.onPanel) }
-    private var accent: UIColor { ui(scheme.accent) }
+    private var ground: UIColor { UIColor(scheme.isDark ? scheme.panel : scheme.panelRaised) }
+    private var card: UIColor { UIColor(scheme.isDark ? scheme.panelRaised : scheme.panel) }
+    private var raised: UIColor { UIColor(scheme.onPanel.with(alpha: 0.1).over(scheme.panel)) }
+    private var onPanel: UIColor { UIColor(scheme.onPanel) }
+    private var accent: UIColor { UIColor(scheme.accent) }
     private var deep: HinagiKit.Color { scheme.onPanel.with(alpha: 0.14).over(scheme.accent) }
 
     // MARK: - From the Space
@@ -71,14 +80,14 @@ private struct SpacePalette: ThemeColourPalette {
     var layer3: UIColor { raised }
     var layer4: UIColor { raised }
     var layer5: UIColor { card }
-    var layer5Hover: UIColor { ui(scheme.tinted) }
-    var layerGradient: Gradient { Gradient(colors: [ui(deep), accent]) }
-    var layerAccentNonOpaque: UIColor { ui(scheme.tinted) }
+    var layer5Hover: UIColor { UIColor(scheme.tinted) }
+    var layerGradient: Gradient { Gradient(colors: [UIColor(deep), accent]) }
+    var layerAccentNonOpaque: UIColor { UIColor(scheme.tinted) }
     var layerAccentPrivate: UIColor { accent }
-    var layerAccentPrivateNonOpaque: UIColor { ui(scheme.tinted) }
-    var layerInformation: UIColor { ui(scheme.tinted) }
-    var layerSelectedText: UIColor { ui(scheme.accent.with(alpha: 0.28)) }
-    var layerAutofillText: UIColor { ui(scheme.accent.with(alpha: 0.18)) }
+    var layerAccentPrivateNonOpaque: UIColor { UIColor(scheme.tinted) }
+    var layerInformation: UIColor { UIColor(scheme.tinted) }
+    var layerSelectedText: UIColor { UIColor(scheme.accent.with(alpha: 0.28)) }
+    var layerAutofillText: UIColor { UIColor(scheme.accent.with(alpha: 0.18)) }
     var layerSurfaceLow: UIColor { ground }
     var layerSurfaceMedium: UIColor { card }
     var layerSurfaceMediumAlpha: UIColor { card.withAlphaComponent(0.4) }
@@ -86,11 +95,11 @@ private struct SpacePalette: ThemeColourPalette {
     var layerSurfaceMediumAltGlass: UIColor { card }
     var layerToolbarGlass: UIColor { ground }
     var actionPrimary: UIColor { accent }
-    var actionPrimaryHover: UIColor { ui(deep) }
+    var actionPrimaryHover: UIColor { UIColor(deep) }
     var actionPrimaryDisabled: UIColor { accent.withAlphaComponent(0.4) }
     var actionSecondary: UIColor { raised }
     var actionSecondaryDisabled: UIColor { raised.withAlphaComponent(0.5) }
-    var actionSecondaryHover: UIColor { ui(scheme.tinted) }
+    var actionSecondaryHover: UIColor { UIColor(scheme.tinted) }
     var formSurfaceOff: UIColor { raised }
     var indicatorActive: UIColor { accent }
     var indicatorInactive: UIColor { onPanel.withAlphaComponent(0.42) }
@@ -99,45 +108,45 @@ private struct SpacePalette: ThemeColourPalette {
     var actionTabInactive: UIColor { ground }
     var actionCloseButton: UIColor { card }
     var textPrimary: UIColor { onPanel }
-    var textSecondary: UIColor { ui(scheme.onPanelMuted) }
+    var textSecondary: UIColor { UIColor(scheme.onPanelMuted) }
     var textDisabled: UIColor { onPanel.withAlphaComponent(0.42) }
     var textAccent: UIColor { accent }
-    var textInverted: UIColor { ui(scheme.onAccent) }
-    var textInvertedDisabled: UIColor { ui(scheme.onAccent) }
+    var textInverted: UIColor { UIColor(scheme.onAccent) }
+    var textInvertedDisabled: UIColor { UIColor(scheme.onAccent) }
     var iconPrimary: UIColor { onPanel }
-    var iconSecondary: UIColor { ui(scheme.onPanelMuted) }
+    var iconSecondary: UIColor { UIColor(scheme.onPanelMuted) }
     var iconDisabled: UIColor { onPanel.withAlphaComponent(0.42) }
     var iconAccent: UIColor { accent }
-    var iconOnColor: UIColor { ui(scheme.onAccent) }
-    var iconSpinner: UIColor { ui(scheme.onPanelMuted) }
+    var iconOnColor: UIColor { UIColor(scheme.onAccent) }
+    var iconSpinner: UIColor { UIColor(scheme.onPanelMuted) }
     var iconAccentViolet: UIColor { accent }
     var iconAccentBlue: UIColor { accent }
-    var borderPrimary: UIColor { ui(scheme.panelHairline) }
-    var borderSecondary: UIColor { ui(scheme.panelHairline) }
+    var borderPrimary: UIColor { UIColor(scheme.panelHairline) }
+    var borderSecondary: UIColor { UIColor(scheme.panelHairline) }
     var borderAccent: UIColor { accent }
     var borderAccentNonOpaque: UIColor { accent.withAlphaComponent(0.4) }
     var borderAccentPrivate: UIColor { accent }
-    var borderToolbarDivider: UIColor { ui(scheme.panelHairline) }
-    var shadowSubtle: UIColor { ui(scheme.shadow).withAlphaComponent(0.1) }
-    var shadowDefault: UIColor { ui(scheme.shadow).withAlphaComponent(0.14) }
-    var shadowStrong: UIColor { ui(scheme.shadow) }
-    var layerAccentSubtle: UIColor { ui(scheme.tinted) }
-    var layerInverse: UIColor { ui(inverse.panel) }
+    var borderToolbarDivider: UIColor { UIColor(scheme.panelHairline) }
+    var shadowSubtle: UIColor { UIColor(scheme.shadow).withAlphaComponent(0.1) }
+    var shadowDefault: UIColor { UIColor(scheme.shadow).withAlphaComponent(0.14) }
+    var shadowStrong: UIColor { UIColor(scheme.shadow) }
+    var layerAccentSubtle: UIColor { UIColor(scheme.tinted) }
+    var layerInverse: UIColor { UIColor(inverse.panel) }
     var layerGlassTintNova: UIColor { .clear }
     var layerGlassSelectedFill: UIColor { raised }
-    var textToast: UIColor { ui(inverse.accent) }
-    var iconInverted: UIColor { ui(scheme.onAccent) }
-    var iconOnColorDisabled: UIColor { ui(scheme.onAccent).withAlphaComponent(0.4) }
+    var textToast: UIColor { UIColor(inverse.accent) }
+    var iconInverted: UIColor { UIColor(scheme.onAccent) }
+    var iconOnColorDisabled: UIColor { UIColor(scheme.onAccent).withAlphaComponent(0.4) }
     var iconPrivate: UIColor { accent }
     var borderStrong: UIColor { onPanel.withAlphaComponent(0.3) }
-    var borderAccentToast: UIColor { ui(inverse.accent) }
+    var borderAccentToast: UIColor { UIColor(inverse.accent) }
     var borderRadioButtonDefault: UIColor { onPanel.withAlphaComponent(0.3) }
-    var gradient: Gradient { Gradient(colors: [ui(deep), accent]) }
-    var gradientAccent: Gradient { Gradient(colors: [ui(deep), accent]) }
-    var gradientAccentSubtle: Gradient { Gradient(colors: [raised, ui(scheme.tinted)]) }
-    var gradientTabBorderNoColor: Gradient { Gradient(colors: [ui(deep), accent]) }
-    var gradientPrivacy: Gradient { Gradient(colors: [ui(deep), accent]) }
-    var gradientPrivacyMask: Gradient { Gradient(colors: [card, ui(scheme.tinted)]) }
+    var gradient: Gradient { Gradient(colors: [UIColor(deep), accent]) }
+    var gradientAccent: Gradient { Gradient(colors: [UIColor(deep), accent]) }
+    var gradientAccentSubtle: Gradient { Gradient(colors: [raised, UIColor(scheme.tinted)]) }
+    var gradientTabBorderNoColor: Gradient { Gradient(colors: [UIColor(deep), accent]) }
+    var gradientPrivacy: Gradient { Gradient(colors: [UIColor(deep), accent]) }
+    var gradientPrivacyMask: Gradient { Gradient(colors: [card, UIColor(scheme.tinted)]) }
 
     // MARK: - From Firefox
 
@@ -199,9 +208,11 @@ private struct SpacePalette: ThemeColourPalette {
     var tabGroupGrey: UIColor { base.tabGroupGrey }
     var tabGroupNoColor: UIColor { base.tabGroupNoColor }
     @available(*, deprecated)
-    var gradientBorder: Gradient { Gradient(colors: [ui(deep), accent]) }
+    var gradientBorder: Gradient { Gradient(colors: [UIColor(deep), accent]) }
 }
 
-private func ui(_ color: HinagiKit.Color) -> UIColor {
-    UIColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+extension UIColor {
+    convenience init(_ color: HinagiKit.Color) {
+        self.init(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
+    }
 }

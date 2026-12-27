@@ -1,0 +1,94 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import HinagiKit
+import WebKit
+
+/// What can be done with tabs now that they have a place.
+extension TabManager {
+    /// The tab that shows nothing but the Space in front, or nothing at all in private browsing.
+    func blankTab(isPrivate: Bool, of spaces: Spaces = .shared) -> Tab? {
+        let tabs = isPrivate ? privateTabs : TabSpaces(spaces: spaces).inFront(normalTabs)
+        return tabs.last { $0.isFxHomeTab }
+    }
+
+    // MARK: - Spaces
+
+    /// Brings a Space to the front, with the tab that was last looked at there.
+    func showSpace(_ spaceId: String, of spaces: Spaces = .shared) {
+        guard spaces.layout.space(spaceId) != nil else { return }
+        spaces.edit { $0.activating(spaceId) }
+        let layout = spaces.layout
+        let last = normalTabs.first { $0.tabUUID == layout.recent[spaceId] }
+        let newestId = layout.inOrder(normalTabs.map(\.tabUUID)).first
+        selectTab(last ?? normalTabs.first { $0.tabUUID == newestId } ?? addTab())
+    }
+
+    /// Closes every tab of a Space that shows a page and is not pinned.
+    func closeTabs(in spaceId: String, of spaces: Spaces = .shared) {
+        let layout = spaces.layout
+        let tabs = normalTabs.filter {
+            !$0.isFxHomeTab && layout.homes[$0.tabUUID] == spaceId && layout.pin(of: $0.tabUUID) == nil
+        }
+        // What comes after the page on screen is the empty Space, not some other page.
+        if let selectedTab, tabs.contains(where: { $0 === selectedTab }) {
+            selectTab(blankTab(isPrivate: false, of: spaces) ?? addTab())
+        }
+        tabs.forEach { removeTab($0.tabUUID) }
+    }
+
+    /// Deletes a Space and closes everything in it.
+    func removeSpace(_ spaceId: String, of spaces: Spaces = .shared) {
+        let before = spaces.layout
+        guard let space = before.space(spaceId), before.spaces.count > 1 else { return }
+        let inside = normalTabs.filter { before.home(of: $0.tabUUID) == spaceId }
+        spaces.edit { $0.removingSpace(spaceId) }
+        if before.active.id == spaceId, selectedTab?.isPrivate != true { showSpace(spaces.layout.activeId, of: spaces) }
+        inside.forEach { removeTab($0.tabUUID) }
+        if let jar = space.jar { TabSpaces.empty(jar) }
+    }
+
+    // MARK: - Tabs
+
+    /// Opens a pinned site that is not open.
+    @discardableResult
+    func wake(_ pin: Pin, select: Bool, of spaces: Spaces = .shared) -> Tab? {
+        guard let url = URL(string: pin.url) else { return nil }
+        let tab = spaces.opening(in: .pin(pin.id)) { addTab(URLRequest(url: url), zombie: !select) }
+        if select { selectTab(tab) }
+        return tab
+    }
+
+    /// Changes where things belong. If that gives `tab` other cookies, its page is loaded anew in another tab.
+    ///
+    /// - Returns: The tab that shows the page now.
+    @discardableResult
+    func refile(_ tab: Tab?, of spaces: Spaces = .shared, _ change: (Layout) -> Layout) -> Tab? {
+        func jar(_ tab: Tab) -> UUID? { spaces.layout.space(spaces.layout.home(of: tab.tabUUID))?.jar }
+        let old = tab.map(jar)
+        spaces.edit(change)
+        guard let tab, !tab.isPrivate, jar(tab) != old, let url = tab.url?.displayURL else { return tab }
+
+        let layout = spaces.layout
+        let isOnScreen = tab === selectedTab
+        let destination = layout.pin(of: tab.tabUUID).map { Destination.pin($0.id) }
+            ?? .space(layout.home(of: tab.tabUUID) ?? layout.activeId)
+        let fresh = spaces.opening(in: destination) { addTab(URLRequest(url: url), zombie: !isOnScreen) }
+        fresh.lastTitle = tab.displayTitle
+        if isOnScreen { selectTab(fresh) }
+        removeTab(tab.tabUUID)
+        return fresh
+    }
+
+    /// Puts a tab right above or below another one in the sidebar.
+    func move(_ tab: Tab, nextTo other: Tab, below: Bool) {
+        let tabs = tab.isPrivate ? privateTabs : normalTabs
+        let others = tabs.filter { $0 !== tab }
+        guard let from = tabs.firstIndex(where: { $0 === tab }),
+              let target = others.firstIndex(where: { $0 === other })
+        else { return }
+        // The sidebar runs from new to old, the tabs behind it from old to new.
+        reorderTabs(isPrivate: tab.isPrivate, fromIndex: from, toIndex: below ? target : target + 1)
+    }
+}

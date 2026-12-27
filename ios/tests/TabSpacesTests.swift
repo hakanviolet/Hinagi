@@ -152,6 +152,78 @@ final class TabSpacesTests: TabManagerTestsBase {
         XCTAssertEqual(spaces.layout.activeId, homeId)
     }
 
+    func testATabThatMovesToASpaceWithItsOwnLoginsIsLoadedAnewThere() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        let second = open(manager)
+        let moved = manager.refile(second, of: spaces) { $0.movingTab(second.tabUUID, to: workId) }
+
+        XCTAssertNotEqual(moved, second)
+        XCTAssertEqual(manager.selectedTab, moved)
+        XCTAssertEqual(manager.normalTabs, [first, moved])
+        XCTAssertEqual(moved?.url, URL(string: "https://example.com"))
+        XCTAssertEqual(spaces.layout.home(of: moved!.tabUUID), workId)
+        XCTAssertEqual(spaces.layout.activeId, workId)
+    }
+
+    func testAPinnedSiteOpensInItsPlace() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.pinning(first.tabUUID, url: "https://example.com", title: "Example", essential: false) }
+        manager.removeTab(first.tabUUID)
+        spaces.edit { $0.activating(workId) }
+        let tab = manager.wake(spaces.layout.pins[0], select: true, of: spaces)
+
+        XCTAssertEqual(manager.selectedTab, tab)
+        XCTAssertEqual(spaces.layout.pins.map(\.tabId), [tab?.tabUUID])
+        XCTAssertEqual(spaces.layout.activeId, homeId)
+    }
+
+    func testClosingTheTabsOfASpaceLeavesPinnedOnesAndOtherSpaces() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let pinned = open(manager)
+        spaces.edit { $0.pinning(pinned.tabUUID, url: "https://example.com", title: "Example", essential: false) }
+        spaces.edit { $0.activating(workId) }
+        let other = open(manager)
+        spaces.edit { $0.activating(homeId) }
+        _ = open(manager)
+        _ = open(manager)
+        manager.closeTabs(in: homeId, of: spaces)
+
+        XCTAssertEqual(manager.normalTabs, [pinned, other, manager.selectedTab])
+        XCTAssertEqual(manager.selectedTab?.isFxHomeTab, true)
+        XCTAssertEqual(spaces.layout.activeId, homeId)
+    }
+
+    func testDeletingASpaceClosesItsTabs() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.activating(workId) }
+        _ = open(manager)
+        manager.removeSpace(workId, of: spaces)
+
+        XCTAssertEqual(manager.normalTabs, [first])
+        XCTAssertEqual(manager.selectedTab, first)
+        XCTAssertEqual(spaces.layout.spaces.map(\.id), [homeId])
+    }
+
+    func testTabsMoveNextToEachOther() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let tabs = (0..<3).map { _ in open(manager) }
+
+        // The sidebar lists them from the last to the first.
+        manager.move(tabs[0], nextTo: tabs[2], below: false)
+        XCTAssertEqual(manager.normalTabs, [tabs[1], tabs[2], tabs[0]])
+
+        manager.move(tabs[0], nextTo: tabs[2], below: true)
+        XCTAssertEqual(manager.normalTabs, [tabs[1], tabs[0], tabs[2]])
+    }
+
     func testOnlyASpaceWithItsOwnLoginsHasItsOwnCookies() throws {
         guard #available(iOS 17.0, *) else { throw XCTSkip("Needs iOS 17") }
         let spaces = makeSpaces()

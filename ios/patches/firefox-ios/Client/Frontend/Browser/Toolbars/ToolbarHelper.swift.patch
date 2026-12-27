@@ -1,0 +1,14 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift
+index b0f7edc..f318b76 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift
+@@ -104,7 +104,8 @@ final class ToolbarHelper: ToolbarHelperInterface, FeatureFlaggable {
+ 
+     @MainActor
+     func shouldBlur() -> Bool {
+-        return !isReduceTransparencyEnabled
++        // The colours of the Space take the place of the blur.
++        return false
+     }
+ 
+     @MainActor

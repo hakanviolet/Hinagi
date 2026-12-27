@@ -1,0 +1,100 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/BrowserActionsBuilder.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/BrowserActionsBuilder.swift
+index 5322f85..5dba0a7 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/BrowserActionsBuilder.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/BrowserActionsBuilder.swift
+@@ -41,51 +41,21 @@ enum BrowserActionsBuilder {
+             actions.append(cancelEditTextAction)
+         }
+ 
+-        // In compact only cancel action should be shown
++        // In compact there is room for one button. The page menu is part of the address bar there, as far as there is
++        // a page.
+         guard !isShowingNavigationToolbar else {
+-            return actions
++            if isEditing { return actions }
++            return [isHomepage ? menuAction(iconName: StandardImageIdentifiers.Large.moreHorizontalRound,
++                                            showWarningBadge: showWarningBadge) : newTabAction]
+         }
+ 
+         if !isShowingTopTabs, !isHomepage {
+             actions.append(newTabAction)
+         }
+ 
+-        let menuIcon = StandardImageIdentifiers.Large.moreHorizontalRound
+-        let iconName: String? = switch tabTrayButtonStyle {
+-        case .number, .none: StandardImageIdentifiers.Large.tab
+-        case .screenshot: nil
+-        }
+-
+-        switch toolbarLayout {
+-        case .version1, .none:
+-            actions.append(
+-                contentsOf: [
+-                    menuAction(iconName: menuIcon, showWarningBadge: showWarningBadge),
+-                    tabsAction(
+-                        iconName: iconName,
+-                        numberOfTabs: numberOfTabs,
+-                        isPrivateMode: isPrivateMode,
+-                        isNovaDesignEnabled: isNovaDesignEnabled,
+-                        previousTabScreenshot: previousTabScreenshot,
+-                        nextTabScreenshot: nextTabScreenshot
+-                    )
+-                ]
+-            )
+-        case .version2:
+-            actions.append(
+-                contentsOf: [
+-                    tabsAction(
+-                        iconName: iconName,
+-                        numberOfTabs: numberOfTabs,
+-                        isPrivateMode: isPrivateMode,
+-                        isNovaDesignEnabled: isNovaDesignEnabled,
+-                        previousTabScreenshot: previousTabScreenshot,
+-                        nextTabScreenshot: nextTabScreenshot
+-                    ),
+-                    menuAction(iconName: menuIcon, showWarningBadge: showWarningBadge)
+-                ]
+-            )
+-        }
++        // The way to the tabs is at the other end of the bar.
++        actions.append(menuAction(iconName: StandardImageIdentifiers.Large.moreHorizontalRound,
++                                  showWarningBadge: showWarningBadge))
+ 
+         return actions
+     }
+@@ -101,35 +71,4 @@ enum BrowserActionsBuilder {
+             a11yLabel: .LegacyAppMenu.Toolbar.MenuButtonAccessibilityLabel,
+             a11yId: AccessibilityIdentifiers.Toolbar.settingsMenuButton)
+     }
+-
+-    private static func tabsAction(
+-        iconName: String?,
+-        numberOfTabs: Int = 1,
+-        isPrivateMode: Bool = false,
+-        isNovaDesignEnabled: Bool = false,
+-        previousTabScreenshot: UIImage?,
+-        nextTabScreenshot: UIImage?)
+-    -> ToolbarActionConfiguration {
+-        let largeContentTitle = numberOfTabs > 99 ?
+-            .Toolbars.TabsButtonOverflowLargeContentTitle :
+-            String(format: .Toolbars.TabsButtonLargeContentTitle, NSNumber(value: numberOfTabs))
+-
+-        let isNovaPrivate = isPrivateMode && isNovaDesignEnabled
+-        let badgeImageName = isNovaPrivate
+-            ? StandardImageIdentifiers.Medium.privateModeCircleFillStrokeMulticolor
+-            : StandardImageIdentifiers.Medium.privateModeCircleFillPurple
+-
+-        return ToolbarActionConfiguration(
+-            actionType: .tabs,
+-            iconName: iconName,
+-            badgeImageName: isPrivateMode ? badgeImageName : nil,
+-            maskImageName: (isPrivateMode && iconName != nil) ? ImageIdentifiers.badgeMask : nil,
+-            numberOfTabs: numberOfTabs,
+-            isEnabled: true,
+-            largeContentTitle: largeContentTitle,
+-            previousTabScreenshot: previousTabScreenshot,
+-            nextTabScreenshot: nextTabScreenshot,
+-            a11yLabel: .Toolbars.TabsButtonAccessibilityLabel,
+-            a11yId: AccessibilityIdentifiers.Toolbar.tabsButton)
+-    }
+ }

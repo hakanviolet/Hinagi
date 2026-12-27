@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift b/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift
-index f9a6622..1bb810a 100644
+index f9a6622..70a16b9 100644
 --- a/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift
 +++ b/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift
 @@ -50,6 +50,7 @@ final class HomepageViewController: UIViewController,
@@ -10,7 +10,16 @@ index f9a6622..1bb810a 100644
      private lazy var wallpaperView: WallpaperBackgroundView = .build { _ in }
  
      private let jumpBackInContextualHintViewController: ContextualHintViewController
-@@ -482,6 +483,7 @@ final class HomepageViewController: UIViewController,
+@@ -231,6 +232,8 @@ final class HomepageViewController: UIViewController,
+ 
+     override func viewDidLayoutSubviews() {
+         super.viewDidLayoutSubviews()
++        // As large as the window, so that the colours go on behind the bars without a seam.
++        if let window = view.window { backdrop.frame = view.convert(window.bounds, from: window) }
+         updateWallpaperConstraints(
+             availableWallpaperHeight: homepageLens.homepageState.wallpaperState.availableWallpaperHeight
+         )
+@@ -482,6 +485,7 @@ final class HomepageViewController: UIViewController,
      func applyTheme() {
          let theme = themeManager.getCurrentTheme(for: windowUUID)
          view.backgroundColor = theme.colors.layer1
@@ -18,19 +27,18 @@ index f9a6622..1bb810a 100644
          embeddedAddressBarView.applyTheme(theme: theme)
      }
  
-@@ -506,6 +508,11 @@ final class HomepageViewController: UIViewController,
+@@ -506,6 +510,10 @@ final class HomepageViewController: UIViewController,
          ])
  
          view.sendSubviewToBack(wallpaperView)
 +
 +        // The colours of the Space, behind a picture if there is one.
 +        backdrop.frame = view.bounds
-+        backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 +        view.insertSubview(backdrop, belowSubview: wallpaperView)
      }
  
      private func updateWallpaperConstraints(availableWallpaperHeight: CGFloat) {
-@@ -1021,6 +1028,10 @@ final class HomepageViewController: UIViewController,
+@@ -1021,6 +1029,10 @@ final class HomepageViewController: UIViewController,
              themeManager.getCurrentTheme(for: windowUUID).colors.layer1.setFill()
              context.fill(CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height))
              let viewOrigin = CGPoint(x: bounds.origin.x, y: -bounds.origin.y)
@@ -41,7 +49,7 @@ index f9a6622..1bb810a 100644
              let wallpaperFrame = wallpaperView.frame.offsetBy(dx: viewOrigin.x, dy: viewOrigin.y)
              // Draw the wallpaper separately with the same geometry as on screen, so it matches the live homepage
              // during tab transitions. The image keeps going below its frame to fill the space under the homepage.
-@@ -1035,7 +1046,8 @@ final class HomepageViewController: UIViewController,
+@@ -1035,7 +1047,8 @@ final class HomepageViewController: UIViewController,
              )
  
              // Skip the wallpaper view so it isn't drawn a second time with different geometry

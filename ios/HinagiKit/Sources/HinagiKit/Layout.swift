@@ -53,6 +53,13 @@ public struct Pin: Hashable, Identifiable, Codable, Sendable {
     public var isEssential: Bool { spaceId == nil }
 }
 
+/// Where a tab that is about to be opened belongs.
+public enum Destination: Hashable, Sendable {
+    case space(String)
+    /// Behind a pinned site that is not open.
+    case pin(String)
+}
+
 /// Which tab belongs where. Holds ids only; the tabs themselves live in the tab manager.
 public struct Layout: Hashable, Sendable {
     public private(set) var spaces: [Space]
@@ -119,9 +126,16 @@ public struct Layout: Hashable, Sendable {
 
     // MARK: - Tabs
 
-    /// Files a newly opened tab next to its parent, or else in the active Space.
-    public func adopting(_ tabId: String, parentId: String? = nil) -> Layout {
+    /// Files a newly opened tab where it was meant to go, next to its parent, or else in the active Space.
+    public func adopting(_ tabId: String, parentId: String? = nil, in destination: Destination? = nil) -> Layout {
         guard homes[tabId] == nil, pin(of: tabId) == nil else { return self }
+        switch destination {
+        case .pin(let pinId) where pins.contains { $0.id == pinId }:
+            return updatingPin(pinId) { $0.tabId = tabId }
+        case .space(let spaceId) where space(spaceId) != nil:
+            return changed { $0.homes[tabId] = spaceId }
+        default: break
+        }
         let home = space(parentId.flatMap(home(of:))) ?? active
         return changed { $0.homes[tabId] = home.id }
     }
@@ -213,6 +227,14 @@ public struct Layout: Hashable, Sendable {
     }
 
     // MARK: - Spaces
+
+    /// A Space that looks different from those there are.
+    public func nextSpace() -> Space {
+        let preset = Preset.allCases.first { preset in !spaces.contains { $0.field == preset.field } }
+            ?? Preset.allCases[spaces.count % Preset.allCases.count]
+        let symbol = Symbol.allCases.first { symbol in !spaces.contains { $0.symbol == symbol.rawValue } } ?? .spark
+        return Space(preset.name, symbol: symbol.rawValue, field: preset.field)
+    }
 
     public func adding(_ space: Space) -> Layout {
         changed {

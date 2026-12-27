@@ -30,6 +30,27 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(result.home(of: "a"), "work")
     }
 
+    func testATabGoesWhereItWasMeantToGo() {
+        let pinned = layout.adopting("old").pinning("old", url: "https://mail.example", title: "Mail", essential: false)
+        let pinId = pinned.pins[0].id
+
+        XCTAssertEqual(pinned.adopting("a", in: .space("trip")).home(of: "a"), "trip")
+        XCTAssertEqual(pinned.adopting("a", in: .pin(pinId)).pin(of: "a")?.id, pinId)
+        XCTAssertNil(pinned.adopting("a", in: .pin(pinId)).homes["a"])
+        XCTAssertEqual(pinned.adopting("a", in: .space("gone")).home(of: "a"), "home")
+        XCTAssertEqual(pinned.adopting("a", in: .pin("gone")).home(of: "a"), "home")
+    }
+
+    func testANewSpaceLooksLikeNoOther() {
+        var layout = Layout.first()
+        for _ in 0..<4 { layout = layout.adding(layout.nextSpace()) }
+
+        XCTAssertEqual(Set(layout.spaces.map(\.field)).count, 6)
+        XCTAssertEqual(Set(layout.spaces.map(\.symbol)).count, 6)
+        for _ in 0..<30 { layout = layout.adding(layout.nextSpace()) }
+        XCTAssertEqual(layout.spaces.count, 36)
+    }
+
     func testAdoptingTwiceChangesNothing() {
         let once = layout.adopting("a")
 

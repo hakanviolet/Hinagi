@@ -1,0 +1,117 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
+index affb7b2..9c25282 100644
+--- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
++++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
+@@ -296,6 +296,9 @@ class BrowserViewController: UIViewController,
+     // background view is placed behind content view so view scrolled to top or bottom shows
+     // correct background for translucent toolbars
+     private let backgroundView: UIView = .build()
++    /// The colours of the Space in front, which the bars and the space around the page have in common.
++    private let backdrop = Backdrop()
++    private(set) lazy var sidebar = SidebarController(browser: self)
+     // Match the page beneath the vertical status area without changing the themed browser background.
+     private let verticalBarBackgroundView: UIView = .build { view in
+         view.isUserInteractionEnabled = false
+@@ -746,14 +749,8 @@ class BrowserViewController: UIViewController,
+         guard toolbarHelper.shouldBlur() else {
+             topBlurView.alpha = 0
+             bottomBlurView.isHidden = true
+-            header.isClearBackground = false
+-            // With blur off this container paints the chrome behind a bottom address bar, except while
+-            // minimized — the remaining pill has to float over the page, not sit on an opaque band.
+-            overKeyboardContainer.isClearBackground = isToolbarCollapsed
+-            // Nothing else re-themes it while scrolling with blur off.
+-            overKeyboardContainer.applyTheme(theme: theme)
+-            bottomContainer.isClearBackground = false
+-            contentContainer.mask = nil
++            [header, overKeyboardContainer, bottomContainer].forEach { $0.applyTheme(theme: theme) }
++            shapePage(isBarMinimized: isToolbarCollapsed)
+             return
+         }
+ 
+@@ -783,7 +780,11 @@ class BrowserViewController: UIViewController,
+     // Adds or updates the mask for the content container that ensures the content is extending
+     // under the toolbars but not leading and trailing (would show during swiping tabs)
+     func addOrUpdateMaskViewIfNeeded() {
+-        guard toolbarHelper.shouldBlur() else { return }
++        guard toolbarHelper.shouldBlur() else {
++            let toolbarState = store.state.componentState(ToolbarState.self, for: .toolbar, window: windowUUID)
++            shapePage(isBarMinimized: toolbarState?.isAddressBarMinimized == true)
++            return
++        }
+ 
+         let frame = CGRect(x: 0,
+                            y: -contentContainer.frame.origin.y,
+@@ -850,12 +851,10 @@ class BrowserViewController: UIViewController,
+         let showNavToolbar = toolbarHelper.shouldShowNavigationToolbar(for: newCollection)
+         let showTopTabs = toolbarHelper.shouldShowTabStrip(for: newCollection)
+ 
++        // The address bar has all the buttons there are.
++        navigationToolbarContainer.isHidden = true
+         if showNavToolbar {
+-            navigationToolbarContainer.isHidden = false
+-            navigationToolbarContainer.applyTheme(theme: currentTheme())
+             updateTabCountUsingTabManager(self.tabManager)
+-        } else {
+-            navigationToolbarContainer.isHidden = true
+         }
+ 
+         updateToolbarStateTraitCollectionIfNecessary(newCollection)
+@@ -1680,11 +1679,10 @@ class BrowserViewController: UIViewController,
+     private func adjustURLBarHeightBasedOnLocationViewHeight() {
+         // Adjustment for landscape on the urlbar
+         // need to account for inset and remove it when keyboard is showing
+-        let showNavToolbar = toolbarHelper.shouldShowNavigationToolbar(for: traitCollection)
+         let isKeyboardShowing = keyboardState != nil
+ 
+-        if !showNavToolbar && isBottomSearchBar && !isKeyboardShowing {
+-            overKeyboardContainer.addBottomInsetSpacer(spacerHeight: UIConstants.BottomInset)
++        if isBottomSearchBar && !isKeyboardShowing {
++            overKeyboardContainer.addBottomInsetSpacer(spacerHeight: view.safeAreaInsets.bottom)
+             overKeyboardContainer.moveSpacerToBack()
+ 
+             // make sure the bottom inset spacer has the right color/translucency
+@@ -1828,6 +1826,7 @@ class BrowserViewController: UIViewController,
+         view.insertSubview(backgroundView,
+                            belowSubview: isSwipingTabsEnabled ? webPagePreview : contentContainer)
+         view.insertSubview(verticalBarBackgroundView, aboveSubview: backgroundView)
++        backgroundView.fill(with: backdrop)
+ 
+         NSLayoutConstraint.activate([
+             topBlurView.topAnchor.constraint(equalTo: view.topAnchor),
+@@ -2957,7 +2956,7 @@ class BrowserViewController: UIViewController,
+         case .summarizer(let config, let trigger):
+             navigationHandler?.showSummarizePanel(trigger, config: config)
+         case .tabTray(let panelType):
+-            navigationHandler?.showTabTray(selectedPanel: panelType)
++            showTabTray(focusedSegment: panelType)
+         case .homepageZeroSearch:
+             store.dispatch(
+                 GeneralBrowserAction(
+@@ -3082,7 +3081,7 @@ class BrowserViewController: UIViewController,
+             addressToolbarContainer.updateProgressBar(progress: 0.0)
+         case .newTab:
+             willNavigateAway(from: tabManager.selectedTab)
+-            topTabsDidPressNewTab(tabManager.selectedTab?.isPrivate ?? false)
++            startNewTab()
+             recordVisitManager.resetRecording()
+         }
+     }
+@@ -3403,6 +3402,8 @@ class BrowserViewController: UIViewController,
+ 
+         let isPrivateTab = tabManager.selectedTab?.isPrivate ?? false
+         let selectedSegment: TabTrayPanelType = focusedSegment ?? (isPrivateTab ? .privateTabs : .tabs)
++        // Only the tabs of other devices are still shown by the tab tray.
++        guard selectedSegment == .syncedTabs else { return sidebar.show() }
+         navigationHandler?.showTabTray(selectedPanel: selectedSegment)
+     }
+ 
+@@ -4078,6 +4079,8 @@ class BrowserViewController: UIViewController,
+         let isBottomSearchHomepage = isBottomSearchBar && tabManager.selectedTab?.isFxHomeTab ?? false
+         let colors = currentTheme.colors
+         backgroundView.backgroundColor = isBottomSearchHomepage ? colors.layer1 : colors.layerSurfaceLow
++        if let space = currentTheme as? SpaceTheme { backdrop.wear(space.field, isDark: space.isDark) }
++        backdrop.isHidden = !(currentTheme is SpaceTheme)
+         updateVerticalBarBackground()
+         if #available(iOS 26, *), let glassEffect = effect as? UIGlassEffect {
+             glassEffect.tintColor = currentTheme.colors.layerToolbarGlass.withAlphaComponent(0.5)

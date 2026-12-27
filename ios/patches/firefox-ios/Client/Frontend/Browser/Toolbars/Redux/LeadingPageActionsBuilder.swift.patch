@@ -1,0 +1,28 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/LeadingPageActionsBuilder.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/LeadingPageActionsBuilder.swift
+index 34c9bdf..571e993 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/LeadingPageActionsBuilder.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/LeadingPageActionsBuilder.swift
+@@ -15,16 +15,19 @@ enum LeadingPageActionsBuilder {
+                            isHomepage: Bool,
+                            isLoading: Bool?,
+                            hasAlternativeLocationColor: Bool,
+-                           isNovaDesignEnabled: Bool) -> [ToolbarActionConfiguration] {
++                           isNovaDesignEnabled: Bool,
++                           isCompact: Bool = false) -> [ToolbarActionConfiguration] {
+         var actions = [ToolbarActionConfiguration]()
+ 
+         // Whether the navigation toolbar is showing doesn't affect these actions — share/translate
+         // only depend on whether we're editing or on the homepage.
+         guard !isEditing, !isHomepage else { return actions }
+ 
+-        let shareAction = shareAction(enabled: isLoading == false,
+-                                      hasAlternativeLocationColor: hasAlternativeLocationColor)
+-        actions.append(shareAction)
++        // In compact pages are shared from their menu.
++        if !isCompact {
++            actions.append(shareAction(enabled: isLoading == false,
++                                       hasAlternativeLocationColor: hasAlternativeLocationColor))
++        }
+ 
+         if let translationAction = configureTranslationIcon(
+             translationConfiguration: translationConfiguration,

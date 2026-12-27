@@ -1,0 +1,21 @@
+diff --git a/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift b/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift
+index 17cf75b..ef58b87 100644
+--- a/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift
++++ b/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift
+@@ -47,14 +47,8 @@ public struct AddressToolbarUXConfiguration {
+     }
+ 
+     func addressToolbarBackgroundColor(theme: some Theme) -> UIColor {
+-        guard !isAddressBarMinimized else { return .clear }
+-
+-        let backgroundColor = isLocationTextCentered ? theme.colors.layerSurfaceLow : theme.colors.layer1
+-        if shouldBlur {
+-            return backgroundColor.withAlphaComponent(backgroundAlpha)
+-        }
+-
+-        return backgroundColor
++        // The colours of the Space lie behind it.
++        return .clear
+     }
+ 
+     func locationContainerBackgroundColor(theme: some Theme) -> UIColor {

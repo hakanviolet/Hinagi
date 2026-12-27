@@ -8,6 +8,8 @@ import Foundation
 @MainActor
 public final class Spaces {
     public private(set) var layout: Layout
+    /// Where the tab that is being opened belongs, if anybody said so.
+    public private(set) var destination: Destination?
 
     private let file: URL
     private let delay: TimeInterval
@@ -40,6 +42,15 @@ public final class Spaces {
         let write = DispatchWorkItem(block: writing(layout))
         pending = write
         writer.asyncAfter(deadline: .now() + delay, execute: write)
+    }
+
+    /// Makes sure that the tab opened by `open` lands where it should. Its cookies depend on that, so it has to be known
+    /// before the tab is there.
+    public func opening<Tab>(in destination: Destination, _ open: () -> Tab) -> Tab {
+        let outer = self.destination
+        self.destination = destination
+        defer { self.destination = outer }
+        return open()
     }
 
     /// Calls `onChange` right after every change.

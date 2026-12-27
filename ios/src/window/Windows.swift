@@ -54,7 +54,8 @@ enum Windows {
     static func begin(_ activities: Set<NSUserActivity>, in window: WindowUUID) {
         guard let start = activities.lazy.compactMap(Start.init).first else { return }
         AppEventQueue.wait(for: .tabRestoration(window)) {
-            ensureMainThread { begin(start, in: window) }
+            // Without tabs to bring back that is the case before the window is known to the others.
+            DispatchQueue.main.async { begin(start, in: window) }
         }
     }
 

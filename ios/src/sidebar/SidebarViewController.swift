@@ -24,7 +24,8 @@ struct PageState: Equatable {
         let view = tab.webView
         label = siteLabel(url)
         isSite = siteOf(url) != nil
-        isSecure = url.hasPrefix("https:") && view?.hasOnlySecureContent != false
+        // What a page consists of is only known once it is there.
+        isSecure = url.hasPrefix("https:") && (view?.hasOnlySecureContent != false || view?.isLoading == true)
         canGoBack = view?.canGoBack == true
         canGoForward = view?.canGoForward == true
         progress = view?.isLoading == true ? view?.estimatedProgress : nil

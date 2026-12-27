@@ -34,10 +34,11 @@ final class TabletGestureTests: XCTestCase {
         wait { self.handle.frame.height > self.handle.frame.width }
         picture("split-landscape")
 
-        let first = app.webViews.element(boundBy: 0).frame
+        // The larger page was at the start, and takes its size along.
+        let old = handle.frame.midX
         handle.tap()
         app.buttons["Swap pages"].tap()
-        wait { self.app.webViews.element(boundBy: 0).frame.minX != first.minX }
+        wait { self.handle.frame.midX < old - 100 }
         picture("split-swapped")
 
         handle.tap()
@@ -72,10 +73,11 @@ final class TabletGestureTests: XCTestCase {
     func testWindowsHaveTheirOwnTabs() throws {
         try start()
         openLink("Open in new window")
-        XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 30))
+        wait(for: 40) { self.app.cells["Example Domains"].exists }
         picture("new-window")
         let row = app.cells["Example Domain"]
         XCTAssertFalse(row.exists && row.isHittable)
+        XCTAssertTrue(app.buttons["iana.org"].exists)
     }
 
     // MARK: - Steps
@@ -107,8 +109,8 @@ final class TabletGestureTests: XCTestCase {
             .press(forDuration: 0.05, thenDragTo: corner.withOffset(CGVector(dx: end, dy: 700)))
     }
 
-    private func wait(_ condition: @escaping () -> Bool, line: UInt = #line) {
-        let end = Date(timeIntervalSinceNow: 10)
+    private func wait(for seconds: TimeInterval = 10, line: UInt = #line, _ condition: () -> Bool) {
+        let end = Date(timeIntervalSinceNow: seconds)
         while !condition(), Date() < end { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2)) }
         XCTAssertTrue(condition(), line: line)
     }

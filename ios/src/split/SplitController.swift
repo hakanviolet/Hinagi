@@ -140,6 +140,7 @@ final class SplitController {
         guard let page else { return observations = [] }
         observations = [
             page.observe(\.url) { [weak self] _, _ in ensureMainThread { self?.update() } },
+            page.observe(\.isLoading) { [weak self] _, _ in ensureMainThread { self?.update() } },
             page.observe(\.hasOnlySecureContent) { [weak self] _, _ in ensureMainThread { self?.update() } },
         ]
     }

@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  # A new commit does not stop the build of the one before, its pictures are wanted as well.
+  group: ios-${{ github.sha }}
 
 jobs:
   simulator:

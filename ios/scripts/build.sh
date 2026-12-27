@@ -5,14 +5,22 @@
 #
 # Builds Hinagi for the simulator. The app ends up in build/. Needs a Mac with Xcode.
 #
-# With "test" it runs Hinagi's own tests instead, on the simulator in DESTINATION.
+# With "test" it runs Hinagi's own tests instead, on the simulator in DESTINATION. With "gestures" it runs those that use
+# the app the way a hand would, and leaves their pictures in build/gestures/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 mkdir -p build
 # No certificate is needed for the simulator, but without a signature the app and its extensions could not share files.
+own() { # folder, target
+    sed -n "s/^final class \(.*\): .*/-only-testing:$2\/\1/p" "$1"/*.swift
+}
 if [ "${1:-build}" = test ]; then
-    action=(test -testPlan UnitTest $(sed -n 's/^final class \(.*\): .*/-only-testing:ClientTests\/\1/p' tests/*.swift))
+    action=(test -testPlan UnitTest $(own tests ClientTests))
+elif [ "${1:-build}" = gestures ]; then
+    rm -rf build/gestures build/gestures.xcresult
+    trap 'xcrun xcresulttool export attachments --path build/gestures.xcresult --output-path build/gestures' EXIT
+    action=(test -testPlan AccessibilityTestPlan -resultBundlePath build/gestures.xcresult $(own ui-tests XCUITests))
 else
     action=(build)
 fi

@@ -208,7 +208,8 @@ def without_stickers(text):
 
 
 def with_own_sources(text):
-    """Hinagi's own code lies outside of Firefox: src/ goes into the app, tests/ into its tests, HinagiKit/ into both."""
+    """Hinagi's own code lies outside of Firefox: src/ goes into the app, tests/ and ui-tests/ into its tests, HinagiKit/
+    into the app and the former."""
     def key(number):
         return f"48494E414749{number:012X}"
 
@@ -230,7 +231,7 @@ def with_own_sources(text):
         found = re.search(rf"^\t\t([0-9A-F]{{24}}) /\* {name} \*/ = \{{\n\t\t\tisa = PBXNativeTarget;", text, re.MULTILINE)
         return found[1] if found else stop(f"there is no target {name}")
 
-    package, product, linked, code, tests = (key(number) for number in range(1, 6))
+    package, product, linked, code, tests, gestures = (key(number) for number in range(1, 7))
     client = target("Client")
     main_group = re.search(r"mainGroup = (\w+);", text)[1]
     frameworks = re.search(rf"\t\t{client} /\* Client \*/ = \{{.*?(\w{{24}}) /\* Frameworks \*/", text, re.DOTALL)[1]
@@ -244,7 +245,9 @@ def with_own_sources(text):
     listed(main_group, "children", f"{package} /* HinagiKit */")
     listed(client, "packageProductDependencies", f"{product} /* HinagiKit */")
     listed(frameworks, "files", f"{linked} /* HinagiKit in Frameworks */")
-    for identifier, folder, owner in ((code, "src", client), (tests, "tests", target("ClientTests"))):
+    for identifier, folder, owner in (
+        (code, "src", client), (tests, "tests", target("ClientTests")), (gestures, "ui-tests", target("XCUITests")),
+    ):
         section("PBXFileSystemSynchronizedRootGroup", f"\t\t{identifier} /* {folder} */ = {{"
                 "isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); "
                 f'name = "Hinagi {folder}"; path = ../../{folder}; sourceTree = "<group>"; }};\n')

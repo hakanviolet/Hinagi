@@ -92,14 +92,6 @@ if [[ $device == iPad* ]]; then
     visit space-editor space-editor-ipad
     again
     visit split-view split-view-ipad
-    # Turning the device takes the Simulator's own window, which may not be there.
-    open -a Simulator
-    sleep 10
-    osascript -e 'tell application "Simulator" to activate' \
-        -e 'tell application "System Events" to key code 123 using command down' & turning=$!
-    sleep 10
-    kill "$turning" 2>/dev/null || true
-    shoot landscape-ipad 5
     xcrun simctl terminate "$device" "$bundle"
 
     xcrun simctl spawn "$device" defaults write "$bundle" hinagi.compact -bool true

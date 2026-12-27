@@ -84,3 +84,36 @@ jobs:
           name: test-log
           path: ios/build/xcodebuild.log
           retention-days: 7
+
+  gestures:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unpack Firefox and apply the patches
+        run: ios/scripts/bootstrap.sh
+
+      - name: Use it on an iPad
+        env:
+          DESTINATION: platform=iOS Simulator,name=iPad Pro 13-inch (M5)
+          RENDERER: github-actions
+        run: ios/scripts/build.sh gestures
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gestures
+          path: ios/build/gestures
+          retention-days: 7
+
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gestures-log
+          path: ios/build/xcodebuild.log
+          retention-days: 7

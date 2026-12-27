@@ -149,6 +149,8 @@ def identifiers():
         (r"\t\t<dict>\n(?:\t\t\t.*\n){4}\t\t\t<key>UIApplicationShortcutItemType</key>\n\t\t\t<string>.*\.AppIcon</string>\n"
          r"\t\t</dict>\n", ""),
         (r"\t\t<string>remote-notification</string>\n", ""),
+        # What a new window starts with, see src/window/Windows.swift.
+        (r"^(\t<key>NSUserActivityTypes</key>\n\t<array>\n)", r"\1\t\t<string>app.hinagi.window</string>\n"),
     )
     change(APP / "Extensions/ShareTo/ShareViewController.swift", (r'"firefox://open-', f'"{FORK["urlScheme"]}://open-'))
 

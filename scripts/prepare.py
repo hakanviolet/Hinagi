@@ -27,6 +27,8 @@ OBJDIR = ENGINE / "obj-hinagi"
 MAVEN_REPOSITORIES = {
     "mozilla": "https://maven.mozilla.org/maven2/",
     "google": "https://maven.google.com/",
+    # Google's copy of Maven Central. Central itself turns away machines that share their address with many others.
+    "central-copy": "https://maven-central.storage-download.googleapis.com/maven2/",
     "central": "https://repo.maven.apache.org/maven2/",
     "plugins": "https://plugins.gradle.org/m2/",
 }

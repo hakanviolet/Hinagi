@@ -38,7 +38,7 @@ Uygulama kendini güncellemez, ama yeni bir sürüm çıkınca kenar çubuğunda
 [Obtainium](https://github.com/ImranR98/Obtainium), GitHub'daki sürümleri izleyen, yenilerini haber veren ve kuran ücretsiz bir uygulamadır. Böylece Firefox'un güvenlik düzeltmeleri, siz aramadan size ulaşır.
 
 1. Obtainium'u kurun.
-2. Telefonda [Hinagi'yi Obtainium'a ekle](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/hakanviolet/Hinagi) bağlantısını açın. Ya da Obtainium'da uygulama ekleme sayfasına `https://github.com/hakanviolet/Hinagi` yazın.
+2. Telefonda [Hinagi'yi Obtainium'a ekle](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fhakanviolet%2FHinagi) bağlantısını açın. Ya da Obtainium'da uygulama ekleme sayfasına `https://github.com/hakanviolet/Hinagi` yazın.
 3. Uygulamayı ekleyip oradan kurun.
 
 Hinagi'yi daha önce Releases sayfasından kurduysanız da aynı şekilde ekleyebilirsiniz, sekmeleriniz ve alanlarınız kalır. Hinagi'nin kendi sürüm bildirimini bundan sonra kapatabilirsiniz.

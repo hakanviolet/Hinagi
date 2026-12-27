@@ -13,20 +13,11 @@ bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist"
 mkdir -p build/screenshots
 
 scheme=$(/usr/libexec/PlistBuddy -c "Print CFBundleURLTypes:0:CFBundleURLSchemes:1" "$app/Info.plist")
-udid=$(xcrun simctl list devices available -j | python3 -c "
-import json, sys
-print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'] == sys.argv[1]))" "$device")
+device=$(scripts/simulator.sh "$device")
 
-# iOS would ask whether the address may be opened in Hinagi, and nobody is there to answer.
-xcrun simctl shutdown "$udid" 2>/dev/null || true
-approvals="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/Preferences/com.apple.launchservices.schemeapproval.plist"
-mkdir -p "$(dirname "$approvals")"
-python3 -c "
-import plistlib, sys
-plistlib.dump({'com.apple.CoreSimulator.CoreSimulatorBridge-->' + sys.argv[2]: sys.argv[3]}, open(sys.argv[1], 'wb'))" "$approvals" "$scheme" "$bundle"
-
-device=$udid
-xcrun simctl boot "$device"
+# Every step is logged with the seconds that have passed.
+PS4='+ ${SECONDS}s '
+set -x
 xcrun simctl bootstatus "$device" -b > /dev/null
 xcrun simctl install "$device" "$app"
 

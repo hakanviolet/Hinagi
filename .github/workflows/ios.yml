@@ -24,6 +24,9 @@ jobs:
       - name: Unpack Firefox and apply the patches
         run: ios/scripts/bootstrap.sh
 
+      - name: Start the simulator
+        run: ios/scripts/simulator.sh
+
       - name: Build
         env:
           RENDERER: github-actions

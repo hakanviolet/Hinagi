@@ -13,6 +13,12 @@ final class TabSpacesTests: TabManagerTestsBase {
     private let homeId = UUID().uuidString
     private let workId = UUID().uuidString
 
+    override func tearDown() async throws {
+        try await super.tearDown()
+        // What a test has set going may still ask for the app's services when it is over.
+        await DependencyHelperMock().bootstrapDependencies(injectedProfile: MockProfile())
+    }
+
     private func makeSpaces() -> Spaces {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)/spaces.json")
         return Spaces(file: file, delay: 60, initial: {

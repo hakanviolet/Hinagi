@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/build.gradle b/mobile/android/fenix/app/build.gradle
-index 4e2a7445..7d5f2e38 100644
+index 4e2a7445..9af9142d 100644
 --- a/mobile/android/fenix/app/build.gradle
 +++ b/mobile/android/fenix/app/build.gradle
 @@ -1,6 +1,12 @@
@@ -35,17 +35,18 @@ index 4e2a7445..7d5f2e38 100644
          minSdk config.minSdkVersion
          targetSdk config.targetSdkVersion
          versionCode 1
-@@ -58,6 +68,9 @@ android {
+@@ -58,6 +68,10 @@ android {
          testInstrumentationRunnerArguments clearPackageData: 'true'
          testInstrumentationRunnerArguments "detect-leaks": 'true'
          resValue "bool", "IS_DEBUG", "false"
 +        buildConfigField "String", "HINAGI_VERSION", "\"${hinagiFork.version}\""
++        buildConfigField "String", "HINAGI_REPOSITORY", "\"${hinagiFork.repository}\""
 +        // For the launcher shortcuts, which have to name the app they belong to.
 +        resValue "string", "hinagi_package", hinagiFork.applicationId
          buildConfigField "boolean", "USE_RELEASE_VERSIONING", "false"
          // Blank in debug builds so that tests are deterministic.
          buildConfigField "String", "VCS_HASH", "\"\""
-@@ -111,8 +124,9 @@ android {
+@@ -111,8 +125,9 @@ android {
          debug {
              shrinkResources = false
              minifyEnabled = false
@@ -56,7 +57,7 @@ index 4e2a7445..7d5f2e38 100644
              pseudoLocalesEnabled = true
          }
          nightly releaseTemplate >> {
-@@ -143,20 +157,23 @@ android {
+@@ -143,20 +158,23 @@ android {
          }
          release releaseTemplate >> {
              buildConfigField "boolean", "USE_RELEASE_VERSIONING", "true"
@@ -90,7 +91,7 @@ index 4e2a7445..7d5f2e38 100644
          }
          benchmark releaseTemplate >> {
              initWith buildTypes.nightly
-@@ -186,6 +203,9 @@ android {
+@@ -186,6 +204,9 @@ android {
          // manifest.template.json is converted to manifest.json at build time.
          // No need to package the template in the APK.
          ignoreAssetsPattern = "manifest.template.json"
@@ -100,7 +101,7 @@ index 4e2a7445..7d5f2e38 100644
      }
  
      testOptions {
-@@ -204,6 +224,10 @@ android {
+@@ -204,6 +225,10 @@ android {
                  maxParallelForks = (project.findProperty("testForks") ?: "1").toInteger()
                  maxHeapSize = "3072m"
                  minHeapSize = "1024m"
@@ -111,7 +112,7 @@ index 4e2a7445..7d5f2e38 100644
              }
              includeAndroidResources = true
              returnDefaultValues = true
-@@ -211,6 +235,23 @@ android {
+@@ -211,6 +236,23 @@ android {
      }
  
      sourceSets {
@@ -135,7 +136,7 @@ index 4e2a7445..7d5f2e38 100644
          androidTest {
              resources.srcDirs += ['src/androidTest/resources']
              assets.srcDirs += files("$projectDir/schemas".toString())
-@@ -221,7 +262,13 @@ android {
+@@ -221,7 +263,13 @@ android {
          // rather than the test apk.
          // Added to the debug and other test builds, so they never reach a shipping build.
          debug {
@@ -150,7 +151,7 @@ index 4e2a7445..7d5f2e38 100644
          }
          if (project.hasProperty("testBuildType")) {
              named(project.property("testBuildType")) {
-@@ -244,7 +291,9 @@ android {
+@@ -244,7 +292,9 @@ android {
              // As gradle is unable to pick the right apk to install when multiple apks are generated
              // while running benchmark tests or generating baseline profiles. To circumvent this,
              // this flag is passed to make sure only one apk is generated so gradle can pick that one.
@@ -161,7 +162,7 @@ index 4e2a7445..7d5f2e38 100644
                  include "arm64-v8a"
              } else {
                  include "armeabi-v7a", "arm64-v8a", "x86_64"
-@@ -305,9 +354,7 @@ androidComponents {
+@@ -305,9 +355,7 @@ androidComponents {
              // The Google Play Store does not allow multiple APKs for the same app that all have the
              // same version code. Therefore we need to have different version codes for our ARM and x86
              // builds.
@@ -172,7 +173,7 @@ index 4e2a7445..7d5f2e38 100644
              project.logger.debug("versionName override: $versionName")
  
              variant.outputs.each { output ->
-@@ -329,6 +376,102 @@ androidComponents {
+@@ -329,6 +377,102 @@ androidComponents {
      }
  }
  
@@ -275,7 +276,7 @@ index 4e2a7445..7d5f2e38 100644
  androidComponents {
      onVariants(selector().all()) { variant ->
          tasks.register("writeRuntimeDependencies${variant.name.capitalize()}", WriteRuntimeDependencies) {
-@@ -348,8 +491,9 @@ androidComponents {
+@@ -348,8 +492,9 @@ androidComponents {
  // -------------------------------------------------------------------------------------------------
  
  android.defaultConfig.with {
@@ -287,7 +288,7 @@ index 4e2a7445..7d5f2e38 100644
  
      // Reading the sentry token from a local file (if it exists). In a release task on taskcluster it will be available.
      buildConfigField 'String', 'SENTRY_TOKEN', 'null'
-@@ -472,7 +616,8 @@ nimbus {
+@@ -472,7 +617,8 @@ nimbus {
      // If nimbus's channels were accurately set up well for this project, then this
      // shouldn't be needed.
      channels = [
@@ -297,7 +298,7 @@ index 4e2a7445..7d5f2e38 100644
              nightly: "nightly",
              beta: "beta",
              release: "release",
-@@ -481,7 +626,6 @@ nimbus {
+@@ -481,7 +627,6 @@ nimbus {
  }
  
  dependencies {
@@ -305,7 +306,7 @@ index 4e2a7445..7d5f2e38 100644
      implementation project(':components:browser-engine-gecko')
      implementation project(':components:compose-awesomebar')
      implementation project(':components:compose-base')
-@@ -823,6 +967,8 @@ ${f.text}"""
+@@ -823,6 +968,8 @@ ${f.text}"""
  }
  
  def getSupportedLocales() {
@@ -314,7 +315,7 @@ index 4e2a7445..7d5f2e38 100644
      // This isn't running as a task, instead the array is build when the gradle file is parsed.
      // https://github.com/mozilla-mobile/fenix/issues/14175
      def foundLocales = new StringBuilder()
-@@ -832,7 +978,9 @@ def getSupportedLocales() {
+@@ -832,7 +979,9 @@ def getSupportedLocales() {
          if (details.file.path.endsWith("${File.separator}strings.xml")) {
              def languageCode = details.file.parent.tokenize(File.separator).last().replaceAll('values-', '').replaceAll('-r', '-')
              languageCode = (languageCode == "values") ? "en-US" : languageCode
@@ -325,7 +326,7 @@ index 4e2a7445..7d5f2e38 100644
          }
      }
  
-@@ -845,8 +993,7 @@ mozilla {
+@@ -845,8 +994,7 @@ mozilla {
      ktfmtSourcePaths = ["src/**/*.kt", "!**/build/**/*.kt"]
      detektSourcePaths = [
          "**/src/**/*.kt",

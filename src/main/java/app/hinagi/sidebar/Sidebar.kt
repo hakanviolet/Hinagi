@@ -4,6 +4,7 @@
 
 package app.hinagi.sidebar
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -77,9 +78,16 @@ import org.mozilla.fenix.R
  * It has no background of its own, because it is meant to lie on the backdrop.
  *
  * @param canUndo Whether to offer bringing back what was closed last.
+ * @param newVersion A version of the app that is newer than this one.
  */
 @Composable
-fun Sidebar(model: SidebarModel, actions: SidebarActions, canUndo: Boolean, modifier: Modifier = Modifier) {
+fun Sidebar(
+    model: SidebarModel,
+    actions: SidebarActions,
+    canUndo: Boolean,
+    modifier: Modifier = Modifier,
+    newVersion: String? = null,
+) {
     Column(modifier.fillMaxSize().padding(horizontal = 10.dp)) {
         Controls(model.page, actions)
         Address(model.page, actions)
@@ -125,6 +133,9 @@ fun Sidebar(model: SidebarModel, actions: SidebarActions, canUndo: Boolean, modi
             }
         }
 
+        AnimatedContent(newVersion, label = "new version") { version ->
+            if (version != null) NewVersion(version, actions)
+        }
         AnimatedVisibility(
             visible = canUndo,
             enter = fadeIn() + expandVertically(),
@@ -278,6 +289,34 @@ private fun UndoOffer(onUndo: () -> Unit) {
     ) {
         Text(stringResource(R.string.hinagi_closed), Modifier.weight(1f), look.inkMuted, style = Type.row)
         Text(stringResource(R.string.hinagi_undo), color = look.ink, style = Type.heading)
+    }
+}
+
+/** Tells that there is a newer version of the app, until it is installed or not wanted. */
+@Composable
+private fun NewVersion(version: String, actions: SidebarActions) {
+    val look = LocalLook.current
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .clip(RoundedCornerShape(Sizes.controlCorner))
+                .background(look.pebble)
+                .clickable(role = Role.Button, onClick = actions::showNewVersion)
+                .padding(start = 14.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 9.dp)) {
+            Text(stringResource(R.string.hinagi_update, version), color = look.ink, style = Type.heading)
+            Text(stringResource(R.string.hinagi_update_note), color = look.inkMuted, style = Type.label)
+        }
+        IconPebble(
+            icon = iconsR.drawable.mozac_ic_cross_24,
+            label = stringResource(R.string.hinagi_update_dismiss),
+            iconSize = 18.dp,
+            tint = look.inkMuted,
+            onClick = actions::dismissNewVersion,
+        )
     }
 }
 

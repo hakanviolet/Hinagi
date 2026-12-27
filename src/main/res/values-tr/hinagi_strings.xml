@@ -20,6 +20,9 @@
     <string name="hinagi_synced_tabs">Diğer cihazlardaki sekmeler</string>
     <string name="hinagi_closed">Sekme kapatıldı</string>
     <string name="hinagi_undo">Geri al</string>
+    <string name="hinagi_update">Hinagi %1$s çıktı</string>
+    <string name="hinagi_update_note">Yeniliklere bakın</string>
+    <string name="hinagi_update_dismiss">Bu sürümü gösterme</string>
 
     <!-- Page menu. Leads from the extensions in the menu to the screen where they are switched off or removed. -->
     <string name="hinagi_menu_manage">Yönet</string>
@@ -108,6 +111,8 @@
     <string name="hinagi_settings_sidebar">Kenar çubuğu</string>
     <string name="hinagi_settings_compact">Kompakt mod</string>
     <string name="hinagi_settings_compact_note">Kenar çubuğu büyük ekranlarda da yoldan çekilir.</string>
+    <string name="hinagi_settings_updates">Yeni sürümleri haber ver</string>
+    <string name="hinagi_settings_updates_note">Günde bir kez GitHub\'a sorar. Kurmak size kalır.</string>
 
     <!-- Below a date or a time that was chosen for a page. The translation said that it had been set already. -->
     <string name="mozac_feature_prompts_set_date">Seç</string>

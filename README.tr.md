@@ -31,7 +31,7 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 
 `hinagi-<sürüm>-arm64-v8a.apk` dosyasını telefonda [Releases](../../releases) sayfasından indirip açın. Android, tarayıcıya veya dosya yöneticisine "bilinmeyen uygulama yükleme" izni vermenizi ister. Android 8.0 veya üstü gerekir.
 
-Uygulama kendini güncellemez. Yeni bir sürümü eskisinin üzerine kurabilmek için ikisi de aynı anahtarla imzalanmış olmalıdır.
+Uygulama kendini güncellemez, ama yeni bir sürüm çıkınca kenar çubuğunda haber verir. Bunun için günde bir kez, çerez göndermeden GitHub'a sorar. GitHub, her ziyarette olduğu gibi IP adresinizi görür. *Ayarlar → Yeni sürümleri haber ver* ile kapatılır. Yeni bir sürümü eskisinin üzerine kurabilmek için ikisi de aynı anahtarla imzalanmış olmalıdır.
 
 ## Derleme
 
@@ -89,7 +89,7 @@ GitHub bunları şifreli saklar ve yalnızca bu iş akışı okur. Anahtarın ta
 | `scripts` | İndirme, derleme, test, bu sayfanın görüntülerini çizme |
 | `docs` | Web sitesi ve `docs/screens` içinde o görüntüler |
 | `.github` | Test ve yayımlama iş akışları |
-| `fork.json` | Sürümler, diller ve kaynaktan çıkarılan dosyalar |
+| `fork.json` | Sürümler, diller, yeni sürümlerin sorulduğu depo ve kaynaktan çıkarılan dosyalar |
 | `engine` | Firefox'un kaynağı. `bootstrap.sh` oluşturur, depoya girmez |
 
 `engine` içindeki bir dosyayı değiştirdikten sonra `scripts/export-patches.py` değişikliği `patches` klasörüne yazar.

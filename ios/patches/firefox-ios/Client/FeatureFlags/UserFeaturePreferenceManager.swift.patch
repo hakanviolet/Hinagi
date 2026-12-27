@@ -1,0 +1,16 @@
+diff --git a/firefox-ios/Client/FeatureFlags/UserFeaturePreferenceManager.swift b/firefox-ios/Client/FeatureFlags/UserFeaturePreferenceManager.swift
+index 063fa6f..85da8cc 100644
+--- a/firefox-ios/Client/FeatureFlags/UserFeaturePreferenceManager.swift
++++ b/firefox-ios/Client/FeatureFlags/UserFeaturePreferenceManager.swift
+@@ -51,9 +51,9 @@ final class UserFeaturePreferenceManager: UserFeaturePreferring, @unchecked Send
+         // Even when this feature is on in Nimbus, the user preference default value should be false
+         if flag == .aiKillSwitch || flag == .vpnFeature {
+             return false
+-        // This feature has no nimbus configuration anymore, the default value should be false
++        // Nothing sponsored
+         } else if flag == .hntSponsoredShortcuts {
+-            return true
++            return false
+         } else {
+             return backendLayer.checkNimbusConfigFor(flag, with: prefs)
+         }

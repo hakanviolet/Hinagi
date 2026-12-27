@@ -1,0 +1,13 @@
+diff --git a/firefox-ios/bin/add-browser-data-transfer-activities.sh b/firefox-ios/bin/add-browser-data-transfer-activities.sh
+index d130171..44bfdae 100755
+--- a/firefox-ios/bin/add-browser-data-transfer-activities.sh
++++ b/firefox-ios/bin/add-browser-data-transfer-activities.sh
+@@ -13,7 +13,7 @@ configuration="$1"
+ plist="$2"
+ 
+ case "$configuration" in
+-    Debug|FirefoxBeta) ;;
++    FirefoxBeta) ;;
+     *) exit 0 ;;
+ esac
+ 

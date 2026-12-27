@@ -1,0 +1,25 @@
+{
+  "name": "Hinagi",
+  "bundleId": "app.hinagi.browser",
+  "urlScheme": "hinagi",
+  "version": "0.1.0",
+  "languages": [
+    "en",
+    "en-US",
+    "tr"
+  ],
+  "firefox": {
+    "version": "162.1.1",
+    "source": "https://codeload.github.com/mozilla-mobile/firefox-ios/tar.gz/refs/tags/firefox-v162.1.1",
+    "sha256": "12aa9d533360908147f7b0cedd4f428a29c5209cb96815bdd8e4442b5286dcba"
+  },
+  "nimbusScript": {
+    "source": "https://raw.githubusercontent.com/mozilla/application-services/a6b1d205afbf7cf118051ce97705ceb1c69288c2/components/nimbus/ios/scripts/nimbus-fml.sh",
+    "sha256": "443a72235811e6367914f80b2eacc900d55913442cb9d594930170e0e2cc5da4"
+  },
+  "remove": [
+    "firefox-ios/Client/Assets/easterEggGif.gif",
+    "firefox-ios/Client/Assets/LiquidGlassAppIcons/AppIcon_*.icon",
+    "firefox-ios/Client/Assets/AppIcons.xcassets/AppIcon_*.appiconset"
+  ]
+}

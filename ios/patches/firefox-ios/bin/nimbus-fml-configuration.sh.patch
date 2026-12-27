@@ -1,0 +1,14 @@
+diff --git a/firefox-ios/bin/nimbus-fml-configuration.sh b/firefox-ios/bin/nimbus-fml-configuration.sh
+index 2a61997..e5f83f2 100644
+--- a/firefox-ios/bin/nimbus-fml-configuration.sh
++++ b/firefox-ios/bin/nimbus-fml-configuration.sh
+@@ -11,7 +11,8 @@
+ CHANNEL=
+ case "${CONFIGURATION}" in
+     Debug)
+-        CHANNEL="developer"
++        # Features that Mozilla only tries out are not for Hinagi, not even while it is being worked on.
++        CHANNEL="release"
+         ;;
+     Fennec_Enterprise)
+         CHANNEL="developer"

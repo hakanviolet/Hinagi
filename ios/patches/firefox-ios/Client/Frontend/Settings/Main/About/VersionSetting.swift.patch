@@ -1,0 +1,13 @@
+diff --git a/firefox-ios/Client/Frontend/Settings/Main/About/VersionSetting.swift b/firefox-ios/Client/Frontend/Settings/Main/About/VersionSetting.swift
+index 60c0ced..c2fbc67 100644
+--- a/firefox-ios/Client/Frontend/Settings/Main/About/VersionSetting.swift
++++ b/firefox-ios/Client/Frontend/Settings/Main/About/VersionSetting.swift
+@@ -10,7 +10,7 @@ import Shared
+ class VersionSetting: Setting {
+     private weak var settingsDelegate: DebugSettingsDelegate?
+ 
+-    private var versionString = "\(AppName.shortName) \(AppInfo.appVersion) (\(AppInfo.buildNumber))"
++    private var versionString = "\(AppName.shortName) \(AppInfo.hinagiVersion) (Firefox \(AppInfo.appVersion))"
+ 
+     override var accessibilityIdentifier: String? {
+         return AccessibilityIdentifiers.Settings.Version.title

@@ -270,6 +270,8 @@ private final class NewTabCell: SidebarCell {
         title.text = Words.newTab.text
         plus.setContentHuggingPriority(.required, for: .horizontal)
         row([plus, title], insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)).spacing = 10
+        isAccessibilityElement = true
+        accessibilityLabel = Words.newTab.text
         accessibilityTraits = .button
     }
 

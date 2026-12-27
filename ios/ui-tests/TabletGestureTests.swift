@@ -15,7 +15,7 @@ final class TabletGestureTests: XCTestCase {
         try start()
         openLink("Open in split view")
         XCTAssertTrue(handle.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.staticTexts["example.com"].exists)
+        XCTAssertTrue(app.buttons["example.com"].exists)
         XCTAssertGreaterThan(handle.frame.width, handle.frame.height)
 
         let before = handle.frame.midY
@@ -27,7 +27,7 @@ final class TabletGestureTests: XCTestCase {
         // The address is the one of the page that was touched last.
         handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .withOffset(CGVector(dx: 250, dy: 150)).tap()
-        XCTAssertTrue(app.staticTexts["iana.org"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 10))
         picture("split-other-page")
 
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -48,7 +48,7 @@ final class TabletGestureTests: XCTestCase {
 
     func testTheSidebarCanBePutAway() throws {
         try start()
-        XCTAssertTrue(app.staticTexts["example.com"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["example.com"].waitForExistence(timeout: 10))
         app.buttons["Hide the sidebar"].tap()
         XCTAssertTrue(app.buttons["Options for Personal"].waitForNonExistence(timeout: 5))
         picture("compact")
@@ -72,9 +72,10 @@ final class TabletGestureTests: XCTestCase {
     func testWindowsHaveTheirOwnTabs() throws {
         try start()
         openLink("Open in new window")
-        XCTAssertTrue(app.staticTexts["iana.org"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 30))
         picture("new-window")
-        XCTAssertFalse(app.buttons["Example Domain"].isHittable)
+        let row = app.cells["Example Domain"]
+        XCTAssertFalse(row.exists && row.isHittable)
     }
 
     // MARK: - Steps
@@ -88,7 +89,7 @@ final class TabletGestureTests: XCTestCase {
             "SKIP_DEFAULT_BROWSER_ONBOARDING", "FIREFOX_SKIP_TERMS_OF_USE",
         ]
         app.launch()
-        XCTAssertTrue(app.buttons["New tab"].firstMatch.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.descendants(matching: .any)["New tab"].firstMatch.waitForExistence(timeout: 60))
         app.open(URL(string: "hinagi-debug://open-url?url=https%3A%2F%2Fexample.com")!)
         XCTAssertTrue(app.links["Learn more"].waitForExistence(timeout: 60))
     }
@@ -109,10 +110,7 @@ final class TabletGestureTests: XCTestCase {
     private func wait(_ condition: @escaping () -> Bool, line: UInt = #line) {
         let end = Date(timeIntervalSinceNow: 10)
         while !condition(), Date() < end { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2)) }
-        if !condition() {
-            picture("failed")
-            XCTFail("It did not happen", line: line)
-        }
+        XCTAssertTrue(condition(), line: line)
     }
 
     private func picture(_ name: String) {

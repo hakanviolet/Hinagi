@@ -38,7 +38,7 @@ The app does not update itself, but the sidebar says when a new version is out. 
 [Obtainium](https://github.com/ImranR98/Obtainium) is a free app that watches the releases on GitHub, tells you about new ones and installs them. That way you get Firefox's security fixes without looking for them yourself.
 
 1. Install Obtainium.
-2. On the phone, open [Add Hinagi to Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/hakanviolet/Hinagi). Or choose *Add App* in Obtainium and enter `https://github.com/hakanviolet/Hinagi`.
+2. On the phone, open [Add Hinagi to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fhakanviolet%2FHinagi). Or choose *Add App* in Obtainium and enter `https://github.com/hakanviolet/Hinagi`.
 3. Add the app and install it from there.
 
 If you already installed Hinagi from Releases, you can add it the same way and keep your tabs and Spaces. You can then turn off Hinagi's own notice about new versions.

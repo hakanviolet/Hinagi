@@ -1,0 +1,37 @@
+# What is new in Hinagi
+
+All versions so far are built on Firefox 162.0.2.
+
+## 0.1.7
+
+- The sidebar tells you when a new version is out, and a tap takes you to it. Hinagi asks GitHub once a day, without cookies. *Settings → Tell me about new versions* turns that off.
+
+## 0.1.6
+
+- Open several windows at once, each with its own tab and Space. They sit side by side on a phone or tablet, or freely on a desktop such as Samsung DeX.
+- Open a window from the menu of a tab, a link or a Space, or from the app's icon.
+
+## 0.1.5
+
+- Deleting a Space that has its own logins now deletes its cookies and site data as well. Before, they stayed on the device. Hinagi mentions the logins before you confirm.
+
+## 0.1.4
+
+- Extensions open on a small card over the page instead of taking up the whole screen. Their settings pages still open in full size.
+- In split view, taps close to the handle reach the page. Only the middle of the handle opens its menu.
+- In split view, the refresh sign appears on the page that is being refreshed.
+
+## 0.1.3
+
+This version is about security.
+
+- Addresses are shortened so that the name of the site stays readable, and a page has a harder time passing itself off as another.
+- Peek and split view show whether the connection is secure.
+- Spaces with their own logins are kept apart more strictly. A tab you move between such Spaces is loaded again with the logins of its new Space.
+- The buttons that allow an extension, a site permission or a security key no longer react while another app covers them.
+- A link to a file no longer leaves an empty tab behind when you open it in Peek.
+- Each release comes with `SHA256SUMS`, to check your download against.
+
+## 0.1.2
+
+The first public version: a sidebar with vertical tabs, Spaces, Essentials, Peek, split view and the Space editor, in English and Turkish.

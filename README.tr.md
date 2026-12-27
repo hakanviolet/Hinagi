@@ -33,6 +33,16 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 
 Uygulama kendini güncellemez, ama yeni bir sürüm çıkınca kenar çubuğunda haber verir. Bunun için günde bir kez, çerez göndermeden GitHub'a sorar. GitHub, her ziyarette olduğu gibi IP adresinizi görür. *Ayarlar → Yeni sürümleri haber ver* ile kapatılır. Yeni bir sürümü eskisinin üzerine kurabilmek için ikisi de aynı anahtarla imzalanmış olmalıdır.
 
+### Obtainium ile
+
+[Obtainium](https://github.com/ImranR98/Obtainium), GitHub'daki sürümleri izleyen, yenilerini haber veren ve kuran ücretsiz bir uygulamadır. Böylece Firefox'un güvenlik düzeltmeleri, siz aramadan size ulaşır.
+
+1. Obtainium'u kurun.
+2. Telefonda [Hinagi'yi Obtainium'a ekle](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/hakanviolet/Hinagi) bağlantısını açın. Ya da Obtainium'da uygulama ekleme sayfasına `https://github.com/hakanviolet/Hinagi` yazın.
+3. Uygulamayı ekleyip oradan kurun.
+
+Hinagi'yi daha önce Releases sayfasından kurduysanız da aynı şekilde ekleyebilirsiniz, sekmeleriniz ve alanlarınız kalır. Hinagi'nin kendi sürüm bildirimini bundan sonra kapatabilirsiniz.
+
 ## Derleme
 
 Gerekenler: Linux veya macOS, JDK 25, Python 3, Git, yaklaşık 20 GB boş disk, 16 GB bellek ve `ANDROID_HOME` ile gösterilen bir Android SDK (`platforms;android-37.2`, `build-tools;37.0.0`).
@@ -87,6 +97,7 @@ GitHub bunları şifreli saklar ve yalnızca bu iş akışı okur. Anahtarın ta
 | `src/test` | Testler ve ekran görüntüsü alan sahneler |
 | `patches` | Firefox'un dosyalarındaki değişiklikler, dosya başına bir yama |
 | `scripts` | İndirme, derleme, test, bu sayfanın görüntülerini çizme |
+| `CHANGELOG.md` | Her sürümdeki yenilikler (İngilizce) |
 | `docs` | Web sitesi ve `docs/screens` içinde o görüntüler |
 | `.github` | Test ve yayımlama iş akışları |
 | `fork.json` | Sürümler, diller, yeni sürümlerin sorulduğu depo ve kaynaktan çıkarılan dosyalar |

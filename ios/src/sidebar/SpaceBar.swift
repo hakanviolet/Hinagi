@@ -13,7 +13,7 @@ final class SpaceBar: UIView {
     private let sidebar: SidebarController
     private let places = IconButton(.icon(StandardImageIdentifiers.Large.bookmarkTray), label: Words.places.text)
     private let add = IconButton(.icon(StandardImageIdentifiers.Large.plus), label: Words.spaceAdd.text)
-    private let hidden = IconButton(
+    private let privateTabs = IconButton(
         .icon(StandardImageIdentifiers.Large.privateMode, size: 21), label: Words.privateTabs.text, size: 38
     )
     private let scroll = UIScrollView()
@@ -30,7 +30,7 @@ final class SpaceBar: UIView {
         places.menu = sidebar.placesMenu()
         places.showsMenuAsPrimaryAction = true
         add.onTap = { [weak sidebar] in sidebar?.addSpace() }
-        hidden.onTap = { [weak sidebar] in sidebar?.showPrivateTabs() }
+        privateTabs.onTap = { [weak sidebar] in sidebar?.showPrivateTabs() }
 
         row.spacing = 2
         row.alignment = .center
@@ -71,16 +71,16 @@ final class SpaceBar: UIView {
             button.menu = sidebar.menu(for: space)
             return button
         }
-        (symbols + [hidden]).forEach(row.addArrangedSubview)
+        (symbols + [privateTabs]).forEach(row.addArrangedSubview)
         lightUp()
     }
 
     func wear(_ scheme: Scheme) {
-        ([places, add, hidden] + symbols).forEach { $0.wear(scheme.ink) }
+        ([places, add, privateTabs] + symbols).forEach { $0.wear(scheme.ink) }
     }
 
     func reveal(_ index: Int?) {
-        let button = index.flatMap { symbols.indices.contains($0) ? symbols[$0] : nil } ?? hidden
+        let button = index.flatMap { symbols.indices.contains($0) ? symbols[$0] : nil } ?? privateTabs
         layoutIfNeeded()
         scroll.scrollRectToVisible(button.convert(button.bounds, to: scroll).insetBy(dx: -30, dy: 0), animated: window != nil)
     }
@@ -91,6 +91,6 @@ final class SpaceBar: UIView {
             let distance = position.map { min(abs($0 - CGFloat(index)), 1) } ?? 1
             symbol.alpha = 1 - (1 - Self.distant) * distance
         }
-        hidden.alpha = position == nil ? 1 : Self.distant
+        privateTabs.alpha = position == nil ? 1 : Self.distant
     }
 }

@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/res/xml/preferences.xml b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
-index f0c23312..45e93582 100644
+index f0c23312..98ee5fa0 100644
 --- a/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 +++ b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 @@ -97,6 +97,7 @@
@@ -40,13 +40,20 @@ index f0c23312..45e93582 100644
  
          <androidx.preference.SwitchPreferenceCompat
              android:key="@string/pref_key_remote_debugging"
-@@ -252,7 +256,8 @@
+@@ -252,7 +256,15 @@
          <androidx.preference.Preference
              android:key="@string/pref_key_rate"
              app:iconSpaceReserved="false"
 -            android:title="@string/preferences_rate" />
 +            android:title="@string/preferences_rate"
 +            app:isPreferenceVisible="false" />
++
++        <androidx.preference.SwitchPreferenceCompat
++            android:key="@string/pref_key_hinagi_updates"
++            android:persistent="false"
++            app:iconSpaceReserved="false"
++            android:title="@string/hinagi_settings_updates"
++            android:summary="@string/hinagi_settings_updates_note" />
  
          <androidx.preference.Preference
              android:key="@string/pref_key_about"

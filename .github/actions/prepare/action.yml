@@ -45,7 +45,10 @@ runs:
           ~/.gradle/caches/build-cache-1
           ~/.m2/repository
         key: gradle-${{ hashFiles('fork.json') }}-${{ github.run_id }}
-        restore-keys: gradle-${{ hashFiles('fork.json') }}-
+        # Most of it stays the same when fork.json changes, for example for a new version.
+        restore-keys: |
+          gradle-${{ hashFiles('fork.json') }}-
+          gradle-
 
     - name: Unpack Firefox's source and apply the patches
       shell: bash

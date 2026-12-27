@@ -349,6 +349,15 @@ class SidebarController(
         )
     }
 
+    override fun showNewVersion() {
+        val version = components.updates.newVersion.value ?: return
+        tabs.addTab(url = components.updates.pageOf(version), selectTab = true, private = shell.isPrivate)
+        shell.showPage()
+        shell.hideSidebar()
+    }
+
+    override fun dismissNewVersion() = components.updates.dismiss()
+
     /** Reopens [tab] in [targetContextId] so moving across Space boundaries never leaks cookies. */
     private fun rehomeTab(
         entry: Entry,

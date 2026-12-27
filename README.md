@@ -31,7 +31,7 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 
 Download `hinagi-<version>-arm64-v8a.apk` from [Releases](../../releases) on the phone and open it. Android asks you to let the browser or file manager "install unknown apps". You need Android 8.0 or newer.
 
-The app does not update itself. A new version installs over the old one only if both are signed with the same key.
+The app does not update itself, but the sidebar says when a new version is out. To know, it asks GitHub once a day, without cookies. GitHub sees your IP address, as on any visit. *Settings → Tell me about new versions* turns that off. A new version installs over the old one only if both are signed with the same key.
 
 ## Building
 
@@ -87,9 +87,9 @@ GitHub stores them encrypted, and only this workflow reads them. The key has to 
 | `src/test` | Tests, and scenes that take pictures of the screens |
 | `patches` | Changes to Firefox's files, one patch for each |
 | `scripts` | Download, build, test, draw the pictures for this page |
-| `docs` | Those pictures |
+| `docs` | The website, and those pictures in `docs/screens` |
 | `.github` | The workflows for tests and releases |
-| `fork.json` | Versions, languages and files taken out of the source |
+| `fork.json` | Versions, languages, the repository that is asked for new versions, and files taken out of the source |
 | `engine` | Firefox's source, created by `bootstrap.sh` and not part of the repository |
 
 After changing a file in `engine`, run `scripts/export-patches.py` to write the change to `patches`.
@@ -116,6 +116,12 @@ Turned off: telemetry, crash reports, Mozilla's experiments and notifications, s
 The app opens with your last tab instead of the new tab page, no matter how long you were away. Settings → Homepage changes that.
 
 Sync with a Mozilla account and extensions from Mozilla's store keep working.
+
+## Website
+
+The site is the folder `docs`, in English and Turkish, without a build step. GitHub serves it once *Settings → Pages* is set to *Deploy from a branch*, `main`, `/docs`. To look at it before that, run `python3 -m http.server -d docs`.
+
+Its colours come from `docs/site/field.js`, a translation of `src/main/java/app/hinagi/color`. Change both together.
 
 ## License
 

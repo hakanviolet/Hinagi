@@ -188,20 +188,26 @@ class ScreensTest {
     @Test fun `private browsing`() = empty("space-private", null, Look.Private)
 
     @Composable
-    private fun BoxScope.OpenSidebar(backdrop: Backdrop, model: SidebarModel) {
+    private fun BoxScope.OpenSidebar(backdrop: Backdrop, model: SidebarModel, newVersion: String? = null) {
         Page(backdrop)
         Scrim({ 1f }, onTap = {})
         SidebarCard(backdrop, Modifier.padding(top = STATUS_BAR, bottom = GESTURE_BAR).width(Sizes.floatingSidebar)) {
-            Sidebar(model, actions, canUndo = false)
+            Sidebar(model, actions, canUndo = newVersion != null, newVersion = newVersion)
         }
     }
 
-    private fun sidebar(name: String, look: Look, model: SidebarModel) {
-        compose.stage(look) { OpenSidebar(it, model) }
+    private fun sidebar(name: String, look: Look, model: SidebarModel, newVersion: String? = null) {
+        compose.stage(look) { OpenSidebar(it, model, newVersion) }
         compose.shoot(name)
     }
 
     @Test fun `sidebar by night`() = sidebar("sidebar-dawn-dark", Look(personal.field, isDark = true), model())
+
+    @Test fun `a newer version by day`() = sidebar("update-light", Look(personal.field, isDark = false), model(), "0.2.0")
+
+    @Test
+    @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
+    fun `a newer version by night`() = sidebar("update-dark", Look(work.field, isDark = true), model(1), "0.2.0")
 
     @Test fun `sidebar of an empty Space`() =
         sidebar("sidebar-trip-light", Look(trip.field, isDark = false), model(2, isPageVisible = false))

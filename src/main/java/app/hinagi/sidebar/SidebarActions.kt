@@ -108,4 +108,10 @@ interface SidebarActions {
     fun removeSpace(spaceId: String)
 
     fun visit(place: Place)
+
+    /** Opens the page of the newest version of the app. */
+    fun showNewVersion()
+
+    /** Says no more about this version. */
+    fun dismissNewVersion()
 }

@@ -11,6 +11,7 @@ import app.hinagi.space.Space
 import app.hinagi.space.SpaceMiddleware
 import app.hinagi.space.SavedSpaces
 import app.hinagi.space.Spaces
+import app.hinagi.update.Updates
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -18,11 +19,17 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import mozilla.components.browser.state.action.BrowserAction
+import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.action.TabListAction.AddTabAction
+import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.session.middleware.undo.UndoMiddleware
 import mozilla.components.feature.tabs.TabsUseCases
+import mozilla.components.lib.state.Middleware
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -46,6 +53,7 @@ class SidebarControllerTest {
     private lateinit var store: BrowserStore
     private lateinit var controller: SidebarController
     private val storage = mockk<StorageController>(relaxed = true)
+    private val updates = mockk<Updates>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -63,10 +71,18 @@ class SidebarControllerTest {
                     activeId = "home",
                 )
             }
-        store = BrowserStore(middleware = listOf(UndoMiddleware(waitScope = scope), SpaceMiddleware(spaces)))
+        // There is no engine here that could load anything.
+        val noEngine: Middleware<BrowserState, BrowserAction> = { _, next, action ->
+            if (action !is EngineAction.LoadUrlAction) next(action)
+        }
+        store =
+            BrowserStore(
+                middleware = listOf(UndoMiddleware(waitScope = scope), SpaceMiddleware(spaces), noEngine)
+            )
         val components = mockk<Components>(relaxed = true)
         every { components.spaces } returns spaces
         every { components.core.store } returns store
+        every { components.updates } returns updates
         every { components.core.geckoRuntime.storageController } returns storage
         every { components.useCases.tabsUseCases } returns TabsUseCases(store)
         val application = mockk<FenixApplication>()
@@ -97,6 +113,17 @@ class SidebarControllerTest {
         assertEquals("hinagi-work", tab.contextId)
         assertEquals("work", spaces.current.homeOf(tab.id))
         assertEquals(tab.id, store.state.selectedTabId)
+    }
+
+    @Test
+    fun `a new version leads to its page`() {
+        every { updates.newVersion } returns MutableStateFlow("0.2.0")
+        every { updates.pageOf("0.2.0") } returns "https://releases.example/0.2.0"
+        open("a")
+        controller.showNewVersion()
+
+        assertEquals("https://releases.example/0.2.0", store.state.selectedTab?.content?.url)
+        assertEquals(2, store.state.tabs.size)
     }
 
     @Test

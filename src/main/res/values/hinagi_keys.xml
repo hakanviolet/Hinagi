@@ -5,4 +5,5 @@
 <resources>
     <string name="pref_key_hinagi_category_sidebar" translatable="false">pref_key_hinagi_category_sidebar</string>
     <string name="pref_key_hinagi_compact_mode" translatable="false">pref_key_hinagi_compact_mode</string>
+    <string name="pref_key_hinagi_updates" translatable="false">pref_key_hinagi_updates</string>
 </resources>

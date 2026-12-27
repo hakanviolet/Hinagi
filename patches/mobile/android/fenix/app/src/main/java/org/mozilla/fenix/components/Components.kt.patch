@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-index a4e633b9..5c3457fc 100644
+index a4e633b9..d0fae5b5 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-@@ -7,13 +7,21 @@ package org.mozilla.fenix.components
+@@ -7,13 +7,22 @@ package org.mozilla.fenix.components
  import android.app.Application
  import android.content.Context
  import android.net.ConnectivityManager
@@ -15,6 +15,7 @@ index a4e633b9..5c3457fc 100644
  import androidx.core.content.getSystemService
 +import app.hinagi.space.SavedSpaces
 +import app.hinagi.space.Spaces
++import app.hinagi.update.Updates
 +import app.hinagi.window.Parts
 +import app.hinagi.window.Windows
 +import app.hinagi.window.moveToFront
@@ -24,7 +25,7 @@ index a4e633b9..5c3457fc 100644
  import java.util.concurrent.TimeUnit
  import kotlinx.coroutines.CoroutineScope
  import mozilla.components.concept.ai.controls.AIFeatureBlock
-@@ -23,7 +31,6 @@ import mozilla.components.feature.addons.AddonManager
+@@ -23,7 +32,6 @@ import mozilla.components.feature.addons.AddonManager
  import mozilla.components.feature.addons.amo.AMOAddonsProvider
  import mozilla.components.feature.addons.update.DefaultAddonUpdater
  import mozilla.components.feature.autofill.AutofillConfiguration
@@ -32,7 +33,7 @@ index a4e633b9..5c3457fc 100644
  import mozilla.components.feature.summarize.settings.SummarizationSettings
  import mozilla.components.feature.tabdata.coordinator.DefaultTabDataCoordinator
  import mozilla.components.feature.tabdata.coordinator.TabDataCoordinator
-@@ -140,7 +147,36 @@ class Components(
+@@ -140,7 +148,36 @@ class Components(
       */
      val applicationScope: CoroutineScope,
      private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
@@ -69,7 +70,7 @@ index a4e633b9..5c3457fc 100644
      val backgroundServices by lazy {
          BackgroundServices(
              context,
-@@ -157,7 +193,7 @@ class Components(
+@@ -157,7 +194,7 @@ class Components(
          )
      }
      val services by lazy { Services(context, core.store, backgroundServices.accountManager, settings) }
@@ -78,7 +79,7 @@ index a4e633b9..5c3457fc 100644
          Core(context, analytics.crashReporter, strictMode, performance.visualCompletenessQueue, applicationScope)
      }
  
-@@ -248,7 +284,7 @@ class Components(
+@@ -248,7 +285,7 @@ class Components(
          Analytics(context, settings, nimbus, performance.visualCompletenessQueue, buildMetadata)
      }
  
@@ -87,7 +88,7 @@ index a4e633b9..5c3457fc 100644
          RemoteSettingsService(
              context,
              when (settings.remoteSettingsServer) {
-@@ -284,6 +320,13 @@ class Components(
+@@ -284,6 +321,22 @@ class Components(
          )
      }
      val settings by lazy { Settings(context) }
@@ -98,10 +99,19 @@ index a4e633b9..5c3457fc 100644
 +            SavedSpaces(File(context.filesDir, "hinagi/spaces.json"), applicationScope) { firstLayout(context) }
 +        }
 +    }
++    val updates by lazy {
++        Updates(
++            preferences = settings.preferences,
++            repository = BuildConfig.HINAGI_REPOSITORY,
++            installed = BuildConfig.HINAGI_VERSION,
++            client = { core.client },
++            now = currentTimeMillis,
++        )
++    }
      val fenixOnboarding by lazy { FenixOnboarding(context) }
  
      val playStoreReviewPromptController by lazy {
-@@ -315,7 +358,7 @@ class Components(
+@@ -315,7 +368,7 @@ class Components(
  
      val blocklistHandler by lazy { BlocklistHandler(settings) }
  
@@ -110,7 +120,7 @@ index a4e633b9..5c3457fc 100644
          AppStore(
                  initialState =
                      AppState(
-@@ -570,7 +613,6 @@ class Components(
+@@ -570,7 +623,6 @@ class Components(
  
      val aiFeatureRegistry by lazy {
          AIFeatureRegistry.default(scope = applicationScope, context = context).also {

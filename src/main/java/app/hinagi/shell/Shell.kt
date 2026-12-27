@@ -38,8 +38,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.FloatingWindow
 import androidx.navigation.NavController
 import app.hinagi.color.ColorField
@@ -62,11 +64,13 @@ import app.hinagi.ui.Sizes
 import app.hinagi.window.WindowActivity
 import app.hinagi.window.Windows
 import kotlin.math.floor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
@@ -201,6 +205,16 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
             .distinctUntilChanged()
             .onEach { isEmpty -> if (isEmpty && screen == Screen.PAGE) showSpace() }
             .launchIn(scope)
+        scope.launch {
+            activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // The page comes first. After that a window may stay open for days.
+                delay(LOOK_DELAY)
+                while (true) {
+                    components.updates.look()
+                    delay(LOOK_INTERVAL)
+                }
+            }
+        }
     }
 
     fun save(state: Bundle) =
@@ -476,6 +490,8 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
 
     private companion object {
         const val STATE = "hinagi"
+        const val LOOK_DELAY = 5_000L
+        const val LOOK_INTERVAL = 60 * 60 * 1_000L
         const val IS_SHOWN = "isShown"
         const val EDITED_SPACE = "editedSpace"
         const val SPLITS = "splits"

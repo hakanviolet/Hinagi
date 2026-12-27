@@ -205,6 +205,52 @@ def without_stickers(text):
     return without_file(text, "Sticker.appex in Embed App Extensions")
 
 
+def with_own_sources(text):
+    """Hinagi's own code lies outside of Firefox: src/ goes into the app, tests/ into its tests, HinagiKit/ into both."""
+    def key(number):
+        return f"48494E414749{number:012X}"
+
+    def section(kind, entries):
+        nonlocal text
+        text, count = re.subn(rf"^/\* End {kind} section \*/$", lambda end: entries + end[0], text, flags=re.MULTILINE)
+        return count or stop(f"the project has no {kind}")
+
+    def listed(owner, names, entry):
+        """Puts an entry into the list called names of the object called owner."""
+        nonlocal text
+        text, count = re.subn(
+            rf"(^\t\t{owner} (?:/\* \w+ \*/ )?= \{{\n(?:\t\t\t.*\n)*?\t\t\t{names} = \(\n)",
+            lambda start: f"{start[0]}\t\t\t\t{entry},\n", text, count=1, flags=re.MULTILINE,
+        )
+        return count or stop(f"{owner} has no {names}")
+
+    def target(name):
+        found = re.search(rf"^\t\t([0-9A-F]{{24}}) /\* {name} \*/ = \{{\n\t\t\tisa = PBXNativeTarget;", text, re.MULTILINE)
+        return found[1] if found else stop(f"there is no target {name}")
+
+    package, product, linked, code, tests = (key(number) for number in range(1, 6))
+    client = target("Client")
+    main_group = re.search(r"mainGroup = (\w+);", text)[1]
+    frameworks = re.search(rf"\t\t{client} /\* Client \*/ = \{{.*?(\w{{24}}) /\* Frameworks \*/", text, re.DOTALL)[1]
+
+    section("PBXFileReference", f"\t\t{package} /* HinagiKit */ = {{isa = PBXFileReference; lastKnownFileType = wrapper; "
+                                'name = HinagiKit; path = ../../HinagiKit; sourceTree = "<group>"; };\n')
+    section("XCSwiftPackageProductDependency", f"\t\t{product} /* HinagiKit */ = {{\n"
+            "\t\t\tisa = XCSwiftPackageProductDependency;\n\t\t\tproductName = HinagiKit;\n\t\t};\n")
+    section("PBXBuildFile", f"\t\t{linked} /* HinagiKit in Frameworks */ = {{isa = PBXBuildFile; "
+                            f"productRef = {product} /* HinagiKit */; }};\n")
+    listed(main_group, "children", f"{package} /* HinagiKit */")
+    listed(client, "packageProductDependencies", f"{product} /* HinagiKit */")
+    listed(frameworks, "files", f"{linked} /* HinagiKit in Frameworks */")
+    for identifier, folder, owner in ((code, "src", client), (tests, "tests", target("ClientTests"))):
+        section("PBXFileSystemSynchronizedRootGroup", f"\t\t{identifier} /* {folder} */ = {{"
+                "isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); "
+                f'name = "Hinagi {folder}"; path = ../../{folder}; sourceTree = "<group>"; }};\n')
+        listed(main_group, "children", f"{identifier} /* {folder} */")
+        listed(owner, "fileSystemSynchronizedGroups", f"{identifier} /* {folder} */")
+    return text
+
+
 def project():
     text = PROJECT.read_text()
     text = signing(text)
@@ -215,6 +261,7 @@ def project():
     text = re.sub(r'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "[^"]*";', 'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "";', text)
     text = re.sub(r"ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon_\w+;", "ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;", text)
     text = text.replace("ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;", "ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;")
+    text = with_own_sources(text)
     text = text.replace("Copyright © 2025 Mozilla. All rights reserved.", "")
     PROJECT.write_text(text)
 

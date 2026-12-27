@@ -47,3 +47,31 @@ jobs:
           name: log
           path: ios/build/xcodebuild.log
           retention-days: 7
+
+  tests:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the colours and the Spaces
+        run: swift test --package-path ios/HinagiKit
+
+      - name: Unpack Firefox and apply the patches
+        run: ios/scripts/bootstrap.sh
+
+      - name: Test the app
+        env:
+          DESTINATION: platform=iOS Simulator,name=iPhone 18 Pro
+          RENDERER: github-actions
+        run: ios/scripts/build.sh test
+
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-log
+          path: ios/build/xcodebuild.log
+          retention-days: 7

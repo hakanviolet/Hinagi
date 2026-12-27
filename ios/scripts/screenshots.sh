@@ -47,6 +47,20 @@ shoot page 20
 opened
 xcrun simctl terminate "$device" "$bundle"
 
+# Another Space, in the file where Hinagi keeps them.
+spaces="$(xcrun simctl get_app_container "$device" "$bundle" data)/Library/Application Support/hinagi/spaces.json"
+python3 -c "
+import json, sys
+layout = json.load(open(sys.argv[1]))
+layout |= {'activeId': layout['spaces'][1]['id'], 'homes': {}, 'recent': {}}
+json.dump(layout, open(sys.argv[1], 'w'))" "$spaces"
+xcrun simctl launch "$device" "$bundle"
+sleep 10
+xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/new-tab"
+shoot space 10
+opened
+xcrun simctl terminate "$device" "$bundle"
+
 xcrun simctl ui "$device" appearance dark
 xcrun simctl launch "$device" "$bundle" -AppleLanguages "(tr)" -AppleLocale tr_TR
 shoot dark-turkish 20

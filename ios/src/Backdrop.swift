@@ -1,0 +1,78 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import HinagiKit
+import UIKit
+
+/// The coloured paper of a Space, as large as the view.
+final class Backdrop: UIView {
+    private struct Look: Hashable {
+        let field: ColorField
+        let isDark: Bool
+    }
+
+    private let paper = UIImageView()
+    private let texture = UIView()
+    private var look: Look?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        for view in [paper, texture] {
+            view.frame = bounds
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            addSubview(view)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func wear(_ field: ColorField, isDark: Bool) {
+        let next = Look(field: field, isDark: isDark)
+        guard next != look else { return }
+        look = next
+        paper.image = Self.paper(field, isDark: isDark)
+        texture.backgroundColor = Self.texture(field).map { UIColor(patternImage: $0) }
+    }
+
+    /// A small picture is plenty, it is scaled up smoothly.
+    private static func paper(_ field: ColorField, isDark: Bool) -> UIImage? {
+        let (width, height) = (24, 48)
+        let colors = field.render(width: width, height: height, tone: isDark ? .ink : .paper)
+        return image(width: width, height: height, scale: 1, colors)
+    }
+
+    private static func texture(_ field: ColorField) -> UIImage? {
+        guard let tile = field.texture.tile(strength: field.textureStrength) else { return nil }
+        let pixels = tile.map { ($0 > 0 ? HinagiKit.Color.white : .black).with(alpha: abs($0)) }
+        return image(width: Texture.tileSize, height: Texture.tileSize, scale: 2, pixels)
+    }
+
+    private static func image(width: Int, height: Int, scale: CGFloat, _ colors: [HinagiKit.Color]) -> UIImage? {
+        // The channels are stored as they look once the transparency is applied.
+        let bytes = colors.flatMap { color in
+            [color.red * color.alpha, color.green * color.alpha, color.blue * color.alpha, color.alpha]
+                .map { UInt8(($0 * 255).rounded()) }
+        }
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let image = CGImage(
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: width * 4,
+                space: space,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent
+              )
+        else { return nil }
+        return UIImage(cgImage: image, scale: scale, orientation: .up)
+    }
+}

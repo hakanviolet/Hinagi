@@ -1,0 +1,173 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import Common
+import HinagiKit
+import WebKit
+import XCTest
+@testable import Client
+
+@MainActor
+final class TabSpacesTests: TabManagerTestsBase {
+    private let homeId = UUID().uuidString
+    private let workId = UUID().uuidString
+
+    private func makeSpaces() -> Spaces {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)/spaces.json")
+        return Spaces(file: file, delay: 60, initial: {
+            Layout(
+                spaces: [
+                    Space("Home", symbol: "SUN", field: Preset.dawn.field, id: homeId),
+                    Space("Work", symbol: "WORK", field: Preset.tide.field, ownLogins: true, id: workId),
+                ],
+                activeId: homeId
+            )
+        })
+    }
+
+    private func makeManager(_ spaces: Spaces) -> TabManagerImplementation {
+        TabManagerImplementation(
+            profile: mockProfile,
+            imageStore: mockDiskImageStore,
+            uuid: ReservedWindowUUID(uuid: tabWindowUUID, isNew: false),
+            tabDataStore: mockTabStore,
+            tabSessionStore: mockSessionStore,
+            themeManager: mockThemeManager,
+            spaces: spaces
+        )
+    }
+
+    private func open(_ manager: TabManagerImplementation, after parent: Tab? = nil, isPrivate: Bool = false) -> Tab {
+        let request = URLRequest(url: URL(string: "https://example.com")!)
+        let tab = manager.addTab(request, afterTab: parent, zombie: true, isPrivate: isPrivate)
+        manager.selectTab(tab)
+        return tab
+    }
+
+    func testTabsAreFiledInTheSpaceInFront() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.activating(workId) }
+        let second = open(manager)
+
+        XCTAssertEqual(spaces.layout.home(of: first.tabUUID), homeId)
+        XCTAssertEqual(spaces.layout.home(of: second.tabUUID), workId)
+    }
+
+    func testATabIsFiledWhereItsParentIs() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let parent = open(manager)
+        spaces.edit { $0.activating(workId) }
+        let child = manager.addTab(nil, afterTab: parent, zombie: true)
+
+        XCTAssertEqual(spaces.layout.home(of: child.tabUUID), homeId)
+        XCTAssertEqual(spaces.layout.activeId, workId)
+    }
+
+    func testPrivateTabsBelongToNoSpace() {
+        let spaces = makeSpaces()
+        let tab = open(makeManager(spaces), isPrivate: true)
+
+        XCTAssertNil(spaces.layout.home(of: tab.tabUUID))
+        XCTAssertTrue(spaces.layout.recent.isEmpty)
+    }
+
+    func testSelectingATabBringsItsSpaceForward() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.activating(workId) }
+        let second = open(manager)
+        manager.selectTab(first)
+
+        XCTAssertEqual(spaces.layout.activeId, homeId)
+        XCTAssertEqual(spaces.layout.recent, [homeId: first.tabUUID, workId: second.tabUUID])
+    }
+
+    func testClosingTheTabInFrontSelectsOneFromTheSameSpace() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.activating(workId) }
+        _ = open(manager)
+        spaces.edit { $0.activating(homeId) }
+        let last = open(manager)
+        manager.removeTab(last.tabUUID)
+
+        XCTAssertEqual(manager.selectedTab, first)
+        XCTAssertEqual(spaces.layout.activeId, homeId)
+    }
+
+    func testClosingTheLastTabOfASpaceDoesNotJumpToAnotherSpace() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.activating(workId) }
+        let second = open(manager)
+        manager.removeTab(second.tabUUID)
+
+        XCTAssertNotEqual(manager.selectedTab, first)
+        XCTAssertEqual(manager.normalTabs.count, 2)
+        XCTAssertEqual(spaces.layout.home(of: manager.selectedTab!.tabUUID), workId)
+        XCTAssertEqual(spaces.layout.activeId, workId)
+    }
+
+    func testClosingTheLastPrivateTabReturnsToTheSpaceInFront() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.activating(workId) }
+        _ = open(manager)
+        manager.selectTab(first)
+        let hidden = open(manager, isPrivate: true)
+        manager.removeTab(hidden.tabUUID)
+
+        XCTAssertEqual(manager.selectedTab, first)
+        XCTAssertEqual(spaces.layout.activeId, homeId)
+    }
+
+    func testASpaceComesForwardWithTheTabLastLookedAtThere() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        _ = open(manager)
+        manager.selectTab(first)
+        manager.showSpace(workId, of: spaces)
+
+        XCTAssertEqual(manager.normalTabs.count, 3)
+        XCTAssertEqual(spaces.layout.home(of: manager.selectedTab!.tabUUID), workId)
+
+        manager.showSpace(homeId, of: spaces)
+
+        XCTAssertEqual(manager.selectedTab, first)
+        XCTAssertEqual(spaces.layout.activeId, homeId)
+    }
+
+    func testOnlyASpaceWithItsOwnLoginsHasItsOwnCookies() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Needs iOS 17") }
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        spaces.edit { $0.activating(workId) }
+        let second = open(manager)
+
+        XCTAssertNil(first.webView?.configuration.websiteDataStore.identifier)
+        XCTAssertEqual(second.webView?.configuration.websiteDataStore.identifier?.uuidString, workId)
+    }
+
+    func testTheThemeFollowsTheSpace() {
+        let spaces = makeSpaces()
+        let home = SpaceTheme.current(.light, of: spaces)
+        spaces.edit { $0.activating(workId) }
+        let work = SpaceTheme.current(.light, of: spaces)
+
+        XCTAssertEqual(home.field, Preset.dawn.field)
+        XCTAssertEqual(work.field, Preset.tide.field)
+        XCTAssertNotEqual(home.colors.actionPrimary, work.colors.actionPrimary)
+        XCTAssertTrue(SpaceTheme.current(.dark, of: spaces).isDark)
+        XCTAssertEqual(SpaceTheme.current(.privateMode, of: spaces).type, .privateMode)
+    }
+}

@@ -96,6 +96,10 @@ jobs:
       - name: Unpack Firefox and apply the patches
         run: ios/scripts/bootstrap.sh
 
+      # Otherwise the tests give up while the iPad is still busy with its first start.
+      - name: Start the simulator
+        run: xcrun simctl boot "iPad Pro 13-inch (M5)"
+
       - name: Use it on an iPad
         env:
           DESTINATION: platform=iOS Simulator,name=iPad Pro 13-inch (M5)

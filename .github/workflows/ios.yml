@@ -24,8 +24,9 @@ jobs:
       - name: Unpack Firefox and apply the patches
         run: ios/scripts/bootstrap.sh
 
+      # The first start takes minutes, which may as well pass while the app is built.
       - name: Start the simulator
-        run: ios/scripts/simulator.sh
+        run: xcrun simctl boot "iPhone 18 Pro"
 
       - name: Build
         env:

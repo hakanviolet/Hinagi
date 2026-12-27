@@ -13,12 +13,15 @@ bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist"
 mkdir -p build/screenshots
 
 scheme=$(/usr/libexec/PlistBuddy -c "Print CFBundleURLTypes:0:CFBundleURLSchemes:1" "$app/Info.plist")
-device=$(scripts/simulator.sh "$device")
 
 # Every step is logged with the seconds that have passed.
 PS4='+ ${SECONDS}s '
 set -x
+xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b > /dev/null
+# iOS would ask whether the address may be opened in Hinagi, and nobody is there to answer.
+xcrun simctl spawn "$device" defaults write com.apple.launchservices.schemeapproval \
+    "com.apple.CoreSimulator.CoreSimulatorBridge-->$scheme" -string "$bundle"
 xcrun simctl install "$device" "$app"
 
 shoot() { # name, seconds to wait
@@ -26,7 +29,9 @@ shoot() { # name, seconds to wait
     xcrun simctl io "$device" screenshot "build/screenshots/$1.png"
 }
 opened() {
-    xcrun simctl spawn "$device" launchctl list | grep -q "$bundle" || { echo "Hinagi is not running" >&2; exit 1; }
+    local running
+    running=$(xcrun simctl spawn "$device" launchctl list)
+    [[ $running == *"$bundle"* ]] || { echo "Hinagi is not running" >&2; exit 1; }
 }
 
 xcrun simctl ui "$device" appearance light

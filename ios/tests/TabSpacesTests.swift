@@ -16,7 +16,7 @@ final class TabSpacesTests: TabManagerTestsBase {
     override func tearDown() async throws {
         try await super.tearDown()
         // What a test has set going may still ask for the app's services when it is over.
-        await DependencyHelperMock().bootstrapDependencies(injectedProfile: MockProfile())
+        await DependencyHelperMock().bootstrapDependencies(injectedProfile: MockProfile.unmanaged())
     }
 
     private func makeSpaces() -> Spaces {

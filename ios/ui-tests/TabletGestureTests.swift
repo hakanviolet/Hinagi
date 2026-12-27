@@ -5,6 +5,7 @@
 import XCTest
 
 /// Uses Hinagi on an iPad the way a hand would. Every step of note leaves a picture.
+@available(iOS 16.4, *)
 @MainActor
 final class TabletGestureTests: XCTestCase {
     private let app = XCUIApplication()

@@ -4,7 +4,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #
 # Downloads the version of Firefox for iOS named in fork.json, unpacks it into engine/, turns it into Hinagi and applies
-# patches/. Runs on macOS and Linux, but only macOS can build the result.
+# patches/. Needs Node. Runs on macOS and Linux, but only macOS can build the result.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -54,3 +54,7 @@ find patches -name '*.patch' | sort | while read -r patch; do
     git -C engine apply "../$patch" || { echo "does not fit: $patch" >&2; exit 1; }
 done
 git -C engine add --all --intent-to-add
+
+# The scripts that run inside of web pages are not part of the source, they are put together with Node.
+echo "building the scripts for web pages"
+(cd engine && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm run --silent build)

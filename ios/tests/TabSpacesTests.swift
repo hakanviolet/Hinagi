@@ -13,7 +13,7 @@ final class TabSpacesTests: TabManagerTestsBase {
     private let homeId = UUID().uuidString
     private let workId = UUID().uuidString
 
-    override func tearDown() async throws {
+    nonisolated override func tearDown() async throws {
         try await super.tearDown()
         // What a test has set going may still ask for the app's services when it is over.
         await DependencyHelperMock().bootstrapDependencies(injectedProfile: MockProfile.unmanaged())

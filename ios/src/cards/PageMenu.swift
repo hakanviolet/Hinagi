@@ -16,14 +16,15 @@ final class PageMenu: FloatingCard, StoreSubscriber {
     typealias SubscriberStateType = MainMenuState
 
     private weak var coordinator: MainMenuCoordinator?
-    private weak var tab: Tab?
+    /// The tab the menu is about.
+    private weak var current: Tab?
     private let windowUUID: WindowUUID
     private let scheme: Scheme
     private var shown: [MenuSection] = []
 
     init(coordinator: MainMenuCoordinator, tab: Tab?, theme: ThemeType) {
         self.coordinator = coordinator
-        self.tab = tab
+        current = tab
         windowUUID = coordinator.windowUUID
         scheme = SpaceTheme.current(theme).scheme
         super.init(isDark: scheme.isDark, darkness: 0.18)
@@ -125,8 +126,8 @@ final class PageMenu: FloatingCard, StoreSubscriber {
             return button
         }
         func control(_ word: Words, _ icon: String, isEnabled: Bool, _ act: @escaping (Tab) -> Void) -> UIView {
-            button(word, icon, isEnabled: isEnabled && tab != nil) { [weak self] in
-                if let tab = self?.tab { act(tab) }
+            button(word, icon, isEnabled: isEnabled && current != nil) { [weak self] in
+                if let tab = self?.current { act(tab) }
                 self?.leave()
             }
         }
@@ -137,8 +138,8 @@ final class PageMenu: FloatingCard, StoreSubscriber {
             }
         }
         return line([
-            control(.back, Icons.chevronLeft, isEnabled: tab?.canGoBack == true) { $0.goBack() },
-            control(.forward, Icons.chevronRight, isEnabled: tab?.canGoForward == true) { $0.goForward() },
+            control(.back, Icons.chevronLeft, isEnabled: current?.canGoBack == true) { $0.goBack() },
+            control(.forward, Icons.chevronRight, isEnabled: current?.canGoForward == true) { $0.goForward() },
             control(.reload, Icons.arrowClockwise, isEnabled: true) { $0.reload() },
             share,
         ], spacing: 8)

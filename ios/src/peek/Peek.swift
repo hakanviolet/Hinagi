@@ -43,7 +43,8 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
     private static let pull: CGFloat = 72
 
     private let url: URL
-    private let tab: Tab
+    /// Not `tab`, which means something else to a view controller.
+    private let peeked: Tab
     private weak var parentTab: Tab?
     private let tabs: any PeekTabManager
     private weak var browser: BrowserViewController?
@@ -65,7 +66,7 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
 
     init(_ url: URL, tab: Tab, parent: Tab, tabs: any PeekTabManager, browser: BrowserViewController) {
         self.url = url
-        self.tab = tab
+        peeked = tab
         self.tabs = tabs
         self.browser = browser
         parentTab = parent
@@ -147,8 +148,8 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     private func setUpPage() {
-        guard let page = tab.webView else { return }
-        tab.navigationDelegate = self
+        guard let page = peeked.webView else { return }
+        peeked.navigationDelegate = self
         page.uiDelegate = self
         // There is no peek inside of a peek.
         page.allowsLinkPreview = false
@@ -168,8 +169,8 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
             page.observe(\.estimatedProgress) { _, _ in refresh() },
         ]
         showState()
-        tab.url = url
-        tab.loadRequest(URLRequest(url: url))
+        peeked.url = url
+        peeked.loadRequest(URLRequest(url: url))
     }
 
     override func viewDidLayoutSubviews() {
@@ -178,7 +179,7 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     private func showState() {
-        guard let page = tab.webView, !isKept else { return }
+        guard let page = peeked.webView, !isKept else { return }
         // The address of an error is the one that could not be reached.
         let address = page.url.flatMap { $0.displayURL } ?? url
         let host = siteLabel(address.absoluteString)
@@ -215,7 +216,7 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
         super.viewDidDisappear(animated)
         guard isBeingDismissed, !isKept else { return }
         observations = []
-        Task { [tab] in await tab.close() }
+        Task { [peeked] in await peeked.close() }
     }
 
     private func settle() {
@@ -244,7 +245,7 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
 
     /// Turns the page into a tab.
     func keep() {
-        guard !isLeaving, let page = tab.webView, let browser else { return }
+        guard !isLeaving, let page = peeked.webView, let browser else { return }
         isLeaving = true
         isKept = true
         observations = []
@@ -258,10 +259,10 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
         page.removeFromSuperview()
         page.uiDelegate = browser
         page.allowsLinkPreview = true
-        tab.lastTitle = page.title
-        tabs.keep(tab, nextTo: parentTab ?? tab)
+        peeked.lastTitle = page.title
+        tabs.keep(peeked, nextTo: parentTab ?? peeked)
         // The browser hears of pages that are yet to come, but not of the one that is there.
-        if !page.isLoading { browser.navigateInTab(tab: tab, webViewStatus: .finishedNavigation) }
+        if !page.isLoading { browser.navigateInTab(tab: peeked, webViewStatus: .finishedNavigation) }
         UIView.animate(withDuration: 0.25) {
             self.card.transform = CGAffineTransform(scaleX: 1.06, y: 1.06)
             self.card.alpha = 0
@@ -343,16 +344,16 @@ extension PeekViewController: WKNavigationDelegate {
             leave { [weak parentTab] in parentTab?.loadRequest(request) }
         } else {
             keep()
-            tab.loadRequest(request)
+            peeked.loadRequest(request)
         }
     }
 
     private func tabMimeType(_ response: URLResponse, isForMainFrame: Bool) {
-        if isForMainFrame { tab.mimeType = response.mimeType }
+        if isForMainFrame { peeked.mimeType = response.mimeType }
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation?) {
-        tab.url = webView.url
+        peeked.url = webView.url
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation?, withError error: Error) {

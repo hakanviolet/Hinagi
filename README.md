@@ -33,6 +33,16 @@ Download `hinagi-<version>-arm64-v8a.apk` from [Releases](../../releases) on the
 
 The app does not update itself, but the sidebar says when a new version is out. To know, it asks GitHub once a day, without cookies. GitHub sees your IP address, as on any visit. *Settings → Tell me about new versions* turns that off. A new version installs over the old one only if both are signed with the same key.
 
+### With Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) is a free app that watches the releases on GitHub, tells you about new ones and installs them. That way you get Firefox's security fixes without looking for them yourself.
+
+1. Install Obtainium.
+2. On the phone, open [Add Hinagi to Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/hakanviolet/Hinagi). Or choose *Add App* in Obtainium and enter `https://github.com/hakanviolet/Hinagi`.
+3. Add the app and install it from there.
+
+If you already installed Hinagi from Releases, you can add it the same way and keep your tabs and Spaces. You can then turn off Hinagi's own notice about new versions.
+
 ## Building
 
 You need Linux or macOS, JDK 25, Python 3, Git, about 20 GB of free disk space, 16 GB of memory and an Android SDK that `ANDROID_HOME` points to (`platforms;android-37.2`, `build-tools;37.0.0`).
@@ -63,7 +73,7 @@ Keep both files to yourself and back them up. If the key is lost, the installed 
 Three workflows run on GitHub's machines:
 
 - **Tests** runs Hinagi's own tests when code reaches `main` and for pull requests.
-- **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first, then choose *Actions → Release → Run workflow*.
+- **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first and say what is new under a heading with that number in `CHANGELOG.md`, then choose *Actions → Release → Run workflow*. If the heading is missing, the release lists the commits instead.
 - **Firefox** looks for a new version of Firefox every day. If there is one, it moves the patches to it, runs the tests and opens a pull request. If something is in the way, it opens an issue that names it.
 
 For the pull requests, *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* has to be on. Without it, the workflow opens an issue with a link instead.
@@ -87,6 +97,7 @@ GitHub stores them encrypted, and only this workflow reads them. The key has to 
 | `src/test` | Tests, and scenes that take pictures of the screens |
 | `patches` | Changes to Firefox's files, one patch for each |
 | `scripts` | Download, build, test, draw the pictures for this page |
+| `CHANGELOG.md` | What is new in each version |
 | `docs` | The website, and those pictures in `docs/screens` |
 | `.github` | The workflows for tests and releases |
 | `fork.json` | Versions, languages, the repository that is asked for new versions, and files taken out of the source |

@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The notes list what has changed since the last release.
+          # Without notes in CHANGELOG.md, the commits since the last release take their place.
           fetch-depth: 0
 
       - name: Check the version and the key
@@ -93,8 +93,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The first release has nothing to compare with and gets no list.
-          last=$(git describe --tags --abbrev=0 2> /dev/null || echo HEAD)
-          git log --no-merges --format='- %s' "$last..HEAD" > notes.md
+          # What stands below the heading of this version, without the empty lines before it.
+          awk -v heading="## $VERSION" '/^## /{on = $0 == heading; next} on && (some || NF){some = 1; print}' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+              # A new version of Firefox must not have to wait for somebody to write about it.
+              echo "::warning::CHANGELOG.md says nothing about $VERSION. The notes list the commits instead."
+              # The first release has nothing to compare with and gets no list.
+              last=$(git describe --tags --abbrev=0 2> /dev/null || echo HEAD)
+              git log --no-merges --format='- %s' "$last..HEAD" > notes.md
+          fi
           (cd build && sha256sum *.apk > SHA256SUMS)
           gh release create "v$VERSION" build/*.apk build/SHA256SUMS --target "$GITHUB_SHA" --title "Hinagi $VERSION" --notes-file notes.md

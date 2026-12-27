@@ -73,7 +73,7 @@ Keep both files to yourself and back them up. If the key is lost, the installed 
 Three workflows run on GitHub's machines:
 
 - **Tests** runs Hinagi's own tests when code reaches `main` and for pull requests.
-- **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first, then choose *Actions → Release → Run workflow*.
+- **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first and say what is new under a heading with that number in `CHANGELOG.md`, then choose *Actions → Release → Run workflow*. If the heading is missing, the release lists the commits instead.
 - **Firefox** looks for a new version of Firefox every day. If there is one, it moves the patches to it, runs the tests and opens a pull request. If something is in the way, it opens an issue that names it.
 
 For the pull requests, *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* has to be on. Without it, the workflow opens an issue with a link instead.

@@ -1,7 +1,5 @@
 # What is new in Hinagi
 
-All versions so far are built on Firefox 162.0.2.
-
 ## 0.1.7
 
 - The sidebar tells you when a new version is out, and a tap takes you to it. Hinagi asks GitHub once a day, without cookies. *Settings → Tell me about new versions* turns that off.
@@ -34,4 +32,4 @@ This version is about security.
 
 ## 0.1.2
 
-The first public version: a sidebar with vertical tabs, Spaces, Essentials, Peek, split view and the Space editor, in English and Turkish.
+The first public version: a sidebar with vertical tabs, Spaces, Essentials, Peek, split view and the Space editor, in English and Turkish. Built on Firefox 162.0.2.

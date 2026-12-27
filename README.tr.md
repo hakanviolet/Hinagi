@@ -73,7 +73,7 @@ Bu iki dosyayı kimseyle paylaşmayın ve yedekleyin. Anahtar kaybolursa kurulu 
 GitHub'ın makinelerinde üç iş akışı çalışır:
 
 - **Tests**, kod `main` dalına ulaşınca ve çekme isteklerinde Hinagi'nin kendi testlerini çalıştırır.
-- **Release**, `fork.json` içinde yazan sürümü derler, imzalar ve [Releases](../../releases) sayfasında yayımlar. Önce `version` değerini yükseltin, sonra *Actions → Release → Run workflow* yolunu izleyin.
+- **Release**, `fork.json` içinde yazan sürümü derler, imzalar ve [Releases](../../releases) sayfasında yayımlar. Önce `version` değerini yükseltin ve `CHANGELOG.md` içinde o numarayı taşıyan bir başlığın altına yenilikleri yazın, sonra *Actions → Release → Run workflow* yolunu izleyin. Başlık yoksa sürüm notlarında commit'ler listelenir.
 - **Firefox**, her gün yeni bir Firefox sürümü olup olmadığına bakar. Varsa yamaları ona taşır, testleri çalıştırır ve bir çekme isteği açar. Bir engel çıkarsa onu adıyla bildiren bir issue açar.
 
 Çekme istekleri için *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* açık olmalıdır. Kapalıysa iş akışı onun yerine bağlantı içeren bir issue açar.

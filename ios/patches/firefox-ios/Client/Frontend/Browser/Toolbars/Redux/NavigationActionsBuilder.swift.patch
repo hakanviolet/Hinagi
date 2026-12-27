@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift
-index 6f9a08a..89f6bbe 100644
+index 6f9a08a..d5578e3 100644
 --- a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift
 +++ b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/NavigationActionsBuilder.swift
 @@ -3,6 +3,7 @@
@@ -10,7 +10,7 @@ index 6f9a08a..89f6bbe 100644
  import Redux
  import UIKit
  
-@@ -30,11 +31,21 @@ enum NavigationActionsBuilder {
+@@ -30,11 +31,23 @@ enum NavigationActionsBuilder {
          a11yLabel: .Toolbars.NewTabButton,
          a11yId: AccessibilityIdentifiers.Toolbar.addNewTabButton)
  
@@ -28,7 +28,9 @@ index 6f9a08a..89f6bbe 100644
 -        guard !isShowingNavigationToolbar else { return [] }
 +                           canGoForward: Bool,
 +                           isEditing: Bool = false) -> [ToolbarActionConfiguration] {
-+        guard !isShowingNavigationToolbar else { return isEditing ? [] : [sidebarAction] }
++        // An address takes all the room. Next to the sidebar these buttons would also be there twice.
++        guard !isEditing else { return [] }
++        guard !isShowingNavigationToolbar else { return [sidebarAction] }
          return [
 +            sidebarAction,
              backAction(enabled: canGoBack),

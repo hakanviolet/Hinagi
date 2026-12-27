@@ -56,6 +56,27 @@ public enum Words: String, CaseIterable, Sendable {
     case spaceRemoveWarning = "space.remove.warning"
     /// Takes the name of a Space.
     case spaceRemoveWarningLogins = "space.remove.warning.logins"
+    case spaceEdit = "space.edit"
+
+    // The editor of a Space
+    case editorName = "editor.name"
+    case editorSymbol = "editor.symbol"
+    case editorEmoji = "editor.emoji"
+    case editorColors = "editor.colors"
+    case editorColorAdd = "editor.color.add"
+    case editorColorRemove = "editor.color.remove"
+    case editorShuffle = "editor.shuffle"
+    case editorDepth = "editor.depth"
+    case editorTexture = "editor.texture"
+    case editorTextureStrength = "editor.texture.strength"
+    case editorLogins = "editor.logins"
+    case editorLoginsNote = "editor.logins.note"
+    case editorDone = "editor.done"
+
+    // Peek
+    case peek
+    case peekOpen = "peek.open"
+    case peekClose = "peek.close"
 
     public var text: String { localized(rawValue) }
 

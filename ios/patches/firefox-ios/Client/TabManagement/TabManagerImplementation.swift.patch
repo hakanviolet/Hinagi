@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/TabManagement/TabManagerImplementation.swift b/firefox-ios/Client/TabManagement/TabManagerImplementation.swift
-index 142fbc2..c70e063 100644
+index 142fbc2..ba0c30e 100644
 --- a/firefox-ios/Client/TabManagement/TabManagerImplementation.swift
 +++ b/firefox-ios/Client/TabManagement/TabManagerImplementation.swift
 @@ -5,6 +5,7 @@
@@ -149,3 +149,35 @@ index 142fbc2..c70e063 100644
  
          // Now that we know at which index in the subarray the removedTab was removed, we can look for its nearest left or
          // right neighbours of the same type. This code checks the right tab first, then the left tab.
+@@ -1554,3 +1569,31 @@ extension TabManagerImplementation: WindowSimpleTabsProvider {
+         return SimpleTab.convertToSimpleTabs(windowData.tabData)
+     }
+ }
++
++// MARK: - Pages that are not among the tabs yet
++
++extension TabManagerImplementation: PeekTabManager {
++    func peekTab(from parent: Tab, delegate: LegacyTabDelegate?) -> Tab {
++        let tab = Tab(profile: profile, isPrivate: parent.isPrivate, windowUUID: windowUUID)
++        tab.tabDelegate = delegate
++        tab.nightMode = NightModeHelper.isActivated()
++        tab.noImageMode = NoImageModeHelper.isActivated(profile.prefs)
++        let configuration = tabConfigurationProvider.configuration(isPrivate: tab.isPrivate).webViewConfiguration
++        tabSpaces.fill(configuration, for: tab, nextTo: parent)
++        tab.createWebview(configuration: configuration)
++        return tab
++    }
++
++    func keep(_ peeked: Tab, nextTo parent: Tab) {
++        let index = tabs.firstIndex(of: parent)
++        if index != nil { peeked.parent = parent }
++        tabs.insert(peeked, at: index.map { $0 + 1 } ?? tabs.endIndex)
++        tabSpaces.adopt(peeked, parent: parent)
++        delegates.forEach {
++            $0.get()?.tabManager(self, didAddTab: peeked, placeNextToParentTab: index != nil, isRestoring: false)
++        }
++        peeked.navigationDelegate = navigationDelegate
++        selectTab(peeked)
++        commitChanges()
++    }
++}

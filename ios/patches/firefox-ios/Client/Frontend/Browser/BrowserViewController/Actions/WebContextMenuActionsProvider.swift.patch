@@ -1,0 +1,32 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Actions/WebContextMenuActionsProvider.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Actions/WebContextMenuActionsProvider.swift
+index ee87f4f..a9d4d1f 100644
+--- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Actions/WebContextMenuActionsProvider.swift
++++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Actions/WebContextMenuActionsProvider.swift
+@@ -3,6 +3,7 @@
+ // file, You can obtain one at http://mozilla.org/MPL/2.0/
+ 
+ import Common
++import HinagiKit
+ import WebKit
+ import Photos
+ import Shared
+@@ -30,6 +31,19 @@ class WebContextMenuActionsProvider {
+         return actions
+     }
+ 
++    @MainActor
++    func addPeek(url: URL, currentTab: Tab, peek: @escaping @MainActor (URL, Tab) -> Void) {
++        actions.append(
++            UIAction(
++                title: Words.peek.text,
++                image: UIImage(systemName: "eye"),
++                identifier: UIAction.Identifier("linkContextMenu.peek")
++            ) { [weak currentTab] _ in
++                guard let currentTab else { return }
++                peek(url, currentTab)
++            })
++    }
++
+     @MainActor
+     func addOpenInNewTab(url: URL, currentTab: Tab, addTab: @escaping @MainActor (URL, Bool, Tab) -> Void) {
+         let origin = telemetryOrigin

@@ -92,7 +92,8 @@ private struct SpacePalette: ThemeColourPalette {
     var layerSurfaceMedium: UIColor { card }
     var layerSurfaceMediumAlpha: UIColor { card.withAlphaComponent(0.4) }
     var layerSurfaceMediumAlt: UIColor { card }
-    var layerSurfaceMediumAltGlass: UIColor { card }
+    /// The address bar.
+    var layerSurfaceMediumAltGlass: UIColor { UIColor(scheme.pebble) }
     var layerToolbarGlass: UIColor { ground }
     var actionPrimary: UIColor { accent }
     var actionPrimaryHover: UIColor { UIColor(deep) }

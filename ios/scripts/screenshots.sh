@@ -55,12 +55,17 @@ home, other = [space['id'] for space in layout['spaces'][:2]]
 $1
 json.dump(layout, open(sys.argv[1], 'w'))" "$spaces"
 }
-sidebar() { # name
+visit() { # part of the app, name
     sleep 10
-    xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/sidebar"
-    shoot "$1" 10
+    xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/$1"
+    shoot "$2" 10
     opened
 }
+again() { # arguments for the app
+    xcrun simctl terminate "$device" "$bundle"
+    xcrun simctl launch "$device" "$bundle" "$@"
+}
+turkish=(-AppleLanguages "(tr)" -AppleLocale tr_TR)
 
 change "
 def pin(name, url, space): return {'id': name, 'title': name, 'url': url} | ({'spaceId': space} if space else {})
@@ -72,7 +77,13 @@ layout['pins'] = [
     pin('Swift', 'https://www.swift.org', home),
 ]"
 xcrun simctl launch "$device" "$bundle"
-sidebar sidebar
+visit sidebar sidebar
+again
+visit page-menu page-menu
+again
+visit peek peek
+again
+visit space-editor space-editor
 xcrun simctl terminate "$device" "$bundle"
 
 change "layout |= {'activeId': other, 'homes': {}, 'recent': {}}"
@@ -84,9 +95,15 @@ opened
 xcrun simctl terminate "$device" "$bundle"
 
 xcrun simctl ui "$device" appearance dark
-xcrun simctl launch "$device" "$bundle" -AppleLanguages "(tr)" -AppleLocale tr_TR
+xcrun simctl launch "$device" "$bundle" "${turkish[@]}"
 shoot dark-turkish 20
 opened
-sidebar sidebar-dark-turkish
+visit sidebar sidebar-dark-turkish
+again "${turkish[@]}"
+visit space-editor space-editor-dark-turkish
+again "${turkish[@]}"
+sleep 5
+xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fexample.com"
+visit page-menu page-menu-dark-turkish
 xcrun simctl terminate "$device" "$bundle"
 shoot icon 5

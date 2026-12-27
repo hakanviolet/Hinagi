@@ -12,9 +12,16 @@ final class Backdrop: UIView {
         let isDark: Bool
     }
 
+    private struct Tile: Hashable {
+        let texture: Texture
+        let strength: Double
+    }
+
     private let paper = UIImageView()
     private let texture = UIView()
     private var look: Look?
+    /// Colours change much more often than textures do, which take longer to weave.
+    private static var tiles: [Tile: UIImage] = [:]
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -42,16 +49,25 @@ final class Backdrop: UIView {
     private static func paper(_ field: ColorField, isDark: Bool) -> UIImage? {
         let (width, height) = (24, 48)
         let colors = field.render(width: width, height: height, tone: isDark ? .ink : .paper)
-        return image(width: width, height: height, scale: 1, colors)
+        return .of(colors, width: width, height: height)
     }
 
     private static func texture(_ field: ColorField) -> UIImage? {
+        let key = Tile(texture: field.texture, strength: field.textureStrength)
+        if let known = tiles[key] { return known }
         guard let tile = field.texture.tile(strength: field.textureStrength) else { return nil }
         let pixels = tile.map { ($0 > 0 ? HinagiKit.Color.white : .black).with(alpha: abs($0)) }
-        return image(width: Texture.tileSize, height: Texture.tileSize, scale: 2, pixels)
+        let image = UIImage.of(pixels, width: Texture.tileSize, height: Texture.tileSize, scale: 2)
+        // While its strength is being changed there is a new one for every step.
+        if tiles.count > 12 { tiles = [:] }
+        tiles[key] = image
+        return image
     }
+}
 
-    private static func image(width: Int, height: Int, scale: CGFloat, _ colors: [HinagiKit.Color]) -> UIImage? {
+extension UIImage {
+    /// A picture made of single pixels, row by row.
+    static func of(_ colors: [HinagiKit.Color], width: Int, height: Int, scale: CGFloat = 1) -> UIImage? {
         // The channels are stored as they look once the transparency is applied.
         let bytes = colors.flatMap { color in
             [color.red * color.alpha, color.green * color.alpha, color.blue * color.alpha, color.alpha]

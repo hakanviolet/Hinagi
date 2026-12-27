@@ -42,8 +42,18 @@ struct TabSpaces {
 
     /// Lets a page use the cookies of its Space, if that has its own.
     func fill(_ configuration: WKWebViewConfiguration, for tab: Tab) {
+        fill(configuration, for: tab, in: spaces.layout)
+    }
+
+    /// The same for a page that is not a tab yet, but would become one next to `parent`.
+    func fill(_ configuration: WKWebViewConfiguration, for page: Tab, nextTo parent: Tab) {
+        let layout = spaces.layout.adopting(page.tabUUID, parentId: parent.tabUUID, in: nil)
+        fill(configuration, for: page, in: layout)
+    }
+
+    private func fill(_ configuration: WKWebViewConfiguration, for tab: Tab, in layout: Layout) {
         guard !tab.isPrivate,
-              let jar = spaces.layout.space(spaces.layout.home(of: tab.tabUUID))?.jar,
+              let jar = layout.space(layout.home(of: tab.tabUUID))?.jar,
               #available(iOS 17.0, *)
         else { return }
         let store = WKWebsiteDataStore(forIdentifier: jar)

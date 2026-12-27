@@ -236,6 +236,46 @@ final class TabSpacesTests: TabManagerTestsBase {
         XCTAssertEqual(second.webView?.configuration.websiteDataStore.identifier?.uuidString, workId)
     }
 
+    func testAPageThatIsPeekedAtIsNoTab() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let parent = open(manager)
+        let peeked = manager.peekTab(from: parent, delegate: nil)
+
+        XCTAssertNotNil(peeked.webView)
+        XCTAssertEqual(manager.normalTabs, [parent])
+        XCTAssertNil(spaces.layout.home(of: peeked.tabUUID))
+    }
+
+    func testAPeekedPageThatIsKeptLandsNextToItsParent() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let parent = open(manager)
+        let other = open(manager)
+        manager.selectTab(parent)
+        let peeked = manager.peekTab(from: parent, delegate: nil)
+        let page = peeked.webView
+        manager.keep(peeked, nextTo: parent)
+
+        XCTAssertEqual(manager.normalTabs, [parent, peeked, other])
+        XCTAssertEqual(manager.selectedTab, peeked)
+        XCTAssertTrue(peeked.webView === page)
+        XCTAssertEqual(spaces.layout.home(of: peeked.tabUUID), homeId)
+    }
+
+    func testAPeekedPageHasTheCookiesOfItsParent() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Needs iOS 17") }
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        spaces.edit { $0.activating(workId) }
+        let parent = open(manager)
+        let peeked = manager.peekTab(from: parent, delegate: nil)
+        let hidden = manager.peekTab(from: open(manager, isPrivate: true), delegate: nil)
+
+        XCTAssertEqual(peeked.webView?.configuration.websiteDataStore.identifier?.uuidString, workId)
+        XCTAssertEqual(hidden.webView?.configuration.websiteDataStore.isPersistent, false)
+    }
+
     func testTheThemeFollowsTheSpace() {
         let spaces = makeSpaces()
         let home = SpaceTheme.current(.light, of: spaces)

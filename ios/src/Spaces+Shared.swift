@@ -15,10 +15,21 @@ extension Spaces {
         })
     }()
 
+    /// Whether the app is about to take on colours that have just changed.
+    private static var isRepainting = false
+
     /// Lets the app take on the colours of the Space in front, and saves everything before the app may go away.
     func accompany(_ themeManager: ThemeManager) {
         observe { old, new in
-            if old.active.field != new.active.field { themeManager.applyThemeUpdatesToWindows() }
+            guard old.active.field != new.active.field, !Self.isRepainting else { return }
+            guard old.active.id == new.active.id else { return themeManager.applyThemeUpdatesToWindows() }
+            // While colours are being picked they change all the time, which is too often for the whole app.
+            Self.isRepainting = true
+            Task {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                Self.isRepainting = false
+                themeManager.applyThemeUpdatesToWindows()
+            }
         }
         NotificationCenter.default.addObserver(
             forName: UIApplication.willResignActiveNotification,

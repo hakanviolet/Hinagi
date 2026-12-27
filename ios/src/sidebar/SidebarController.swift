@@ -341,7 +341,20 @@ final class SidebarController: TabManagerDelegate {
         let space = spaces.layout.nextSpace()
         spaces.edit { $0.adding(space) }
         tabManager.showSpace(space.id, of: spaces)
-        refreshSoon()
+        editSpace(space.id)
+    }
+
+    /// Opens the editor above the Space it is about.
+    func editSpace(_ spaceId: String? = nil) {
+        let spaceId = spaceId ?? spaces.layout.active.id
+        if tabManager.selectedTab?.isPrivate == true || spaceId != spaces.layout.active.id {
+            tabManager.showSpace(spaceId, of: spaces)
+        }
+        hide { [self] in
+            guard let browser, browser.presentedViewController == nil else { return }
+            browser.view.endEditing(true)
+            browser.present(SpaceEditor(spaces.layout.active, of: spaces, isDark: isDark), animated: false)
+        }
     }
 
     private func removeSpace(_ space: Space) {
@@ -425,7 +438,7 @@ final class SidebarController: TabManagerDelegate {
         let all = spaces.layout.spaces
         guard let index = all.firstIndex(where: { $0.id == spaceId }) else { return [] }
         let space = all[index]
-        var items: [UIMenuElement] = []
+        var items: [UIMenuElement] = [item(.spaceEdit, Icons.edit) { $0.editSpace(spaceId) }]
         if index > 0 {
             items.append(item(.spaceMoveBack, Icons.chevronLeft) { $0.spaces.edit { $0.movingSpace(spaceId, by: -1) } })
         }

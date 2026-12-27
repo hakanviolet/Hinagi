@@ -1,13 +1,20 @@
 diff --git a/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift b/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift
-index 72c830c..b0fb80f 100644
+index 72c830c..a6f9d61 100644
 --- a/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift
 +++ b/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift
-@@ -539,6 +539,8 @@ final class BrowserCoordinator: BaseCoordinator,
+@@ -539,6 +539,15 @@ final class BrowserCoordinator: BaseCoordinator,
              browserViewController.openBlankNewTab(focusLocationField: true, isPrivate: true)
          case .newTab:
              browserViewController.openBlankNewTab(focusLocationField: true)
 +        case .sidebar:
 +            browserViewController.sidebar.show()
++        case .spaceEditor:
++            browserViewController.sidebar.editSpace()
++        case .pageMenu:
++            browserViewController.didTapOnMenu(button: nil)
++        case .peek:
++            guard let tab = tabManager.selectedTab, let url = tab.url else { return }
++            browserViewController.peek(at: url, from: tab)
          }
      }
  

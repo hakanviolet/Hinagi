@@ -1,8 +1,8 @@
 diff --git a/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift b/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift
-index 17cf75b..ef58b87 100644
+index 17cf75b..c99a38a 100644
 --- a/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift
 +++ b/BrowserKit/Sources/ToolbarKit/AddressToolbar/AddressToolbarUXConfiguration.swift
-@@ -47,14 +47,8 @@ public struct AddressToolbarUXConfiguration {
+@@ -47,32 +47,24 @@ public struct AddressToolbarUXConfiguration {
      }
  
      func addressToolbarBackgroundColor(theme: some Theme) -> UIColor {
@@ -19,3 +19,25 @@ index 17cf75b..ef58b87 100644
      }
  
      func locationContainerBackgroundColor(theme: some Theme) -> UIColor {
+         guard !isAddressBarMinimized else { return .clear }
+         guard isLocationTextCentered else { return theme.colors.layerEmphasis }
+ 
+-        if #available(iOS 26, *) {
+-            if theme.isNova {
+-                return theme.colors.layerSurfaceMediumAltGlass
+-            }
++        // Hinagi lets the colours of the Space shine through, on every version.
++        if theme.isNova { return theme.colors.layerSurfaceMediumAltGlass }
+ 
++        if #available(iOS 26, *) {
+             return hasAlternativeLocationColor
+                 ? theme.colors.layerSurfaceMediumAlt
+                 : theme.colors.layerSurfaceMedium
+         }
+ 
+-        // On iOS 18, Nova always uses the alternative color.
+-        return (theme.isNova || hasAlternativeLocationColor)
++        return hasAlternativeLocationColor
+             ? theme.colors.layerSurfaceMediumAlt
+             : theme.colors.layerSurfaceMedium
+     }

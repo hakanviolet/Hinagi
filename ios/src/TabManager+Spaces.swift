@@ -46,7 +46,8 @@ extension TabManager {
         spaces.edit { $0.removingSpace(spaceId) }
         if before.active.id == spaceId, selectedTab?.isPrivate != true { showSpace(spaces.layout.activeId, of: spaces) }
         inside.forEach { removeTab($0.tabUUID) }
-        if let jar = space.jar { TabSpaces.empty(jar) }
+        // Its own jar may have something in it even if it was given up since.
+        if let jar = UUID(uuidString: space.id) { TabSpaces.empty(jar) }
     }
 
     // MARK: - Tabs

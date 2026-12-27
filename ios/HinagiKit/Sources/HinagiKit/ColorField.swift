@@ -34,6 +34,8 @@ public enum Texture: String, Codable, CaseIterable, Sendable {
     case grain = "GRAIN"
     case washi = "WASHI"
     case linen = "LINEN"
+
+    public var name: String { localized("texture.\(rawValue.lowercased())") }
 }
 
 /// Light paper or dark ink.

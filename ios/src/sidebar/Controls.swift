@@ -16,6 +16,7 @@ enum Sizes {
 
 extension UIFont {
     /// These grow with the size of text that is set for the whole phone.
+    static var hinagiTitle: UIFont { scaled(18, .semibold) }
     static var hinagiHeading: UIFont { scaled(14, .semibold) }
     static var hinagiRow: UIFont { scaled(14, .medium) }
     static var hinagiLabel: UIFont { scaled(12, .medium) }

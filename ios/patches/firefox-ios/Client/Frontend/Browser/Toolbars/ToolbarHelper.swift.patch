@@ -1,8 +1,16 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift
-index b0f7edc..f318b76 100644
+index b0f7edc..da8c592 100644
 --- a/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift
 +++ b/firefox-ios/Client/Frontend/Browser/Toolbars/ToolbarHelper.swift
-@@ -104,7 +104,8 @@ final class ToolbarHelper: ToolbarHelperInterface, FeatureFlaggable {
+@@ -98,13 +98,14 @@ final class ToolbarHelper: ToolbarHelperInterface, FeatureFlaggable {
+     }
+ 
+     func shouldShowTabStrip(for traitCollection: UITraitCollection) -> Bool {
+-        return traitCollection.verticalSizeClass == .regular
+-               && traitCollection.horizontalSizeClass == .regular
++        // The tabs are in the sidebar.
++        return false
+     }
  
      @MainActor
      func shouldBlur() -> Bool {

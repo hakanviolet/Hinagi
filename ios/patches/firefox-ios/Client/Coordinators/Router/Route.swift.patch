@@ -1,8 +1,8 @@
 diff --git a/firefox-ios/Client/Coordinators/Router/Route.swift b/firefox-ios/Client/Coordinators/Router/Route.swift
-index e2da117..e54f9f9 100644
+index e2da117..59b4f5e 100644
 --- a/firefox-ios/Client/Coordinators/Router/Route.swift
 +++ b/firefox-ios/Client/Coordinators/Router/Route.swift
-@@ -86,6 +86,10 @@ enum Route {
+@@ -86,6 +86,11 @@ enum Route {
          case downloads
          case newPrivateTab = "new-private-tab"
          case newTab = "new-tab"
@@ -10,6 +10,7 @@ index e2da117..e54f9f9 100644
 +        case spaceEditor = "space-editor"
 +        case pageMenu = "page-menu"
 +        case peek
++        case splitView = "split-view"
  
          var libraryPanel: LibraryPanelType {
              switch self {

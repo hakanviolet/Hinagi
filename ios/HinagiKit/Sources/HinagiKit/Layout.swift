@@ -69,13 +69,15 @@ public struct Layout: Hashable, Sendable {
     public private(set) var homes: [String: String]
     /// Space id to the tab last looked at there.
     public private(set) var recent: [String: String]
+    public private(set) var splits: [Split]
 
     public init(
         spaces: [Space],
         activeId: String,
         pins: [Pin] = [],
         homes: [String: String] = [:],
-        recent: [String: String] = [:]
+        recent: [String: String] = [:],
+        splits: [Split] = []
     ) {
         precondition(!spaces.isEmpty, "There is always a Space")
         self.spaces = spaces
@@ -83,6 +85,7 @@ public struct Layout: Hashable, Sendable {
         self.pins = pins
         self.homes = homes
         self.recent = recent
+        self.splits = splits
     }
 
     /// What a new installation starts with. Two Spaces, because with only one there is nothing to discover.
@@ -131,7 +134,13 @@ public struct Layout: Hashable, Sendable {
         guard homes[tabId] == nil, pin(of: tabId) == nil else { return self }
         switch destination {
         case .pin(let pinId) where pins.contains { $0.id == pinId }:
-            return updatingPin(pinId) { $0.tabId = tabId }
+            return changed {
+                for index in $0.pins.indices where $0.pins[index].id == pinId {
+                    // Another window may still have the tab it was open in. That becomes an ordinary one.
+                    if let old = $0.pins[index].tabId { $0.homes[old] = $0.pins[index].spaceId ?? active.id }
+                    $0.pins[index].tabId = tabId
+                }
+            }
         case .space(let spaceId) where space(spaceId) != nil:
             return changed { $0.homes[tabId] = spaceId }
         default: break
@@ -170,6 +179,22 @@ public struct Layout: Hashable, Sendable {
         changed {
             $0.homes = $0.homes.filter { openTabs.contains($0.key) }
             $0.recent = $0.recent.filter { openTabs.contains($0.value) }
+            $0.splits = $0.splits.filter { openTabs.contains($0.first) && openTabs.contains($0.second) }
+        }
+    }
+
+    func withSplits(_ splits: [Split]) -> Layout { changed { $0.splits = splits } }
+
+    // MARK: - Windows
+
+    /// What each window has for itself.
+    var front: Front { Front(activeId: activeId, recent: recent) }
+
+    /// The same layout as another window shows it. If its Space is gone it shows the one that is active here.
+    func showing(_ front: Front) -> Layout {
+        changed {
+            if space(front.activeId) != nil { $0.activeId = front.activeId }
+            $0.recent = front.recent.filter { space($0.key) != nil }
         }
     }
 
@@ -277,6 +302,12 @@ public struct Layout: Hashable, Sendable {
     }
 }
 
+/// The Space that a window shows, and which tab it had on screen last in every Space.
+struct Front: Hashable, Codable, Sendable {
+    var activeId: String
+    var recent: [String: String]
+}
+
 // The file looks the same as on Android. Whatever is missing takes its default.
 
 extension Space: Codable {
@@ -298,7 +329,7 @@ extension Space: Codable {
 
 extension Layout: Codable {
     private enum Key: String, CodingKey {
-        case spaces, activeId, pins, homes, recent
+        case spaces, activeId, pins, homes, recent, splits
     }
 
     public init(from decoder: any Decoder) throws {
@@ -312,7 +343,8 @@ extension Layout: Codable {
             activeId: try values.decode(String.self, forKey: .activeId),
             pins: try values.decodeIfPresent([Pin].self, forKey: .pins) ?? [],
             homes: try values.decodeIfPresent([String: String].self, forKey: .homes) ?? [:],
-            recent: try values.decodeIfPresent([String: String].self, forKey: .recent) ?? [:]
+            recent: try values.decodeIfPresent([String: String].self, forKey: .recent) ?? [:],
+            splits: try values.decodeIfPresent([Split].self, forKey: .splits) ?? []
         )
     }
 }

@@ -2,8 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-
 import Common
+import Redux
 import UIKit
 
 extension BrowserViewController {
@@ -17,19 +17,27 @@ extension BrowserViewController {
         focusLocationTextField(forTab: blank)
     }
 
-    /// Gives the page round corners. When the address bar is small the page goes on below it, down to the edge.
-    func shapePage(isBarMinimized: Bool) {
-        let radius: CGFloat = 16
-        var frame = contentContainer.bounds
-        if isBarMinimized { frame.size.height = view.bounds.maxY - contentContainer.frame.minY + radius }
-        if let shape = contentContainer.mask {
-            if shape.frame != frame { shape.frame = frame }
+    /// The sidebar has an address bar of its own. The other one is only needed next to it to enter an address, and for
+    /// what comes with it when a page is shown for reading.
+    var isAddressBarNeeded: Bool {
+        !sidebar.isDocked || addressToolbarContainer.inOverlayMode || readerModeBar != nil
+    }
+
+    /// Gives the page round corners, or both pages if there are two. When the address bar is small a page goes on below
+    /// it, down to the edge.
+    func shapePage() {
+        let shape = contentContainer.mask as? PageShape ?? PageShape()
+        shape.frame = contentContainer.bounds
+        if contentContainer.mask !== shape { contentContainer.mask = shape }
+        if let areas = splitView.areas(in: contentContainer.bounds) {
+            shape.areas = areas
             return
         }
-        let shape = UIView(frame: frame)
-        shape.backgroundColor = .black
-        shape.layer.cornerRadius = radius
-        shape.layer.cornerCurve = .continuous
-        contentContainer.mask = shape
+        var area = contentContainer.bounds
+        let toolbar = store.state.componentState(ToolbarState.self, for: .toolbar, window: windowUUID)
+        if toolbar?.isAddressBarMinimized == true, !sidebar.isDocked {
+            area.size.height = view.bounds.maxY - contentContainer.frame.minY + PageShape.corner
+        }
+        shape.areas = [area]
     }
 }

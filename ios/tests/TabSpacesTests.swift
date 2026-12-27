@@ -32,11 +32,11 @@ final class TabSpacesTests: TabManagerTestsBase {
         })
     }
 
-    private func makeManager(_ spaces: Spaces) -> TabManagerImplementation {
+    private func makeManager(_ spaces: Spaces, window: UUID? = nil) -> TabManagerImplementation {
         TabManagerImplementation(
             profile: mockProfile,
             imageStore: mockDiskImageStore,
-            uuid: ReservedWindowUUID(uuid: tabWindowUUID, isNew: false),
+            uuid: ReservedWindowUUID(uuid: window ?? tabWindowUUID, isNew: false),
             tabDataStore: mockTabStore,
             tabSessionStore: mockSessionStore,
             themeManager: mockThemeManager,
@@ -141,12 +141,12 @@ final class TabSpacesTests: TabManagerTestsBase {
         let first = open(manager)
         _ = open(manager)
         manager.selectTab(first)
-        manager.showSpace(workId, of: spaces)
+        manager.showSpace(workId)
 
         XCTAssertEqual(manager.normalTabs.count, 3)
         XCTAssertEqual(spaces.layout.home(of: manager.selectedTab!.tabUUID), workId)
 
-        manager.showSpace(homeId, of: spaces)
+        manager.showSpace(homeId)
 
         XCTAssertEqual(manager.selectedTab, first)
         XCTAssertEqual(spaces.layout.activeId, homeId)
@@ -157,7 +157,7 @@ final class TabSpacesTests: TabManagerTestsBase {
         let manager = makeManager(spaces)
         let first = open(manager)
         let second = open(manager)
-        let moved = manager.refile(second, of: spaces) { $0.movingTab(second.tabUUID, to: workId) }
+        let moved = manager.refile(second) { $0.movingTab(second.tabUUID, to: workId) }
 
         XCTAssertNotEqual(moved, second)
         XCTAssertEqual(manager.selectedTab, moved)
@@ -174,7 +174,7 @@ final class TabSpacesTests: TabManagerTestsBase {
         spaces.edit { $0.pinning(first.tabUUID, url: "https://example.com", title: "Example", essential: false) }
         manager.removeTab(first.tabUUID)
         spaces.edit { $0.activating(workId) }
-        let tab = manager.wake(spaces.layout.pins[0], select: true, of: spaces)
+        let tab = manager.wake(spaces.layout.pins[0], select: true)
 
         XCTAssertEqual(manager.selectedTab, tab)
         XCTAssertEqual(spaces.layout.pins.map(\.tabId), [tab?.tabUUID])
@@ -191,7 +191,7 @@ final class TabSpacesTests: TabManagerTestsBase {
         spaces.edit { $0.activating(homeId) }
         _ = open(manager)
         _ = open(manager)
-        manager.closeTabs(in: homeId, of: spaces)
+        manager.closeTabs(in: homeId)
 
         XCTAssertEqual(manager.normalTabs, [pinned, other, manager.selectedTab])
         XCTAssertEqual(manager.selectedTab?.isFxHomeTab, true)
@@ -204,7 +204,7 @@ final class TabSpacesTests: TabManagerTestsBase {
         let first = open(manager)
         spaces.edit { $0.activating(workId) }
         _ = open(manager)
-        manager.removeSpace(workId, of: spaces)
+        manager.removeSpace(workId)
 
         XCTAssertEqual(manager.normalTabs, [first])
         XCTAssertEqual(manager.selectedTab, first)
@@ -287,5 +287,57 @@ final class TabSpacesTests: TabManagerTestsBase {
         XCTAssertNotEqual(home.colors.actionPrimary, work.colors.actionPrimary)
         XCTAssertTrue(SpaceTheme.current(.dark, of: spaces).isDark)
         XCTAssertEqual(SpaceTheme.current(.privateMode, of: spaces).type, .privateMode)
+    }
+
+    // MARK: - Two pages at once and several windows
+
+    func testOfTwoPagesTheOtherOneStays() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        _ = open(manager)
+        let last = open(manager)
+        spaces.edit { $0.joining(first.tabUUID, last.tabUUID) }
+        manager.removeTab(last.tabUUID)
+
+        XCTAssertTrue(manager.selectedTab === first)
+    }
+
+    func testAPageCanBeLoadedWithoutBeingSelected() {
+        let manager = makeManager(makeSpaces())
+        let sleeping = manager.addTab(URLRequest(url: URL(string: "https://example.com")!), zombie: true)
+        let selected = open(manager)
+        XCTAssertNil(sleeping.webView)
+        manager.load(sleeping)
+
+        XCTAssertNotNil(sleeping.webView)
+        XCTAssertTrue(manager.selectedTab === selected)
+    }
+
+    func testEveryWindowStaysInItsSpace() {
+        let spaces = makeSpaces()
+        let left = makeManager(spaces.window("left"), window: UUID())
+        let right = makeManager(spaces.window("right"), window: UUID())
+        _ = open(left)
+        _ = open(right)
+        left.showSpace(workId)
+
+        XCTAssertEqual(left.spaces.layout.activeId, workId)
+        XCTAssertEqual(right.spaces.layout.activeId, homeId)
+    }
+
+    func testADeletedSpaceIsClosedInAllWindows() {
+        let spaces = makeSpaces()
+        let left = makeManager(spaces.window("left"), window: UUID())
+        let right = makeManager(spaces.window("right"), window: UUID())
+        let kept = open(left)
+        right.showSpace(workId)
+        let gone = open(right)
+        left.removeSpace(workId, others: [left, right])
+
+        XCTAssertFalse(right.tabs.contains { $0 === gone })
+        XCTAssertTrue(left.tabs.contains { $0 === kept })
+        XCTAssertEqual(right.spaces.layout.activeId, homeId)
+        XCTAssertEqual(right.selectedTab.flatMap { spaces.layout.home(of: $0.tabUUID) }, homeId)
     }
 }

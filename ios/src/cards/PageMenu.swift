@@ -26,7 +26,7 @@ final class PageMenu: FloatingCard, StoreSubscriber {
         self.coordinator = coordinator
         current = tab
         windowUUID = coordinator.windowUUID
-        scheme = SpaceTheme.current(theme).scheme
+        scheme = SpaceTheme.current(theme, of: .of(windowUUID)).scheme
         super.init(isDark: scheme.isDark, darkness: 0.18)
         // What is in the menu is only known a moment after it was asked for.
         isReady = false

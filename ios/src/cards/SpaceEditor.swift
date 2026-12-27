@@ -31,7 +31,7 @@ final class SpaceEditor: FloatingCard, UITextFieldDelegate {
     private var titles: [UILabel] = []
     private var notes: [UILabel] = []
 
-    init(_ space: Space, of spaces: Spaces = .shared, isDark: Bool) {
+    init(_ space: Space, of spaces: Spaces, isDark: Bool) {
         self.space = space
         self.spaces = spaces
         spaceId = space.id

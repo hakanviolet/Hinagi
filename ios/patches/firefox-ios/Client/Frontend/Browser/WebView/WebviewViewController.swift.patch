@@ -1,0 +1,29 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/WebView/WebviewViewController.swift b/firefox-ios/Client/Frontend/Browser/WebView/WebviewViewController.swift
+index a89aa54..a34b54a 100644
+--- a/firefox-ios/Client/Frontend/Browser/WebView/WebviewViewController.swift
++++ b/firefox-ios/Client/Frontend/Browser/WebView/WebviewViewController.swift
+@@ -12,6 +12,8 @@ class WebviewViewController: UIViewController,
+                              ContentContainable,
+                              ScreenshotableView {
+     private var webView: WKWebView?
++    /// Holds the page, and another one next to it if there are two on screen.
++    let panes = Panes()
+     var contentType: ContentType = .webview
+ 
+     init(webView: WKWebView) {
+@@ -25,13 +27,12 @@ class WebviewViewController: UIViewController,
+ 
+     override func viewDidLoad() {
+         super.viewDidLoad()
++        view.fill(with: panes)
+         setupWebView()
+     }
+ 
+     private func setupWebView() {
+-        guard let webView else { return }
+-        view.addSubview(webView)
+-        webView.pinToSuperview()
++        panes.put(webView)
+     }
+ 
+     func update(webView: WKWebView?) {

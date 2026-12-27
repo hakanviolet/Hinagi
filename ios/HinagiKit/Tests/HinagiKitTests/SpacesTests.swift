@@ -85,4 +85,59 @@ final class SpacesTests {
 
         #expect(heard == 1)
     }
+
+    @Test func everyWindowHasItsOwnSpaceInFront() {
+        let all = spaces()
+        all.edit { $0.adding(Space("Work", symbol: "WORK", id: "work")).activating("home") }
+        let (left, right) = (all.window("left"), all.window("right"))
+        left.edit { $0.adopting("a", in: .space("work")).visiting("a") }
+        right.edit { $0.adopting("b").visiting("b") }
+
+        #expect(left.layout.activeId == "work")
+        #expect(right.layout.activeId == "home")
+        #expect(left.layout.recent == ["work": "a"])
+        #expect(right.layout.recent == ["home": "b"])
+        #expect(left.layout.homes == right.layout.homes)
+        #expect(all.window("left") === left)
+
+        // A new window starts where the last one was used.
+        #expect(all.window("new").layout.activeId == "home")
+    }
+
+    @Test func windowsHearOfWhatConcernsThem() {
+        let all = spaces()
+        all.edit { $0.adding(Space("Work", symbol: "WORK", id: "work")) }
+        let (left, right) = (all.window("left"), all.window("right"))
+        var heard = 0
+        right.observe { _, _ in heard += 1 }
+        left.edit { $0.activating("home") }
+        #expect(heard == 0)
+
+        left.edit { $0.updatingSpace("work") { $0.name = "Office" } }
+        #expect(heard == 1)
+        #expect(right.layout.active.name == "Office")
+
+        left.edit { $0.removingSpace("work") }
+        #expect(right.layout.activeId == "home")
+    }
+
+    @Test func windowsAreThereAgainAfterARestart() {
+        let before = spaces()
+        before.edit { $0.adding(Space("Work", symbol: "WORK", id: "work")) }
+        let (left, right) = (before.window("left"), before.window("right"))
+        left.edit { $0.activating("home").adopting("a").visiting("a") }
+        right.edit { $0.adopting("b").visiting("b") }
+        before.flush()
+
+        let after = spaces()
+        #expect(after.window("left").layout.activeId == "home")
+        #expect(after.window("right").layout.recent["work"] == "b")
+
+        // Nobody has opened the one on the left since, and its tab is gone.
+        let later = spaces()
+        let open = later.window("right")
+        later.prune(openTabs: ["b"])
+        #expect(open.layout.homes == ["b": "work"])
+        #expect(later.window("left").layout.activeId == "work")
+    }
 }

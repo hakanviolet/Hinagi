@@ -16,9 +16,22 @@ struct PageState: Equatable {
     let canGoForward: Bool
     /// 0 to 1 while it loads, nil otherwise.
     let progress: Double?
+
+    /// Nil if the tab shows no page.
+    @MainActor
+    init?(_ tab: Tab) {
+        guard !tab.isFxHomeTab, let url = tab.address else { return nil }
+        let view = tab.webView
+        label = siteLabel(url)
+        isSite = siteOf(url) != nil
+        isSecure = url.hasPrefix("https:") && view?.hasOnlySecureContent != false
+        canGoBack = view?.canGoBack == true
+        canGoForward = view?.canGoForward == true
+        progress = view?.isLoading == true ? view?.estimatedProgress : nil
+    }
 }
 
-/// The sidebar: where the tabs are, and nearly everything else. It floats above the page.
+/// The sidebar: where the tabs are, and nearly everything else. It floats above the page, or has a place next to it.
 final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     private static let pageSpacing: CGFloat = 20
 
@@ -26,9 +39,9 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
     private let scrim = UIControl()
     private let card = UIView()
     private let paper = UIView()
-    /// The colours of the Space in view, and above them those of the next one while a finger pulls it closer.
-    private let ground = Backdrop()
-    private let approaching = Backdrop()
+    /// Next to the page this is what lies below everything in the window.
+    private let ground: Ground
+    private let isDocked: Bool
 
     private let hide = IconButton(.icon("sidebarLarge"), label: Words.sidebarHide.text)
     private let back = IconButton(.icon(StandardImageIdentifiers.Large.chevronLeft), label: Words.back.text)
@@ -56,7 +69,10 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         return CGAffineTransform(translationX: isMirrored ? 420 : -420, y: 0)
     }
 
-    init(_ model: SidebarModel, page: PageState?, isDark: Bool, sidebar: SidebarController) {
+    /// - Parameter ground: What the sidebar lies on next to the page. Without it the sidebar floats.
+    init(_ model: SidebarModel, page: PageState?, isDark: Bool, sidebar: SidebarController, ground: Ground? = nil) {
+        self.ground = ground ?? Ground()
+        isDocked = ground != nil
         self.model = model
         self.page = page
         self.isDark = isDark
@@ -71,6 +87,17 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        if isDocked {
+            card.fill(with: paper)
+            view.fill(with: card)
+            setUpContent()
+            show(model, page: page, isDark: isDark, canUndo: false)
+        } else {
+            setUpFloating()
+        }
+    }
+
+    private func setUpFloating() {
         scrim.addAction(UIAction { [weak self] _ in self?.sidebar.hide() }, for: .touchDown)
         scrim.isAccessibilityElement = true
         scrim.accessibilityLabel = Words.sidebarHide.text
@@ -87,8 +114,6 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         paper.layer.cornerCurve = .continuous
         card.fill(with: paper)
         paper.fill(with: ground)
-        paper.fill(with: approaching)
-        approaching.alpha = 0
 
         let safe = view.safeAreaLayoutGuide
         let width = card.widthAnchor.constraint(equalToConstant: 340)
@@ -112,7 +137,7 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
     }
 
     private func setUpContent() {
-        hide.onTap = { [weak sidebar] in sidebar?.hide() }
+        hide.onTap = { [weak sidebar] in sidebar?.putAway() }
         back.onTap = { [weak sidebar] in sidebar?.goBack() }
         forward.onTap = { [weak sidebar] in sidebar?.goForward() }
         reload.onTap = { [weak self] in self?.page?.progress == nil ? self?.sidebar.reload() : self?.sidebar.stop() }
@@ -120,9 +145,26 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         address.info.onTap = { [weak sidebar] in sidebar?.showSiteInfo() }
         address.menu.onTap = { [weak sidebar] in sidebar?.showPageMenu() }
 
-        let controls = UIStackView(arrangedSubviews: [hide, UIView(), back, forward, reload])
-        controls.alignment = .center
-        controls.heightAnchor.constraint(equalToConstant: 52).isActive = true
+        let buttons = UIStackView(arrangedSubviews: [hide, UIView(), back, forward, reload])
+        buttons.alignment = .center
+        let controls = UIView()
+        buttons.translatesAutoresizingMaskIntoConstraints = false
+        controls.addSubview(buttons)
+        let start = buttons.leadingAnchor.constraint(equalTo: controls.leadingAnchor)
+        start.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            controls.heightAnchor.constraint(equalToConstant: 52),
+            buttons.centerYAnchor.constraint(equalTo: controls.centerYAnchor),
+            buttons.trailingAnchor.constraint(equalTo: controls.trailingAnchor),
+            start,
+        ])
+        if isDocked, #available(iOS 26.0, *) {
+            // The window has buttons of its own in this corner, unless it fills the screen.
+            controls.layoutMargins = .zero
+            controls.insetsLayoutMarginsFromSafeArea = false
+            let free = controls.layoutGuide(for: .margins(cornerAdaptation: .horizontal))
+            buttons.leadingAnchor.constraint(greaterThanOrEqualTo: free.leadingAnchor).isActive = true
+        }
 
         pager.isPagingEnabled = true
         pager.showsHorizontalScrollIndicator = false
@@ -141,7 +183,17 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         content.setCustomSpacing(8, after: address)
         content.setCustomSpacing(8, after: essentials)
         content.setCustomSpacing(4, after: window)
-        paper.fill(with: content, insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10))
+        guard isDocked else {
+            return paper.fill(with: content, insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10))
+        }
+        content.translatesAutoresizingMaskIntoConstraints = false
+        paper.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            content.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            content.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            content.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Sizes.gap),
+        ])
     }
 
     private func setUpUndo() {
@@ -202,7 +254,7 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
 
     private func showPages() {
         if model.isPrivate {
-            let scheme = SpaceTheme.current(.privateMode).scheme
+            let scheme = SpaceTheme.hidden.scheme
             let entries = SpaceEntries(space: Space(Words.privateTabs.text, symbol: "", id: ""), tabs: model.privateTabs)
             if let privatePage {
                 privatePage.show(entries, scheme: scheme)
@@ -265,9 +317,8 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
     private func dress() {
         let spaces = model.spaces.map(\.space)
         if model.isPrivate {
-            let theme = SpaceTheme.current(.privateMode)
+            let theme = SpaceTheme.hidden
             ground.wear(theme.field, isDark: true)
-            approaching.alpha = 0
             bar.position = nil
             dress(in: theme.scheme)
             return
@@ -275,9 +326,7 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         let position = position
         let left = min(Int(position), spaces.count - 1)
         let right = min(left + 1, spaces.count - 1)
-        ground.wear(spaces[left].field, isDark: isDark)
-        approaching.wear(spaces[right].field, isDark: isDark)
-        approaching.alpha = position - CGFloat(left)
+        ground.wear(spaces[left].field, and: spaces[right].field, share: position - CGFloat(left), isDark: isDark)
         bar.position = position
         dress(in: scheme(of: spaces[Int(position.rounded())]))
     }
@@ -324,14 +373,14 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        guard !isOpen else { return }
+        guard !isOpen, !isDocked else { return }
         card.transform = closed
         scrim.alpha = 0
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !isOpen else { return }
+        guard !isOpen, !isDocked else { return }
         isOpen = true
         UIView.animate(
             withDuration: 0.42, delay: 0, usingSpringWithDamping: 0.88, initialSpringVelocity: 0,
@@ -342,6 +391,9 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         }
         UIAccessibility.post(notification: .screenChanged, argument: hide)
     }
+
+    /// What cards about the page point at.
+    var anchor: UIView { address }
 
     func slideOut(then completion: @escaping () -> Void) {
         view.isUserInteractionEnabled = false
@@ -355,7 +407,7 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
 
     override func accessibilityPerformEscape() -> Bool {
         sidebar.hide()
-        return true
+        return !isDocked
     }
 
     /// Pulls the sidebar out of view.
@@ -441,9 +493,7 @@ private final class AddressPill: UIControl {
         label.lineBreakMode = page?.isSite == true ? .byTruncatingHead : .byTruncatingTail
         info.isHidden = page == nil
         menu.isHidden = page == nil
-        let shield = page?.isSecure == true
-            ? StandardImageIdentifiers.Large.shieldCheckmark : StandardImageIdentifiers.Large.shieldSlash
-        info.show(.icon(shield, size: 20))
+        info.show(.shield(isSecure: page?.isSecure == true, size: 20))
         setNeedsLayout()
     }
 

@@ -73,3 +73,10 @@
 "peek" = "Göz at";
 "peek.open" = "Sekme olarak aç";
 "peek.close" = "Kapat";
+"entry.split" = "Bölünmüş görünümde aç";
+"entry.split.end" = "Bölünmüş görünümü kapat";
+"entry.window.move" = "Yeni pencereye taşı";
+"split.menu" = "Bölünmüş görünüm seçenekleri";
+"split.swap" = "Sayfaların yerini değiştir";
+"window.new" = "Yeni pencere";
+"window.open" = "Yeni pencerede aç";

@@ -1,5 +1,5 @@
 diff --git a/BrowserKit/Sources/Common/Theming/DefaultThemeManager.swift b/BrowserKit/Sources/Common/Theming/DefaultThemeManager.swift
-index 404dc9e..aab72cc 100644
+index 404dc9e..5b4e403 100644
 --- a/BrowserKit/Sources/Common/Theming/DefaultThemeManager.swift
 +++ b/BrowserKit/Sources/Common/Theming/DefaultThemeManager.swift
 @@ -27,11 +27,15 @@ public final class DefaultThemeManager: ThemeManager, Notifiable {
@@ -28,7 +28,7 @@ index 404dc9e..aab72cc 100644
      private var isNovaDesignOnClosure: () -> Bool
      private var isPrivateThemeOverrideEnabledClosure: () -> Bool
 +    /// The app's own themes, which go before the ones here.
-+    private let ownTheme: (ThemeType) -> Theme?
++    private let ownTheme: (ThemeType, WindowUUID?) -> Theme?
  
      private var nightModeIsOn: Bool {
          return userDefaults.bool(forKey: ThemeKeys.NightMode.isOn)
@@ -38,7 +38,7 @@ index 404dc9e..aab72cc 100644
          isNovaDesignOnClosure: @escaping () -> Bool = { false },
 -        isPrivateThemeOverrideEnabledClosure: @escaping () -> Bool = { false }
 +        isPrivateThemeOverrideEnabledClosure: @escaping () -> Bool = { false },
-+        ownTheme: @escaping (ThemeType) -> Theme? = { _ in nil }
++        ownTheme: @escaping (ThemeType, WindowUUID?) -> Theme? = { _, _ in nil }
      ) {
          self.userDefaults = userDefaults
          self.notificationCenter = notificationCenter
@@ -50,6 +50,15 @@ index 404dc9e..aab72cc 100644
  
          self.userDefaults.register(defaults: [
              ThemeKeys.systemThemeIsOn: true,
+@@ -107,7 +115,7 @@ public final class DefaultThemeManager: ThemeManager, Notifiable {
+             return DarkTheme()
+         }
+ 
+-        return getThemeFrom(type: determineThemeType(for: window))
++        return getThemeFrom(type: determineThemeType(for: window), in: window)
+     }
+ 
+     public func resolvedTheme(with shouldShowPrivateTheme: Bool) -> Theme {
 @@ -205,6 +213,11 @@ public final class DefaultThemeManager: ThemeManager, Notifiable {
          let theme = self.getCurrentTheme(for: window)
          let style = theme.type.getInterfaceStyle()
@@ -62,11 +71,13 @@ index 404dc9e..aab72cc 100644
          // Nova only: highlighted text purple tint.
          let selectedTextTint = theme.isNova ? Self.novaSelectedTextTint : nil
          UITextField.appearance().tintColor = selectedTextTint
-@@ -239,6 +252,8 @@ public final class DefaultThemeManager: ThemeManager, Notifiable {
+@@ -238,7 +251,9 @@ public final class DefaultThemeManager: ThemeManager, Notifiable {
+         return windows.values.lazy.compactMap { $0.windowScene }.first
      }
  
-     private func getThemeFrom(type: ThemeType) -> Theme {
-+        if let theme = ownTheme(type) { return theme }
+-    private func getThemeFrom(type: ThemeType) -> Theme {
++    private func getThemeFrom(type: ThemeType, in window: WindowUUID? = nil) -> Theme {
++        if let theme = ownTheme(type, window) { return theme }
 +
          if isNovaDesignOn, let novaTheme = novaTheme(for: type) {
              return novaTheme

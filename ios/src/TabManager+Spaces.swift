@@ -7,8 +7,11 @@ import WebKit
 
 /// What can be done with tabs now that they have a place.
 extension TabManager {
+    /// The Spaces, as the window of these tabs shows them.
+    var spaces: Spaces { (self as? TabManagerImplementation)?.tabSpaces.spaces ?? .of(windowUUID) }
+
     /// The tab that shows nothing but the Space in front, or nothing at all in private browsing.
-    func blankTab(isPrivate: Bool, of spaces: Spaces = .shared) -> Tab? {
+    func blankTab(isPrivate: Bool) -> Tab? {
         let tabs = isPrivate ? privateTabs : TabSpaces(spaces: spaces).inFront(normalTabs)
         return tabs.last { $0.isFxHomeTab }
     }
@@ -16,7 +19,7 @@ extension TabManager {
     // MARK: - Spaces
 
     /// Brings a Space to the front, with the tab that was last looked at there.
-    func showSpace(_ spaceId: String, of spaces: Spaces = .shared) {
+    func showSpace(_ spaceId: String) {
         guard spaces.layout.space(spaceId) != nil else { return }
         spaces.edit { $0.activating(spaceId) }
         let layout = spaces.layout
@@ -26,26 +29,32 @@ extension TabManager {
     }
 
     /// Closes every tab of a Space that shows a page and is not pinned.
-    func closeTabs(in spaceId: String, of spaces: Spaces = .shared) {
+    func closeTabs(in spaceId: String) {
         let layout = spaces.layout
         let tabs = normalTabs.filter {
             !$0.isFxHomeTab && layout.homes[$0.tabUUID] == spaceId && layout.pin(of: $0.tabUUID) == nil
         }
         // What comes after the page on screen is the empty Space, not some other page.
         if let selectedTab, tabs.contains(where: { $0 === selectedTab }) {
-            selectTab(blankTab(isPrivate: false, of: spaces) ?? addTab())
+            selectTab(blankTab(isPrivate: false) ?? addTab())
         }
         tabs.forEach { removeTab($0.tabUUID) }
     }
 
-    /// Deletes a Space and closes everything in it.
-    func removeSpace(_ spaceId: String, of spaces: Spaces = .shared) {
+    /// Deletes a Space and closes everything in it, here and in `others`, which are the tabs of the other windows.
+    func removeSpace(_ spaceId: String, others: [TabManager] = []) {
         let before = spaces.layout
         guard let space = before.space(spaceId), before.spaces.count > 1 else { return }
-        let inside = normalTabs.filter { before.home(of: $0.tabUUID) == spaceId }
+        let windows = [self] + others.filter { $0 !== self }
+        let inside = windows.map { window in
+            (window, window.spaces.layout.activeId == spaceId,
+             window.normalTabs.filter { before.home(of: $0.tabUUID) == spaceId })
+        }
         spaces.edit { $0.removingSpace(spaceId) }
-        if before.active.id == spaceId, selectedTab?.isPrivate != true { showSpace(spaces.layout.activeId, of: spaces) }
-        inside.forEach { removeTab($0.tabUUID) }
+        for (window, wasInFront, tabs) in inside {
+            if wasInFront, window.selectedTab?.isPrivate != true { window.showSpace(window.spaces.layout.activeId) }
+            tabs.forEach { window.removeTab($0.tabUUID) }
+        }
         // Its own jar may have something in it even if it was given up since.
         if let jar = UUID(uuidString: space.id) { TabSpaces.empty(jar) }
     }
@@ -54,7 +63,7 @@ extension TabManager {
 
     /// Opens a pinned site that is not open.
     @discardableResult
-    func wake(_ pin: Pin, select: Bool, of spaces: Spaces = .shared) -> Tab? {
+    func wake(_ pin: Pin, select: Bool) -> Tab? {
         guard let url = URL(string: pin.url) else { return nil }
         let tab = spaces.opening(in: .pin(pin.id)) { addTab(URLRequest(url: url), zombie: !select) }
         if select { selectTab(tab) }
@@ -65,7 +74,7 @@ extension TabManager {
     ///
     /// - Returns: The tab that shows the page now.
     @discardableResult
-    func refile(_ tab: Tab?, of spaces: Spaces = .shared, _ change: (Layout) -> Layout) -> Tab? {
+    func refile(_ tab: Tab?, _ change: (Layout) -> Layout) -> Tab? {
         func jar(_ tab: Tab) -> UUID? { spaces.layout.space(spaces.layout.home(of: tab.tabUUID))?.jar }
         let old = tab.map(jar)
         spaces.edit(change)

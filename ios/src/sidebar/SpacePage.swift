@@ -327,8 +327,8 @@ private final class EntryCell: SidebarCell {
         close.onTap = { [weak sidebar] in sidebar?.close(entry) }
         close.wear(entry.isSelected ? scheme.inkMuted : scheme.inkFaint)
 
-        resting = entry.isSelected ? UIColor(scheme.pebbleSelected) : .clear
-        pressed = entry.isSelected ? resting : UIColor(scheme.pebble)
+        resting = entry.isSelected ? UIColor(scheme.pebbleSelected) : entry.isBeside ? UIColor(scheme.pebble) : .clear
+        pressed = entry.isSelected ? resting : UIColor(entry.isBeside ? scheme.pebblePressed : scheme.pebble)
         card.backgroundColor = resting
         card.layer.shadowColor = UIColor(scheme.shadow).cgColor
         card.layer.shadowOpacity = entry.isSelected && !scheme.isDark ? 0.5 : 0

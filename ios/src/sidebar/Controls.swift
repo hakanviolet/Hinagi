@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import Common
 import HinagiKit
 import UIKit
 
@@ -118,6 +119,14 @@ extension UIImage {
         let area = CGSize(width: size, height: size)
         return UIGraphicsImageRenderer(size: area).image { _ in image.draw(in: CGRect(origin: .zero, size: area)) }
             .withRenderingMode(.alwaysTemplate)
+    }
+}
+
+extension UIImage {
+    /// Tells whether what comes from a site can be read by others on its way.
+    static func shield(isSecure: Bool, size: CGFloat) -> UIImage? {
+        let name = isSecure ? StandardImageIdentifiers.Large.shieldCheckmark : StandardImageIdentifiers.Large.shieldSlash
+        return .icon(name, size: size)
     }
 }
 

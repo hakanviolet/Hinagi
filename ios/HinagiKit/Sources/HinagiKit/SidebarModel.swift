@@ -18,6 +18,12 @@ public struct OpenTab: Hashable, Sendable {
     }
 }
 
+/// What can be done with an entry about having two pages on screen.
+public enum SplitChoice: Hashable, Sendable {
+    case open
+    case close
+}
+
 /// A line in the sidebar: an open tab, a pinned site, or both at once.
 public struct Entry: Hashable, Sendable {
     /// The tab behind it, nil for a pinned site that is not open.
@@ -34,11 +40,16 @@ public struct Entry: Hashable, Sendable {
     public let isAsleep: Bool
     /// Whether a pinned site was navigated away from the address it is pinned at.
     public let isAway: Bool
+    /// Nil if there is nothing to choose, as for the page that is alone on screen.
+    public let split: SplitChoice?
+
+    /// Whether it is on screen next to the selected tab.
+    public var isBeside: Bool { split == .close && !isSelected }
 
     /// Tells entries apart, also when a pinned site is opened or closed.
     public var key: String { pinId ?? tabId ?? "" }
 
-    fileprivate init(_ tab: OpenTab, selectedId: String?) {
+    fileprivate init(_ tab: OpenTab, selectedId: String?, split: SplitChoice?) {
         tabId = tab.id
         pinId = nil
         title = tab.title.isEmpty ? siteLabel(tab.url) : tab.title
@@ -48,9 +59,10 @@ public struct Entry: Hashable, Sendable {
         isSelected = tab.id == selectedId
         isAsleep = tab.isAsleep
         isAway = false
+        self.split = split
     }
 
-    fileprivate init(_ pin: Pin, tab: OpenTab?, selectedId: String?) {
+    fileprivate init(_ pin: Pin, tab: OpenTab?, selectedId: String?, split: SplitChoice?) {
         let title = tab?.title ?? pin.title
         tabId = tab?.id
         pinId = pin.id
@@ -61,6 +73,7 @@ public struct Entry: Hashable, Sendable {
         isSelected = tab != nil && tab?.id == selectedId
         isAsleep = tab?.isAsleep ?? true
         isAway = tab.map { !isSamePage($0.url, pin.url) } ?? false
+        self.split = split
     }
 }
 
@@ -143,21 +156,34 @@ public struct SidebarModel: Hashable, Sendable {
     public init(layout: Layout, tabs: [OpenTab], privateTabs: [OpenTab], selectedId: String?, isPrivate: Bool) {
         let open = Dictionary(tabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let pinnedIds = Set(layout.pins.compactMap(\.tabId))
-        func entry(_ pin: Pin) -> Entry { Entry(pin, tab: pin.tabId.flatMap { open[$0] }, selectedId: selectedId) }
+        let onScreen = (isPrivate ? privateTabs : tabs).map(\.id)
+        let split = layout.split(of: selectedId).flatMap { split in
+            onScreen.contains(split.first) && onScreen.contains(split.second) ? split : nil
+        }
+        func choice(_ tabId: String?) -> SplitChoice? {
+            guard let selectedId else { return nil }
+            if let tabId, split?.contains(tabId) == true { return .close }
+            return tabId == selectedId ? nil : .open
+        }
+        func entry(_ tab: OpenTab) -> Entry { Entry(tab, selectedId: selectedId, split: choice(tab.id)) }
+        func entry(_ pin: Pin) -> Entry {
+            let tab = pin.tabId.flatMap { open[$0] }
+            return Entry(pin, tab: tab, selectedId: selectedId, split: choice(tab?.id))
+        }
 
         spaces = layout.spaces.map { space in
             SpaceEntries(
                 space: space,
-                pinned: layout.pins(in: space.id).map(entry),
+                pinned: layout.pins(in: space.id).map { entry($0) },
                 // The tab opened last is on top, right below the button that opened it.
                 tabs: tabs.reversed()
                     .filter { !pinnedIds.contains($0.id) && layout.homes[$0.id] == space.id }
-                    .map { Entry($0, selectedId: selectedId) }
+                    .map { entry($0) }
             )
         }
         activeIndex = layout.activeIndex
-        essentials = layout.essentials.map(entry)
-        self.privateTabs = privateTabs.reversed().map { Entry($0, selectedId: selectedId) }
+        essentials = layout.essentials.map { entry($0) }
+        self.privateTabs = privateTabs.reversed().map { entry($0) }
         self.isPrivate = isPrivate
     }
 }

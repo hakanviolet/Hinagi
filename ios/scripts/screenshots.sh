@@ -3,11 +3,17 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #
-# Opens build/Hinagi.app in a simulator and takes pictures of it into build/screenshots/.
+# Opens build/Hinagi.app in a simulator and takes pictures of it into build/screenshots/. Takes the name of the device,
+# or "iPad" for whichever large one there is.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 device=${1:-iPhone 18 Pro}
+if [ "$device" = iPad ]; then
+    devices=$(xcrun simctl list devices available)
+    device=$(sed -n 's/^ *\(iPad Pro 1[13]-inch.*\) ([0-9A-F-]*) .*/\1/p' <<< "$devices" | sort -r | sed -n 1p)
+    [ -n "$device" ] || { echo "There is no iPad" >&2; exit 1; }
+fi
 app=build/Hinagi.app
 bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
 mkdir -p build/screenshots
@@ -34,20 +40,10 @@ opened() {
     [[ $running == *"$bundle"* ]] || { echo "Hinagi is not running" >&2; exit 1; }
 }
 
-xcrun simctl ui "$device" appearance light
-xcrun simctl launch "$device" "$bundle"
-shoot start 30
-opened
-xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fexample.com"
-shoot page 20
-opened
-xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fwww.wikipedia.org"
-sleep 15
-xcrun simctl terminate "$device" "$bundle"
-
-# The file where Hinagi keeps the Spaces.
-spaces="$(xcrun simctl get_app_container "$device" "$bundle" data)/Library/Application Support/hinagi/spaces.json"
+# Changes the file where Hinagi keeps the Spaces, while it is not running.
 change() { # a line of Python about the layout
+    local spaces
+    spaces="$(xcrun simctl get_app_container "$device" "$bundle" data)/Library/Application Support/hinagi/spaces.json"
     python3 -c "
 import json, sys
 layout = json.load(open(sys.argv[1]))
@@ -66,6 +62,18 @@ again() { # arguments for the app
     xcrun simctl launch "$device" "$bundle" "$@"
 }
 turkish=(-AppleLanguages "(tr)" -AppleLocale tr_TR)
+[[ $device == iPad* ]] && suffix=-ipad || suffix=
+
+xcrun simctl ui "$device" appearance light
+xcrun simctl launch "$device" "$bundle"
+shoot "start$suffix" 30
+opened
+xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fexample.com"
+shoot "page$suffix" 20
+opened
+xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fwww.wikipedia.org"
+sleep 15
+xcrun simctl terminate "$device" "$bundle"
 
 change "
 def pin(name, url, space): return {'id': name, 'title': name, 'url': url} | ({'spaceId': space} if space else {})
@@ -76,6 +84,41 @@ layout['pins'] = [
     pin('Apple', 'https://www.apple.com', home),
     pin('Swift', 'https://www.swift.org', home),
 ]"
+
+if [[ $device == iPad* ]]; then
+    again
+    shoot docked-ipad 25
+    opened
+    visit space-editor space-editor-ipad
+    again
+    visit split-view split-view-ipad
+    # Turning the device takes the Simulator's own window, which may not be there.
+    open -a Simulator
+    sleep 10
+    osascript -e 'tell application "Simulator" to activate' \
+        -e 'tell application "System Events" to key code 123 using command down' & turning=$!
+    sleep 10
+    kill "$turning" 2>/dev/null || true
+    shoot landscape-ipad 5
+    xcrun simctl terminate "$device" "$bundle"
+
+    xcrun simctl spawn "$device" defaults write "$bundle" hinagi.compact -bool true
+    xcrun simctl launch "$device" "$bundle"
+    shoot compact-ipad 20
+    opened
+    xcrun simctl terminate "$device" "$bundle"
+    xcrun simctl spawn "$device" defaults delete "$bundle" hinagi.compact
+
+    change "layout |= {'activeId': other, 'homes': {}, 'recent': {}, 'windows': {}, 'splits': []}"
+    xcrun simctl ui "$device" appearance dark
+    xcrun simctl launch "$device" "$bundle" "${turkish[@]}"
+    sleep 15
+    xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/new-tab"
+    shoot dark-turkish-ipad 10
+    opened
+    exit 0
+fi
+
 xcrun simctl launch "$device" "$bundle"
 visit sidebar sidebar
 again
@@ -84,9 +127,11 @@ again
 visit peek peek
 again
 visit space-editor space-editor
+again
+visit split-view split-view
 xcrun simctl terminate "$device" "$bundle"
 
-change "layout |= {'activeId': other, 'homes': {}, 'recent': {}}"
+change "layout |= {'activeId': other, 'homes': {}, 'recent': {}, 'windows': {}, 'splits': []}"
 xcrun simctl launch "$device" "$bundle"
 sleep 10
 xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/new-tab"

@@ -28,19 +28,63 @@ final class SidebarController: TabManagerDelegate {
     private var forgetting: Task<Void, Never>?
     private var isRefreshing = false
 
+    /// Whether the sidebar is next to the page rather than above it.
+    private(set) var isDocked = false
+
     var isShown: Bool { view != nil }
 
-    init(browser: BrowserViewController, spaces: Spaces = .shared) {
+    init(browser: BrowserViewController) {
         self.browser = browser
-        self.spaces = spaces
         tabManager = browser.tabManager
+        spaces = browser.tabManager.spaces
         tabManager.addDelegate(self)
         spaces.observe { [weak self] _, _ in self?.refreshSoon() }
     }
 
     // MARK: - Showing it
 
+    /// All of the space goes to the page, even where there would be room for the sidebar next to it.
+    private var isCompact: Bool {
+        get { UserDefaults.standard.bool(forKey: "hinagi.compact") }
+        set { UserDefaults.standard.set(newValue, forKey: "hinagi.compact") }
+    }
+
+    private var frame: WindowFrame? { browser?.view.window?.rootViewController as? WindowFrame }
+
+    /// Finds a place for the sidebar once the browser is in its window, and again whenever there is more or less room.
+    func settleIn() {
+        guard let frame, frame.onRoomChange == nil else { return }
+        frame.onRoomChange = { [weak self] in self?.place(animated: true) }
+        place(animated: false)
+    }
+
+    private func place(animated: Bool) {
+        guard let browser, let frame else { return }
+        let wantsDock = frame.hasRoom && !isCompact
+        guard wantsDock != isDocked else { return }
+        if wantsDock {
+            // It cannot be in two places.
+            if view != nil { return hide { [weak self] in self?.place(animated: animated) } }
+            let sidebar = SidebarViewController(model(), page: page(), isDark: isDark, sidebar: self, ground: frame.ground)
+            view = sidebar
+            isDocked = true
+            browser.sidebarWillMove()
+            frame.dock(sidebar, animated: animated)
+            refresh()
+        } else {
+            forget()
+            isDocked = false
+            browser.sidebarWillMove()
+            frame.dock(nil, animated: animated)
+        }
+    }
+
     func show() {
+        if isDocked { return }
+        if frame?.hasRoom == true {
+            isCompact = false
+            return place(animated: true)
+        }
         guard let browser, view == nil, browser.presentedViewController == nil else { return }
         browser.view.endEditing(true)
         let sidebar = SidebarViewController(model(), page: page(), isDark: isDark, sidebar: self)
@@ -51,12 +95,24 @@ final class SidebarController: TabManagerDelegate {
         refresh()
     }
 
+    /// Takes the sidebar away from above the page. Next to it the sidebar is in nobody's way and stays.
     func hide(then completion: @escaping () -> Void = {}) {
-        guard let sidebar = view else { return completion() }
+        guard !isDocked, let sidebar = view else { return completion() }
+        forget()
+        sidebar.slideOut { sidebar.dismiss(animated: false, completion: completion) }
+    }
+
+    /// Takes the sidebar away wherever it is.
+    func putAway() {
+        guard isDocked else { return hide() }
+        isCompact = true
+        place(animated: true)
+    }
+
+    private func forget() {
         view = nil
         observations = []
         observedTab = nil
-        sidebar.slideOut { sidebar.dismiss(animated: false, completion: completion) }
     }
 
     /// Brings the sidebar up to date a moment later, once for everything that changes now.
@@ -101,18 +157,7 @@ final class SidebarController: TabManagerDelegate {
         )
     }
 
-    private func page() -> PageState? {
-        guard let tab = tabManager.selectedTab, !tab.isFxHomeTab, let url = tab.address else { return nil }
-        let view = tab.webView
-        return PageState(
-            label: siteLabel(url),
-            isSite: siteOf(url) != nil,
-            isSecure: url.hasPrefix("https:") && view?.hasOnlySecureContent != false,
-            canGoBack: view?.canGoBack == true,
-            canGoForward: view?.canGoForward == true,
-            progress: view?.isLoading == true ? view?.estimatedProgress : nil
-        )
-    }
+    private func page() -> PageState? { tabManager.selectedTab.flatMap(PageState.init) }
 
     /// Follows what the page on screen does.
     private func observePage() {
@@ -167,10 +212,15 @@ final class SidebarController: TabManagerDelegate {
     func showPageMenu() { hide { [browser] in browser?.didTapOnMenu(button: nil) } }
 
     func showSiteInfo() {
-        hide { [browser] in
+        hide { [self] in
             guard let browser else { return }
-            browser.navigationHandler?.showEnhancedTrackingProtection(sourceView: browser.addressToolbarContainer)
+            browser.navigationHandler?.showEnhancedTrackingProtection(sourceView: anchor(in: browser))
         }
+    }
+
+    /// Where a card about the page comes from.
+    private func anchor(in browser: BrowserViewController) -> UIView {
+        isDocked ? view?.anchor ?? browser.addressToolbarContainer : browser.addressToolbarContainer
     }
 
     // MARK: - Tabs
@@ -181,7 +231,9 @@ final class SidebarController: TabManagerDelegate {
         if let tab = tab(of: entry) {
             if tab !== tabManager.selectedTab { tabManager.selectTab(tab) }
         } else if let pin = pin(of: entry) {
-            tabManager.wake(pin, select: true, of: spaces)
+            // It may be open in another window.
+            let isElsewhere = pin.tabId.map { Windows.reveal($0, from: tabManager.windowUUID) } ?? false
+            if !isElsewhere { tabManager.wake(pin, select: true) }
         }
         hide()
     }
@@ -228,10 +280,10 @@ final class SidebarController: TabManagerDelegate {
         }
     }
 
-    func closeTabs(in spaceId: String) { tabManager.closeTabs(in: spaceId, of: spaces) }
+    func closeTabs(in spaceId: String) { tabManager.closeTabs(in: spaceId) }
 
     func pin(_ entry: Entry, essential: Bool) {
-        tabManager.refile(tab(of: entry), of: spaces) { layout in
+        tabManager.refile(tab(of: entry)) { layout in
             if let pinId = entry.pinId { return layout.filingPin(pinId, in: essential ? nil : layout.active.id) }
             guard let tabId = entry.tabId else { return layout }
             return layout.pinning(tabId, url: entry.url, title: entry.title, essential: essential)
@@ -241,7 +293,7 @@ final class SidebarController: TabManagerDelegate {
 
     func unpin(_ entry: Entry) {
         guard let pinId = entry.pinId else { return }
-        tabManager.refile(tab(of: entry), of: spaces) { $0.unpinning(pinId) }
+        tabManager.refile(tab(of: entry)) { $0.unpinning(pinId) }
     }
 
     /// Takes a pinned site back to the address it is pinned at.
@@ -266,7 +318,7 @@ final class SidebarController: TabManagerDelegate {
         case .pinned, .tabs: (Entry?.none, false)
         }
         if slot == .pinned || target?.pinId != nil {
-            tabManager.refile(tab(of: entry), of: spaces) { layout in
+            tabManager.refile(tab(of: entry)) { layout in
                 var layout = layout
                 if entry.pinId == nil, let tabId = entry.tabId {
                     layout = layout.pinning(tabId, url: entry.url, title: entry.title, essential: false)
@@ -278,8 +330,8 @@ final class SidebarController: TabManagerDelegate {
             }
         } else {
             // A pinned site turns into a tab again. If it was not open there has to be one first.
-            let open = tab(of: entry) ?? pin(of: entry).flatMap { tabManager.wake($0, select: false, of: spaces) }
-            let tab = tabManager.refile(open, of: spaces) { layout in entry.pinId.map(layout.unpinning) ?? layout }
+            let open = tab(of: entry) ?? pin(of: entry).flatMap { tabManager.wake($0, select: false) }
+            let tab = tabManager.refile(open) { layout in entry.pinId.map(layout.unpinning) ?? layout }
             if let tab, let other = target.flatMap(self.tab(of:)) { tabManager.move(tab, nextTo: other, below: below) }
         }
     }
@@ -287,7 +339,7 @@ final class SidebarController: TabManagerDelegate {
     func move(_ entry: Entry, to spaceId: String) {
         let tab = tab(of: entry)
         let isOnScreen = tab != nil && tab === tabManager.selectedTab
-        tabManager.refile(tab, of: spaces) { layout in
+        tabManager.refile(tab) { layout in
             let moved = entry.pinId.map { layout.filingPin($0, in: spaceId) }
                 ?? entry.tabId.map { layout.movingTab($0, to: spaceId) } ?? layout
             // The page stays on screen, so its new Space has to come along.
@@ -301,16 +353,35 @@ final class SidebarController: TabManagerDelegate {
         hide()
     }
 
+    /// Shows an entry next to the page on screen.
+    func split(_ entry: Entry) {
+        let tab = tab(of: entry) ?? pin(of: entry).flatMap { tabManager.wake($0, select: false) }
+        if let tab { browser?.splitView.join(tab) }
+        hide()
+    }
+
+    func endSplit(_ entry: Entry) {
+        if let tabId = entry.tabId { browser?.splitView.end(tabId) }
+        hide()
+    }
+
+    func moveToWindow(_ entry: Entry) {
+        let isPrivate = tabManager.selectedTab?.isPrivate == true
+        let spaceId = pin(of: entry)?.spaceId ?? entry.tabId.flatMap(spaces.layout.home(of:)) ?? spaces.layout.active.id
+        let start = Windows.Start(spaceId: spaceId, url: URL(string: entry.url), isPrivate: isPrivate, tabId: entry.tabId)
+        hide { Windows.open(start) }
+    }
+
     func copyLink(_ entry: Entry) { UIPasteboard.general.url = URL(string: entry.url) }
 
     func share(_ entry: Entry) {
         guard let url = URL(string: entry.url) else { return }
-        hide { [browser] in
+        hide { [self] in
             guard let browser else { return }
             browser.navigationHandler?.showShareSheet(
                 shareType: .site(url: url),
                 shareMessage: nil,
-                sourceView: browser.addressToolbarContainer,
+                sourceView: anchor(in: browser),
                 sourceRect: nil,
                 toastContainer: browser.contentContainer,
                 popoverArrowDirection: .any
@@ -326,7 +397,7 @@ final class SidebarController: TabManagerDelegate {
 
     func showSpace(_ spaceId: String) {
         guard tabManager.selectedTab?.isPrivate == true || spaceId != spaces.layout.active.id else { return }
-        tabManager.showSpace(spaceId, of: spaces)
+        tabManager.showSpace(spaceId)
         refreshSoon()
     }
 
@@ -340,7 +411,7 @@ final class SidebarController: TabManagerDelegate {
     func addSpace() {
         let space = spaces.layout.nextSpace()
         spaces.edit { $0.adding(space) }
-        tabManager.showSpace(space.id, of: spaces)
+        tabManager.showSpace(space.id)
         editSpace(space.id)
     }
 
@@ -348,7 +419,7 @@ final class SidebarController: TabManagerDelegate {
     func editSpace(_ spaceId: String? = nil) {
         let spaceId = spaceId ?? spaces.layout.active.id
         if tabManager.selectedTab?.isPrivate == true || spaceId != spaces.layout.active.id {
-            tabManager.showSpace(spaceId, of: spaces)
+            tabManager.showSpace(spaceId)
         }
         hide { [self] in
             guard let browser, browser.presentedViewController == nil else { return }
@@ -360,7 +431,8 @@ final class SidebarController: TabManagerDelegate {
     private func removeSpace(_ space: Space) {
         // A tab that came back would bring its cookies back, too.
         remember(nil)
-        tabManager.removeSpace(space.id, of: spaces)
+        let windows: WindowManager = AppContainer.shared.resolve()
+        tabManager.removeSpace(space.id, others: windows.allWindowTabManagers())
         refreshSoon()
     }
 
@@ -381,9 +453,22 @@ final class SidebarController: TabManagerDelegate {
     private func item(
         _ word: Words, _ icon: String, isDangerous: Bool = false, _ action: @escaping (SidebarController) -> Void
     ) -> UIAction {
+        item(word, UIImage(named: icon)?.withRenderingMode(.alwaysTemplate), isDangerous: isDangerous, action)
+    }
+
+    /// For what Firefox has no icon for.
+    private func item(
+        _ word: Words, systemIcon: String, _ action: @escaping (SidebarController) -> Void
+    ) -> UIAction {
+        item(word, UIImage(systemName: systemIcon), isDangerous: false, action)
+    }
+
+    private func item(
+        _ word: Words, _ image: UIImage?, isDangerous: Bool, _ action: @escaping (SidebarController) -> Void
+    ) -> UIAction {
         UIAction(
             title: word.text,
-            image: UIImage(named: icon)?.withRenderingMode(.alwaysTemplate),
+            image: image,
             attributes: isDangerous ? .destructive : []
         ) { [weak self] _ in
             if let self { action(self) }
@@ -417,6 +502,14 @@ final class SidebarController: TabManagerDelegate {
             }
             others.append(UIMenu(title: Words.moveToSpace.text, image: UIImage(named: Icons.folder), children: targets))
         }
+        switch entry.split {
+        case .open: others.append(item(.split, systemIcon: "rectangle.split.2x1") { $0.split(entry) })
+        case .close: others.append(item(.splitEnd, systemIcon: "rectangle.split.2x1") { $0.endSplit(entry) })
+        case nil: break
+        }
+        if Windows.areSupported, entry.tabId != nil {
+            others.append(item(.windowMove, systemIcon: "macwindow") { $0.moveToWindow(entry) })
+        }
         if entry.tabId != nil { others.append(item(.duplicate, Icons.tab) { $0.duplicate(entry) }) }
         others.append(item(.copyLink, Icons.link) { $0.copyLink(entry) })
         others.append(item(.share, Icons.shareApple) { $0.share(entry) })
@@ -439,6 +532,11 @@ final class SidebarController: TabManagerDelegate {
         guard let index = all.firstIndex(where: { $0.id == spaceId }) else { return [] }
         let space = all[index]
         var items: [UIMenuElement] = [item(.spaceEdit, Icons.edit) { $0.editSpace(spaceId) }]
+        if Windows.areSupported {
+            items.append(item(.windowNew, systemIcon: "macwindow.badge.plus") { sidebar in
+                sidebar.hide { Windows.open(Windows.Start(spaceId: spaceId)) }
+            })
+        }
         if index > 0 {
             items.append(item(.spaceMoveBack, Icons.chevronLeft) { $0.spaces.edit { $0.movingSpace(spaceId, by: -1) } })
         }
@@ -472,5 +570,5 @@ final class SidebarController: TabManagerDelegate {
 
 extension Tab {
     /// The address of the page, as people would write it.
-    fileprivate var address: String? { url.map { ($0.displayURL ?? $0).absoluteString } }
+    var address: String? { url.map { ($0.displayURL ?? $0).absoluteString } }
 }

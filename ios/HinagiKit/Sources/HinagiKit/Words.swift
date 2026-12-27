@@ -43,6 +43,9 @@ public enum Words: String, CaseIterable, Sendable {
     case duplicate = "entry.duplicate"
     case copyLink = "entry.copy"
     case share = "entry.share"
+    case split = "entry.split"
+    case splitEnd = "entry.split.end"
+    case windowMove = "entry.window.move"
     case cancel
 
     // Spaces
@@ -77,6 +80,14 @@ public enum Words: String, CaseIterable, Sendable {
     case peek
     case peekOpen = "peek.open"
     case peekClose = "peek.close"
+
+    // Two pages at once
+    case splitMenu = "split.menu"
+    case splitSwap = "split.swap"
+
+    // Windows
+    case windowNew = "window.new"
+    case windowOpen = "window.open"
 
     public var text: String { localized(rawValue) }
 

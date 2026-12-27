@@ -8,14 +8,17 @@ import Shared
 import UIKit
 import WebKit
 
-/// Keeps pages that are not among the tabs yet.
+/// Knows about pages that are not the one of the selected tab.
 @MainActor
-protocol PeekTabManager: TabManager {
+protocol PageTabManager: TabManager {
     /// Makes a tab that is on no list. It shares its cookies with the tabs next to which it would land.
     func peekTab(from parent: Tab, delegate: LegacyTabDelegate?) -> Tab
 
     /// Puts such a tab on the list right after `parent` and selects it. Its page is not loaded anew.
     func keep(_ peeked: Tab, nextTo parent: Tab)
+
+    /// Loads the page of a tab without selecting it, in case it is asleep.
+    func load(_ tab: Tab)
 }
 
 extension BrowserViewController {
@@ -26,7 +29,7 @@ extension BrowserViewController {
     func peek(at url: URL, from parent: Tab) {
         guard Self.canPeek(at: url),
               presentedViewController == nil,
-              let tabs = tabManager as? PeekTabManager
+              let tabs = tabManager as? PageTabManager
         else { return }
         view.endEditing(true)
         let tab = tabs.peekTab(from: parent, delegate: self)
@@ -46,7 +49,7 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
     /// Not `tab`, which means something else to a view controller.
     private let peeked: Tab
     private weak var parentTab: Tab?
-    private let tabs: any PeekTabManager
+    private let tabs: any PageTabManager
     private weak var browser: BrowserViewController?
     private let scheme: Scheme
 
@@ -64,13 +67,13 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
     private var isLeaving = false
     private var isKept = false
 
-    init(_ url: URL, tab: Tab, parent: Tab, tabs: any PeekTabManager, browser: BrowserViewController) {
+    init(_ url: URL, tab: Tab, parent: Tab, tabs: any PageTabManager, browser: BrowserViewController) {
         self.url = url
         peeked = tab
         self.tabs = tabs
         self.browser = browser
         parentTab = parent
-        scheme = SpaceTheme.current(browser.currentTheme().type).scheme
+        scheme = SpaceTheme.current(browser.currentTheme().type, of: tabs.spaces).scheme
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
     }

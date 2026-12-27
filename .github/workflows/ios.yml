@@ -34,7 +34,12 @@ jobs:
         run: ios/scripts/build.sh
 
       - name: Open it in the simulator
-        run: ios/scripts/screenshots.sh
+        run: |
+          ios/scripts/screenshots.sh
+          xcrun simctl shutdown all
+
+      - name: Open it on an iPad
+        run: ios/scripts/screenshots.sh iPad
 
       - name: Keep the pictures
         if: always()

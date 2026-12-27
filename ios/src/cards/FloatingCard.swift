@@ -52,6 +52,9 @@ class FloatingCard: UIViewController, UIGestureRecognizerDelegate {
         card.fill(with: paper)
 
         content.axis = .vertical
+        // The card is above whatever is at the edge of the screen, but it comes from below.
+        content.insetsLayoutMarginsFromSafeArea = false
+        scroll.contentInsetAdjustmentBehavior = .never
         scroll.showsVerticalScrollIndicator = false
         scroll.keyboardDismissMode = .interactive
         paper.fill(with: scroll)

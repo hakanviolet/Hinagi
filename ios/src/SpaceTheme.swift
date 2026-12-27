@@ -31,7 +31,7 @@ struct SpaceTheme: Theme {
     }
 
     /// Private browsing looks the same everywhere: ink, with a breath of wisteria.
-    @MainActor private static let hidden = SpaceTheme(
+    @MainActor static let hidden = SpaceTheme(
         field: ColorField([Tint(296, 0.6), Tint(268, 0.45)], depth: 0.5),
         type: .privateMode
     )
@@ -39,7 +39,7 @@ struct SpaceTheme: Theme {
 
     /// The theme for the Space in front.
     @MainActor
-    static func current(_ type: ThemeType, of spaces: Spaces = .shared) -> SpaceTheme {
+    static func current(_ type: ThemeType, of spaces: Spaces) -> SpaceTheme {
         type == .privateMode ? hidden : of(spaces.layout.active.field, type: type)
     }
 

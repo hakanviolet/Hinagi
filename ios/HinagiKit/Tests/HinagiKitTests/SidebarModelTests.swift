@@ -88,6 +88,18 @@ final class SidebarModelTests: XCTestCase {
         XCTAssertEqual(entries.slot(for: c, in: .tabs, at: 0), .tabs)
     }
 
+    func testTheOtherPageOfASplitIsKnown() {
+        let split = layout.joining("a", "b")
+        let entries = model(split, [tab("a"), tab("b")], selected: "a").spaces[0].tabs
+
+        XCTAssertEqual(entries.map(\.split), [.close, .close])
+        XCTAssertEqual(entries.map(\.isBeside), [true, false])
+        // Without its partner a page is alone.
+        XCTAssertEqual(model(split, [tab("a")], selected: "a").spaces[0].tabs.map(\.split), [nil])
+        XCTAssertEqual(model(layout, [tab("a"), tab("b")], selected: "a").spaces[0].tabs.map(\.split), [.open, nil])
+        XCTAssertEqual(model(split, [tab("a"), tab("b")]).spaces[0].tabs.map(\.split), [nil, nil])
+    }
+
     func testRowsAreFoundBySection() {
         let entries = model(layout, [tab("a"), tab("b")]).spaces[0]
 

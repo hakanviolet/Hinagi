@@ -1,8 +1,16 @@
 diff --git a/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift b/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift
-index d0918da..119b2bd 100644
+index d0918da..4773403 100644
 --- a/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift
 +++ b/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift
-@@ -53,6 +53,11 @@ class SceneCoordinator: BaseCoordinator,
+@@ -46,13 +46,18 @@ class SceneCoordinator: BaseCoordinator,
+         super.init(router: router)
+ 
+         logger.log("SceneCoordinator init completed (UUID: \(reserved.uuid))", level: .debug, category: .lifecycle)
+-        window?.rootViewController = navigationController
++        window?.rootViewController = WindowFrame(navigationController)
+         window?.makeKeyAndVisible()
+     }
+ 
      func start() {
          router.setRootViewController(sceneContainer, hideBar: true)
  

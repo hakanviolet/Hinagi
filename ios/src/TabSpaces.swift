@@ -26,7 +26,7 @@ struct TabSpaces {
 
     /// Forgets where tabs were that are gone for good.
     func prune(openTabs: Set<String>) {
-        spaces.edit { $0.pruned(openTabs: openTabs) }
+        spaces.prune(openTabs: openTabs)
     }
 
     /// Those of `tabs` that can be seen in the Space in front.
@@ -38,6 +38,12 @@ struct TabSpaces {
     func canFollow(_ other: Tab, after tab: Tab) -> Bool {
         guard !tab.isPrivate else { return true }
         return isVisible(other, in: spaces.layout.home(of: tab.tabUUID) ?? spaces.layout.active.id)
+    }
+
+    /// The tab that is on screen together with `tab`. When one of them closes the other one stays.
+    func partner(of tab: Tab, among tabs: [Tab]) -> Tab? {
+        guard let id = spaces.layout.split(of: tab.tabUUID)?.partner(of: tab.tabUUID) else { return nil }
+        return tabs.first { $0.tabUUID == id && $0.isPrivate == tab.isPrivate }
     }
 
     /// Lets a page use the cookies of its Space, if that has its own.

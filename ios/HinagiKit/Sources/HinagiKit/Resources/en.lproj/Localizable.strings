@@ -73,3 +73,10 @@
 "peek" = "Peek";
 "peek.open" = "Open as a tab";
 "peek.close" = "Close";
+"entry.split" = "Open in split view";
+"entry.split.end" = "Close split view";
+"entry.window.move" = "Move to new window";
+"split.menu" = "Split view options";
+"split.swap" = "Swap pages";
+"window.new" = "New window";
+"window.open" = "Open in new window";

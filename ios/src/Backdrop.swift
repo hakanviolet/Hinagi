@@ -68,14 +68,14 @@ final class Backdrop: UIView {
 /// The colours of the Space in view, and above them those of the next one while a finger pulls it closer.
 final class Ground: UIView {
     private let near = Backdrop()
-    private let next = Backdrop()
+    private let approaching = Backdrop()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         fill(with: near)
-        fill(with: next)
-        next.alpha = 0
+        fill(with: approaching)
+        approaching.alpha = 0
     }
 
     @available(*, unavailable)
@@ -84,8 +84,8 @@ final class Ground: UIView {
     /// - Parameter share: How much there is to see of `other`, from 0 to 1.
     func wear(_ field: ColorField, and other: ColorField? = nil, share: CGFloat = 0, isDark: Bool) {
         near.wear(field, isDark: isDark)
-        if let other { next.wear(other, isDark: isDark) }
-        next.alpha = other == nil ? 0 : share
+        if let other { approaching.wear(other, isDark: isDark) }
+        approaching.alpha = other == nil ? 0 : share
     }
 }
 

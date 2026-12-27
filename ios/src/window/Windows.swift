@@ -63,7 +63,7 @@ enum Windows {
         guard let tabs = windows.windows[window]?.tabManager else { return }
         if let spaceId = start.spaceId, !start.isPrivate { tabs.showSpace(spaceId) }
         guard let url = start.url else { return }
-        let origin = start.tabId.flatMap(windows.windowUUID(forTab:)).flatMap { windows.windows[$0]?.tabManager }
+        let origin = start.tabId.flatMap { windows.windowUUID(forTab: $0) }.flatMap { windows.windows[$0]?.tabManager }
         let open = { tabs.addTab(URLRequest(url: url), isPrivate: start.isPrivate) }
         let pin = start.tabId.flatMap(tabs.spaces.layout.pin(of:))
         tabs.selectTab(pin.map { tabs.spaces.opening(in: .pin($0.id), open) } ?? open())

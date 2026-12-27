@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Application/AppDelegate.swift b/firefox-ios/Client/Application/AppDelegate.swift
-index 0dfa6a8..7e03ae3 100644
+index 0dfa6a8..4064836 100644
 --- a/firefox-ios/Client/Application/AppDelegate.swift
 +++ b/firefox-ios/Client/Application/AppDelegate.swift
 @@ -7,6 +7,7 @@ import CoreSpotlight
@@ -16,7 +16,7 @@ index 0dfa6a8..7e03ae3 100644
              self.featureFlagsProvider.isEnabled(.novaPrivateThemeOverride)
 -        }
 +        },
-+        ownTheme: { type, window in SpaceTheme.current(type, of: window.map(Spaces.of) ?? .shared) }
++        ownTheme: { type, window in SpaceTheme.current(type, of: window.map { Spaces.of($0) } ?? .shared) }
      )
      lazy var documentLogger = DocumentLogger(logger: logger)
      lazy var appSessionManager: AppSessionProvider = AppSessionManager()

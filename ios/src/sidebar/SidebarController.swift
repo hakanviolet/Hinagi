@@ -157,7 +157,7 @@ final class SidebarController: TabManagerDelegate {
         )
     }
 
-    private func page() -> PageState? { tabManager.selectedTab.flatMap(PageState.init) }
+    private func page() -> PageState? { tabManager.selectedTab.flatMap { PageState($0) } }
 
     /// Follows what the page on screen does.
     private func observePage() {

@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
-index affb7b2..8d6e6f2 100644
+index affb7b2..82d9e5e 100644
 --- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 +++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 @@ -296,6 +296,14 @@ class BrowserViewController: UIViewController,
@@ -223,7 +223,7 @@ index affb7b2..8d6e6f2 100644
              previousWebView.accessibilityIdentifier = nil
 -            previousWebView.removeFromSuperview()
 +            // Of two pages on screen the other one stays where it is.
-+            if previousTab.map(splitView.isBeside) != true {
++            if previousTab.map({ splitView.isBeside($0) }) != true {
 +                previousWebView.accessibilityElementsHidden = true
 +                previousWebView.removeFromSuperview()
 +            }

@@ -213,6 +213,7 @@ html:not(.js) .controls, html:not(.js) .hint { display: none; }
 .steps li::before { content: counter(step); display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 14px; border-radius: 50%; background: var(--selected); font-weight: 700; }
 .note { margin-top: 32px; max-width: 44em; color: var(--muted); }
 #install .button { margin-top: 28px; }
+.obtainium { margin-top: 48px; max-width: 44em; }
 
 /* The reflection: the lower half of the logo */
 .water { display: grid; justify-items: center; gap: clamp(18px, 3vw, 36px); margin-top: clamp(80px, 11vw, 150px); }

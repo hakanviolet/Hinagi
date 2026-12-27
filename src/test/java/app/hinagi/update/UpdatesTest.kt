@@ -5,8 +5,6 @@
 package app.hinagi.update
 
 import android.content.Context
-import android.os.Looper
-import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.IOException
@@ -24,7 +22,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 
 @RunWith(AndroidJUnit4::class)
 class UpdatesTest {
@@ -38,7 +35,6 @@ class UpdatesTest {
     private fun updates(installed: String) =
         Updates(
             preferences = preferences,
-            switch = "switch",
             repository = "someone/browser",
             installed = installed,
             client = {
@@ -165,15 +161,15 @@ class UpdatesTest {
     @Test
     fun `nothing is asked or shown when turned off`() {
         look()
-        preferences.edit { putBoolean("switch", false) }
-        shadowOf(Looper.getMainLooper()).idle()
+        updates.isOn = false
         assertNull(updates.newVersion.value)
         time += DAY
         look()
         assertEquals(1, requests.size)
 
-        preferences.edit { putBoolean("switch", true) }
-        shadowOf(Looper.getMainLooper()).idle()
+        updates = updates("0.1.6")
+        assertFalse(updates.isOn)
+        updates.isOn = true
         assertEquals("0.2.0", updates.newVersion.value)
     }
 

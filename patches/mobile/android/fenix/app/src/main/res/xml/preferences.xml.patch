@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/res/xml/preferences.xml b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
-index b18591d1..dff8f9e6 100644
+index b18591d1..9a352536 100644
 --- a/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 +++ b/mobile/android/fenix/app/src/main/res/xml/preferences.xml
 @@ -174,7 +174,8 @@
@@ -42,7 +42,7 @@ index b18591d1..dff8f9e6 100644
 +
 +        <androidx.preference.SwitchPreferenceCompat
 +            android:key="@string/pref_key_hinagi_updates"
-+            android:defaultValue="true"
++            android:persistent="false"
 +            app:iconSpaceReserved="false"
 +            android:title="@string/hinagi_settings_updates"
 +            android:summary="@string/hinagi_settings_updates_note" />

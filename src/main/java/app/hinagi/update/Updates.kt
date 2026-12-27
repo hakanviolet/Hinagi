@@ -29,13 +29,11 @@ import org.json.JSONObject
  *
  * GitHub is asked once a day, without cookies and without a word about who is asking.
  *
- * @param switch Key of the setting that turns this off.
  * @param repository Where the versions are published, as "owner/name".
  * @param installed The version of this app.
  */
 class Updates(
     private val preferences: SharedPreferences,
-    private val switch: String,
     private val repository: String,
     private val installed: String,
     private val client: () -> Client,
@@ -49,16 +47,13 @@ class Updates(
     /** The version to tell about, or null if there is none. */
     val newVersion: StateFlow<String?> = found.asStateFlow()
 
-    // The preferences do not hold on to it themselves.
-    private val listener =
-        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == switch) found.value = read() }
-
-    init {
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-    }
-
-    private val isOn: Boolean
-        get() = preferences.getBoolean(switch, true)
+    /** Whether to ask and tell about new versions at all. */
+    var isOn: Boolean
+        get() = preferences.getBoolean(ON, true)
+        set(value) {
+            preferences.edit { putBoolean(ON, value) }
+            found.value = read()
+        }
 
     /** Asks for the newest version, unless that has been done within a day. */
     suspend fun look() =
@@ -116,6 +111,7 @@ class Updates(
     }
 
     private companion object {
+        const val ON = "hinagi_update_on"
         const val LOOKED = "hinagi_update_looked"
         const val FOUND = "hinagi_update_found"
         const val DISMISSED = "hinagi_update_dismissed"

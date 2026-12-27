@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-index 514c67af..ad5dcae6 100644
+index 514c67af..d1f36ce1 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
 @@ -6,11 +6,20 @@ package org.mozilla.fenix.components
@@ -78,7 +78,7 @@ index 514c67af..ad5dcae6 100644
          RemoteSettingsService(
              context,
              when (settings.remoteSettingsServer) {
-@@ -288,6 +326,23 @@ class Components(
+@@ -288,6 +326,22 @@ class Components(
          )
      }
      val settings by lazy { Settings(context) }
@@ -92,7 +92,6 @@ index 514c67af..ad5dcae6 100644
 +    val updates by lazy {
 +        Updates(
 +            preferences = settings.preferences,
-+            switch = context.getString(R.string.pref_key_hinagi_updates),
 +            repository = BuildConfig.HINAGI_REPOSITORY,
 +            installed = BuildConfig.HINAGI_VERSION,
 +            client = { core.client },
@@ -102,7 +101,7 @@ index 514c67af..ad5dcae6 100644
      val fenixOnboarding by lazy { FenixOnboarding(context) }
  
      val playStoreReviewPromptController by lazy {
-@@ -319,7 +374,7 @@ class Components(
+@@ -319,7 +373,7 @@ class Components(
  
      val blocklistHandler by lazy { BlocklistHandler(settings) }
  

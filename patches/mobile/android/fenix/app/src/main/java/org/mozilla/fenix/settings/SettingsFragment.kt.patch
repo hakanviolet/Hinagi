@@ -1,0 +1,41 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
+index 8e08d2fa..43767ed6 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/SettingsFragment.kt
+@@ -32,7 +32,9 @@ import androidx.navigation.fragment.navArgs
+ import androidx.preference.Preference
+ import androidx.preference.PreferenceCategory
+ import androidx.preference.PreferenceFragmentCompat
++import androidx.preference.SwitchPreferenceCompat
+ import androidx.recyclerview.widget.RecyclerView
++import app.hinagi.update.Updates
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder
+ import java.lang.ref.WeakReference
+ import kotlin.system.exitProcess
+@@ -621,6 +623,17 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
+         return super.onPreferenceTreeClick(preference)
+     }
+ 
++    @VisibleForTesting
++    internal fun setupUpdates(updates: Updates) {
++        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_hinagi_updates).apply {
++            isChecked = updates.isOn
++            setOnPreferenceChangeListener<Boolean> { _, isOn ->
++                updates.isOn = isOn
++                true
++            }
++        }
++    }
++
+     private fun setupPreferences(settings: Settings) {
+         val leakKey = getPreferenceKey(R.string.pref_key_leakcanary)
+         val debuggingKey = getPreferenceKey(R.string.pref_key_remote_debugging)
+@@ -644,6 +657,8 @@ class SettingsFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFragment
+             true
+         }
+ 
++        setupUpdates(requireComponents.updates)
++
+         preferenceMakeDefaultBrowser.apply {
+             updateSwitch()
+             onPreferenceClickListener = getClickListenerForMakeDefaultBrowser()

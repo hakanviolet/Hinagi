@@ -16,7 +16,7 @@ final class SplitController {
     private let layer = SplitLayer()
     /// How the room is divided as long as a finger is moving the handle.
     private var dragged: Split?
-    private var observation: NSKeyValueObservation?
+    private var observations: [NSKeyValueObservation] = []
     private weak var observed: WKWebView?
 
     init(browser: BrowserViewController) {
@@ -133,10 +133,14 @@ final class SplitController {
         tabManager.selectTab(side)
     }
 
-    /// Follows the other page to where it goes.
+    /// Follows the other page to where it goes, and learns whether it is safe once it has loaded.
     private func observe(_ page: WKWebView?) {
         guard page !== observed else { return }
         observed = page
-        observation = page?.observe(\.url) { [weak self] _, _ in ensureMainThread { self?.update() } }
+        guard let page else { return observations = [] }
+        observations = [
+            page.observe(\.url) { [weak self] _, _ in ensureMainThread { self?.update() } },
+            page.observe(\.hasOnlySecureContent) { [weak self] _, _ in ensureMainThread { self?.update() } },
+        ]
     }
 }

@@ -58,7 +58,7 @@ visit() { # part of the app, name
     opened
 }
 again() { # arguments for the app
-    xcrun simctl terminate "$device" "$bundle"
+    xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
     xcrun simctl launch "$device" "$bundle" "$@"
 }
 turkish=(-AppleLanguages "(tr)" -AppleLocale tr_TR)

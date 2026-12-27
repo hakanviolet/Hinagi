@@ -28,7 +28,7 @@ This version is about security.
 - Addresses are shortened so that the name of the site stays readable, and a page has a harder time passing itself off as another.
 - Peek and split view show whether the connection is secure.
 - Spaces with their own logins are kept apart more strictly. A tab you move between such Spaces is loaded again with the logins of its new Space.
-- The buttons that allow an extension, a site permission or a security key no longer react while another app covers them.
+- The buttons that allow an extension, a site permission or a passkey no longer react while another app covers them.
 - A link to a file no longer leaves an empty tab behind when you open it in Peek.
 - Each release comes with `SHA256SUMS`, to check your download against.
 

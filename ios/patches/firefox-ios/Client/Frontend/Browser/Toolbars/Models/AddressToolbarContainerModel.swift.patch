@@ -1,0 +1,52 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/Models/AddressToolbarContainerModel.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/Models/AddressToolbarContainerModel.swift
+index 6e646e5..3fc9556 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/Models/AddressToolbarContainerModel.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/Models/AddressToolbarContainerModel.swift
+@@ -124,33 +124,21 @@ final class AddressToolbarContainerModel: Equatable {
+         let shouldBlur = toolbarHelper.shouldBlur()
+         let uxConfiguration: AddressToolbarUXConfiguration = .experiment(backgroundAlpha: backgroundAlpha,
+                                                                          shouldBlur: shouldBlur)
+-        // Leading Page Actions
+-        let shareAction: ToolbarActionConfiguration = .init(
+-            actionType: .share,
+-            iconName: StandardImageIdentifiers.Medium.shareApple,
+-            isEnabled: true,
+-            hasCustomColor: true,
+-            a11yLabel: "",
+-            a11yId: AccessibilityIdentifiers.Toolbar.shareButton
+-        )
+-
+         // Trailing Page Actions
+-        let reloadAction: ToolbarActionConfiguration = .init(
+-            actionType: .reload,
+-            iconName: StandardImageIdentifiers.Medium.arrowClockwise,
++        let menuAction: ToolbarActionConfiguration = .init(
++            actionType: .menu,
++            iconName: StandardImageIdentifiers.Large.moreHorizontalRound,
+             isEnabled: true,
+             hasCustomColor: true,
+             a11yLabel: "",
+-            a11yId: AccessibilityIdentifiers.Toolbar.reloadButton
++            a11yId: AccessibilityIdentifiers.Toolbar.settingsMenuButton
+         )
+ 
+-        var leadingPageElements = [ToolbarElement]()
+         var trailingPageElements = [ToolbarElement]()
+ 
+         let url = tab?.url?.displayURL
+         if url != nil {
+-            leadingPageElements = Self.mapActions([shareAction], windowUUID: windowUUID)
+-            trailingPageElements = Self.mapActions([reloadAction], windowUUID: windowUUID)
++            trailingPageElements = Self.mapActions([menuAction], windowUUID: windowUUID)
+         }
+ 
+         var lockIconImageName: String?
+@@ -191,7 +179,7 @@ final class AddressToolbarContainerModel: Equatable {
+         return AddressToolbarConfiguration(
+             locationViewConfiguration: locationViewConfiguration,
+             navigationActions: [],
+-            leadingPageActions: leadingPageElements,
++            leadingPageActions: [],
+             trailingPageActions: trailingPageElements,
+             browserActions: [],
+             borderConfiguration: AddressToolbarBorderConfiguration(

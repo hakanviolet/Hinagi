@@ -1,0 +1,13 @@
+diff --git a/firefox-ios/Client/Frontend/Home/PrivateHome/PrivateHomepageViewController.swift b/firefox-ios/Client/Frontend/Home/PrivateHome/PrivateHomepageViewController.swift
+index e62068d..a7debb4 100644
+--- a/firefox-ios/Client/Frontend/Home/PrivateHome/PrivateHomepageViewController.swift
++++ b/firefox-ios/Client/Frontend/Home/PrivateHome/PrivateHomepageViewController.swift
+@@ -225,6 +225,8 @@ final class PrivateHomepageViewController: UIViewController,
+     func applyTheme() {
+         let theme = themeManager.getCurrentTheme(for: windowUUID)
+         applyBackgroundGradient(to: gradient, theme: theme)
++        // The colours of private browsing lie behind it.
++        gradient.isHidden = theme is SpaceTheme
+         homepageHeaderCell.applyTheme(theme: theme)
+         privateMessageCardCell.applyTheme(theme: theme)
+     }

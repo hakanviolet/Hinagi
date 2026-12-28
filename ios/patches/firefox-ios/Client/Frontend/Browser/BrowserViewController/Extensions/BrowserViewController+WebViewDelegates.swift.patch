@@ -1,0 +1,52 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+WebViewDelegates.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+WebViewDelegates.swift
+index cd1c592..af0cc56 100644
+--- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+WebViewDelegates.swift
++++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+WebViewDelegates.swift
+@@ -224,6 +224,19 @@ extension BrowserViewController: WKUIDelegate {
+         contextMenuTelemetry.shown(origin: origin)
+     }
+ 
++    /// The preview that comes with the menu was touched, which is to say: show me more.
++    func webView(
++        _ webView: WKWebView,
++        contextMenuForElement elementInfo: WKContextMenuElementInfo,
++        willCommitWithAnimator animator: UIContextMenuInteractionCommitAnimating
++    ) {
++        guard let url = elementInfo.linkURL, let currentTab = tabManager[webView] else { return }
++        animator.addCompletion { [weak self, weak currentTab] in
++            guard let currentTab else { return }
++            self?.peek(at: url, from: currentTab)
++        }
++    }
++
+     func webView(_ webView: WKWebView, contextMenuDidEndForElement elementInfo: WKContextMenuElementInfo) {
+         guard let url = elementInfo.linkURL else { return }
+         contextMenuDidEnd(for: url)
+@@ -443,6 +456,10 @@ extension BrowserViewController: WKUIDelegate {
+         let actionBuilder = WebContextMenuActionsProvider(menuType: image != nil ? .image : .web)
+         let isJavascriptScheme = (url.scheme?.caseInsensitiveCompare("javascript") == .orderedSame)
+ 
++        if Self.canPeek(at: url) {
++            actionBuilder.addPeek(url: url, currentTab: currentTab, peek: peek(at:from:))
++        }
++
+         if !isPrivate && !isJavascriptScheme {
+             actionBuilder.addOpenInNewTab(url: url, currentTab: currentTab, addTab: addTab)
+         }
+@@ -451,6 +468,16 @@ extension BrowserViewController: WKUIDelegate {
+             actionBuilder.addOpenInNewPrivateTab(url: url, currentTab: currentTab, addTab: addTab)
+         }
+ 
++        if Self.canPeek(at: url) {
++            actionBuilder.addOpenBeside(url: url, currentTab: currentTab, open: splitView.open(_:from:))
++            if Windows.areSupported {
++                let layout = tabManager.spaces.layout
++                actionBuilder.addOpenInNewWindow(
++                    url: url, spaceId: layout.home(of: currentTab.tabUUID) ?? layout.activeId, isPrivate: isPrivate
++                )
++            }
++        }
++
+         // The context menu is built synchronously on the main thread, so we cap the bookmark
+         // lookup with a short timeout instead of blocking indefinitely on a contended Places
+         // DB (which could trip the watchdog). On timeout we default to "not bookmarked".

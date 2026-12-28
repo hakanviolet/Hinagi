@@ -1,0 +1,31 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift
+index 8b13c4a..a3e01d9 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift
+@@ -72,7 +72,8 @@ struct AddressToolbarContainerLens: StateLens {
+             isHomepage: addressToolbar.url == nil,
+             isLoading: addressToolbar.isLoading,
+             hasAlternativeLocationColor: hasAlternativeLocationColor,
+-            isNovaDesignEnabled: addressToolbar.isNovaDesignEnabled
++            isNovaDesignEnabled: addressToolbar.isNovaDesignEnabled,
++            isCompact: toolbarState.isShowingNavigationToolbar
+         )
+ 
+         let trailingPageActions = TrailingPageActionsBuilder.getActions(
+@@ -81,12 +82,14 @@ struct AddressToolbarContainerLens: StateLens {
+             readerModeState: addressToolbar.readerModeState,
+             canSummarize: addressToolbar.canSummarize,
+             isLoading: addressToolbar.isLoading,
+-            hasAlternativeLocationColor: hasAlternativeLocationColor)
++            hasAlternativeLocationColor: hasAlternativeLocationColor,
++            isCompact: toolbarState.isShowingNavigationToolbar)
+ 
+         let navigationActions = NavigationActionsBuilder.getActions(
+             isShowingNavigationToolbar: toolbarState.isShowingNavigationToolbar,
+             canGoBack: toolbarState.canGoBack,
+-            canGoForward: toolbarState.canGoForward)
++            canGoForward: toolbarState.canGoForward,
++            isEditing: addressToolbar.isEditing)
+ 
+         let browserActions = BrowserActionsBuilder.getActions(
+             isEditing: addressToolbar.isEditing,

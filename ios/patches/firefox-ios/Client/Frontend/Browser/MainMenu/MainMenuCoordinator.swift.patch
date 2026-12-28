@@ -1,0 +1,31 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/MainMenu/MainMenuCoordinator.swift b/firefox-ios/Client/Frontend/Browser/MainMenu/MainMenuCoordinator.swift
+index b90bf6f..44ce9d5 100644
+--- a/firefox-ios/Client/Frontend/Browser/MainMenu/MainMenuCoordinator.swift
++++ b/firefox-ios/Client/Frontend/Browser/MainMenu/MainMenuCoordinator.swift
+@@ -70,17 +70,15 @@ class MainMenuCoordinator: BaseCoordinator {
+     }
+ 
+     func startWithNavController() {
+-        let mainMenuViewController = createMainMenuViewController()
+-
+-        let mainMenuNavController = UINavigationController(rootViewController: mainMenuViewController)
+-        mainMenuNavController.isNavigationBarHidden = true
+-
+-        if let sheetPresentationController = mainMenuNavController.sheetPresentationController {
+-            sheetPresentationController.detents = [.medium(), .large()]
+-        }
+-        mainMenuNavController.sheetPresentationController?.prefersEdgeAttachedInCompactHeight = true
+-        mainMenuNavController.sheetPresentationController?.prefersGrabberVisible = true
+-        router.present(mainMenuNavController, animated: true, completion: nil)
++        // Hinagi shows the same things on a card of its own.
++        let windowManager: WindowManager = AppContainer.shared.resolve()
++        let themeManager: ThemeManager = AppContainer.shared.resolve()
++        let menu = PageMenu(
++            coordinator: self,
++            tab: windowManager.tabManager(for: windowUUID)?.selectedTab,
++            theme: themeManager.getCurrentTheme(for: windowUUID).type
++        )
++        router.present(menu, animated: false, completion: nil)
+     }
+ 
+     func start() {

@@ -1,0 +1,36 @@
+diff --git a/firefox-ios/Client/Telemetry/TelemetryWrapper.swift b/firefox-ios/Client/Telemetry/TelemetryWrapper.swift
+index 45db8db..43402e7 100644
+--- a/firefox-ios/Client/Telemetry/TelemetryWrapper.swift
++++ b/firefox-ios/Client/Telemetry/TelemetryWrapper.swift
+@@ -93,7 +93,8 @@ class TelemetryWrapper: TelemetryWrapperProtocol,
+         migratePathComponentInDocumentsDirectory("MozTelemetry-Default-mobile-event", to: .cachesDirectory)
+         migratePathComponentInDocumentsDirectory("eventArray-MozTelemetry-Default-mobile-event.json", to: .cachesDirectory)
+ 
+-        let sendUsageData = profile.prefs.boolForKey(AppConstants.prefSendUsageData) ?? true
++        // Hinagi sends nothing to Mozilla, whatever the settings say.
++        let sendUsageData = false
+ 
+         // Initialize Glean
+         initGlean(profile, sendUsageData: sendUsageData)
+@@ -101,7 +102,7 @@ class TelemetryWrapper: TelemetryWrapperProtocol,
+ 
+     /// Never follows `prefSendUsageData`: `usage-reporting` is `follows_collection_enabled: false`.
+     func shouldSendDailyUsagePing(prefs: Prefs) -> Bool {
+-        return prefs.boolForKey(AppConstants.prefSendDailyUsagePing) ?? AppConstants.defaultSendDailyUsagePing
++        return false
+     }
+ 
+     /// Nothing listens there, so uploads fail and pings stay on the device.
+@@ -183,9 +184,11 @@ class TelemetryWrapper: TelemetryWrapperProtocol,
+                 httpClient: pingUploader
+             )
+         } else {
+-            let pingUploader: PingUploader = GleanPingUploader() ?? HttpPingUploader()
++            let pingUploader: PingUploader = GleanPingUploader(isOhttpEnabled: false) ?? HttpPingUploader()
+             gleanConfig = Configuration(
+                 channel: AppConstants.buildChannel.rawValue,
++                // Some pings ignore that uploading is off. They do not get anywhere, either.
++                serverEndpoint: TelemetryWrapper.unroutableGleanTestServerEndpoint,
+                 logLevel: .off,
+                 httpClient: pingUploader
+             )

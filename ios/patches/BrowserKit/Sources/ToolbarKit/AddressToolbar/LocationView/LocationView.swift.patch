@@ -1,0 +1,48 @@
+diff --git a/BrowserKit/Sources/ToolbarKit/AddressToolbar/LocationView/LocationView.swift b/BrowserKit/Sources/ToolbarKit/AddressToolbar/LocationView/LocationView.swift
+index e8d6d20..77fded2 100644
+--- a/BrowserKit/Sources/ToolbarKit/AddressToolbar/LocationView/LocationView.swift
++++ b/BrowserKit/Sources/ToolbarKit/AddressToolbar/LocationView/LocationView.swift
+@@ -341,9 +341,8 @@ final class LocationView: UIView,
+     }
+ 
+     private func updateGradient() {
+-        // A displayed search term truncates at the tail, so the leading gradient used for long hosts is not needed.
+-        let showGradientForLongURL = isNormalizedHostWiderThanVisibleArea() && !isEditing && !isDisplayingSearchTerm
+-        gradientView.isHidden = !showGradientForLongURL
++        // It would paint over the colours of the Space, which shine through the address bar.
++        gradientView.isHidden = true
+         // Use the containerView height since gradient's view height could be still not updated here
+         // This can avoid to call containerView.layoutIfNeeded() which is an expensive call.
+         let gradientLayerSize = CGSize(width: gradientView.bounds.width, height: containerView.frame.height)
+@@ -355,8 +354,8 @@ final class LocationView: UIView,
+         let shouldAdjustForNonEmpty = !isURLTextFieldEmpty && !isEditing
+ 
+         func handleOverflowAdjustment() {
+-            // Hide the leading "..." by moving them behind the lock icon.
+-            updateURLTextFieldLeadingConstraint(constant: -dotWidth)
++            // The lock icon is translucent, so nothing can hide behind it.
++            updateURLTextFieldLeadingConstraint()
+             if lockIconImageName == nil {
+                 // This is the case when we are in reader mode and the lock icon is not visible.
+                 updateWidthForLockIcon(UX.lockIconImageViewSize.width)
+@@ -400,7 +399,10 @@ final class LocationView: UIView,
+             updateUIForPageIconDisplay()
+         }
+         animateIconAppearance()
+-        urlTextFieldTrailingConstraint?.constant = -locationTextFieldTrailingPadding
++        // The space that is left where an icon would be has to be there on the other side as well, or the text is not in
++        // the middle.
++        let missingIcon = isURLTextFieldEmpty && isURLTextFieldCentered ? 2 * UX.horizontalSpace : 0
++        urlTextFieldTrailingConstraint?.constant = -locationTextFieldTrailingPadding - missingIcon
+     }
+ 
+     private func animateIconAppearance() {
+@@ -841,7 +843,7 @@ final class LocationView: UIView,
+         ).cgColors
+         searchEngineContentView.applyTheme(theme: theme)
+         lockIconButton.tintColor = secondaryColor
+-        lockIconButton.backgroundColor = isAddressBarMinimized ? nil : mainBackgroundColor
++        lockIconButton.backgroundColor = nil
+         searchIconImageView.tintColor = secondaryColor
+         urlTextField.applyTheme(theme: theme)
+         urlTextField.textColor = primaryColor

@@ -11,3 +11,10 @@
 __pycache__/
 .idea/
 .DS_Store
+
+# The same for iOS
+/ios/engine/
+/ios/engine.part/
+/ios/downloads/
+/ios/build/
+/ios/HinagiKit/.build/

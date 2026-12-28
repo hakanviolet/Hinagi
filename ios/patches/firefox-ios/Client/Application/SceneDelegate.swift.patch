@@ -1,0 +1,15 @@
+diff --git a/firefox-ios/Client/Application/SceneDelegate.swift b/firefox-ios/Client/Application/SceneDelegate.swift
+index c4ca95a..20ca525 100644
+--- a/firefox-ios/Client/Application/SceneDelegate.swift
++++ b/firefox-ios/Client/Application/SceneDelegate.swift
+@@ -196,6 +196,10 @@ class SceneDelegate: UIResponder,
+     }
+ 
+     private func handle(connectionOptions: UIScene.ConnectionOptions, in scene: UIScene) {
++        if let window = sceneCoordinator?.windowUUID {
++            Windows.begin(connectionOptions.userActivities, in: window)
++        }
++
+         if let context = connectionOptions.urlContexts.first,
+            let route = routeBuilder.makeRoute(url: context.url) {
+             handle(route: route)

@@ -1,0 +1,161 @@
+name: iOS
+
+on:
+  push:
+    paths: ["ios/**", "!ios/**.md", .github/workflows/ios.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new commit does not stop the build of the one before, its pictures are wanted as well.
+  group: ios-${{ github.sha }}
+
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unpack Firefox and apply the patches
+        run: ios/scripts/bootstrap.sh
+
+      # The first start takes minutes, which may as well pass while the app is built.
+      - name: Start the simulator
+        run: xcrun simctl boot "iPhone 18 Pro"
+
+      - name: Build
+        env:
+          RENDERER: github-actions
+        run: ios/scripts/build.sh
+
+      - name: Open it in the simulator
+        run: |
+          ios/scripts/screenshots.sh
+          xcrun simctl shutdown all
+
+      - name: Open it on an iPad
+        run: ios/scripts/screenshots.sh iPad
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: ios/build/screenshots
+          retention-days: 7
+
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: log
+          path: ios/build/xcodebuild.log
+          retention-days: 7
+
+  tests:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the colours and the Spaces
+        run: swift test --package-path ios/HinagiKit
+
+      - name: Unpack Firefox and apply the patches
+        run: ios/scripts/bootstrap.sh
+
+      - name: Test the app
+        env:
+          DESTINATION: platform=iOS Simulator,name=iPhone 18 Pro
+          RENDERER: github-actions
+        run: ios/scripts/build.sh test
+
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-log
+          path: ios/build/xcodebuild.log
+          retention-days: 7
+
+  gestures:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unpack Firefox and apply the patches
+        run: ios/scripts/bootstrap.sh
+
+      # Otherwise the tests give up while the iPad is still busy with its first start.
+      - name: Start the simulator
+        run: xcrun simctl boot "iPad Pro 13-inch (M5)"
+
+      - name: Use it on an iPad
+        env:
+          DESTINATION: platform=iOS Simulator,name=iPad Pro 13-inch (M5)
+          RENDERER: github-actions
+        run: ios/scripts/build.sh gestures
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gestures
+          path: ios/build/gestures
+          retention-days: 7
+
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gestures-log
+          path: ios/build/xcodebuild.log
+          retention-days: 7
+
+  # What testflight.yml sends to Apple is built in another way than for the simulator. This is all of it that needs no key.
+  device:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      TEAM_ID: ABCDE12345
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unpack Firefox and apply the patches
+        run: ios/scripts/bootstrap.sh
+
+      - name: Build for real devices
+        env:
+          RENDERER: github-actions
+        run: ios/scripts/build.sh archive
+
+      - name: Prepare it for the signature
+        run: |
+          ios/scripts/testflight.sh prepare
+          app=ios/build/Hinagi.xcarchive/Products/Applications/Client.app
+          for bundle in "$app" "$app"/PlugIns/*.appex; do
+              /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleShortVersionString' \
+                  -c 'Print CFBundleVersion' "$bundle/Info.plist" | paste -sd ' ' -
+              codesign --display --entitlements - "$bundle"
+          done
+          du -sh "$app"
+
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: device-log
+          path: ios/build/xcodebuild.log
+          retention-days: 7

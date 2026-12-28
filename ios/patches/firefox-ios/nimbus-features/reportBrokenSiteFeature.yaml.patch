@@ -1,0 +1,13 @@
+diff --git a/firefox-ios/nimbus-features/reportBrokenSiteFeature.yaml b/firefox-ios/nimbus-features/reportBrokenSiteFeature.yaml
+index 9949d27..422e4e4 100644
+--- a/firefox-ios/nimbus-features/reportBrokenSiteFeature.yaml
++++ b/firefox-ios/nimbus-features/reportBrokenSiteFeature.yaml
+@@ -9,7 +9,7 @@ features:
+         description: >
+           Whether or not this feature is enabled
+         type: Boolean
+-        default: true
++        default: false
+     defaults:
+       - channel: beta
+         value:

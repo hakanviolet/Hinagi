@@ -1,0 +1,24 @@
+diff --git a/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift b/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift
+index d0918da..4773403 100644
+--- a/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift
++++ b/firefox-ios/Client/Coordinators/Scene/SceneCoordinator.swift
+@@ -46,13 +46,18 @@ class SceneCoordinator: BaseCoordinator,
+         super.init(router: router)
+ 
+         logger.log("SceneCoordinator init completed (UUID: \(reserved.uuid))", level: .debug, category: .lifecycle)
+-        window?.rootViewController = navigationController
++        window?.rootViewController = WindowFrame(navigationController)
+         window?.makeKeyAndVisible()
+     }
+ 
+     func start() {
+         router.setRootViewController(sceneContainer, hideBar: true)
+ 
++        // Mozilla's welcome and its terms are not for Hinagi. The app opens right away.
++        if introManager.shouldShowIntroScreen {
++            introManager.didSeeIntroScreen()
++        }
++
+         let launchScreenVC: UIViewController
+         if introManager.shouldShowIntroScreen {
+             // Show the launch screen for first-time users

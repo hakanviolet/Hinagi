@@ -1,0 +1,35 @@
+diff --git a/firefox-ios/Client/Frontend/Components/BaseAlphaStackView.swift b/firefox-ios/Client/Frontend/Components/BaseAlphaStackView.swift
+index 7ddda0c..23b8343 100644
+--- a/firefox-ios/Client/Frontend/Components/BaseAlphaStackView.swift
++++ b/firefox-ios/Client/Frontend/Components/BaseAlphaStackView.swift
+@@ -111,7 +111,15 @@ class BaseAlphaStackView: UIStackView, AlphaDimmable, ThemeApplicable {
+     private var insetSpacer: UIView?
+ 
+     func addBottomInsetSpacer(spacerHeight: CGFloat) {
+-        guard insetSpacer == nil else { return }
++        if let insetSpacer {
++            // The first time may have been too early to know the height.
++            insetSpacer.constraints.first { $0.firstAttribute == .height }?.constant = spacerHeight
++            // The address bar may have been added after it, and would be pushed off the screen.
++            if arrangedSubviews.last !== insetSpacer {
++                insertArrangedSubview(insetSpacer, at: arrangedSubviews.count - 1)
++            }
++            return
++        }
+ 
+         let spacer = UIView()
+         spacer.translatesAutoresizingMaskIntoConstraints = false
+@@ -138,11 +146,7 @@ class BaseAlphaStackView: UIStackView, AlphaDimmable, ThemeApplicable {
+     }
+ 
+     func applyTheme(theme: Theme) {
+-        let color: UIColor = theme.colors.layerSurfaceLow
+-        let backgroundAlpha = toolbarHelper.glassEffectAlpha
+-
+-        backgroundColor = isClearBackground ? .clear : color
+-        keyboardSpacer?.backgroundColor = isSpacerClearBackground ? .clear : color.withAlphaComponent(backgroundAlpha)
+-        insetSpacer?.backgroundColor = isSpacerClearBackground ? .clear : color.withAlphaComponent(backgroundAlpha)
++        // The colours of the Space lie behind it.
++        [self, keyboardSpacer, insetSpacer].forEach { $0?.backgroundColor = .clear }
+     }
+ }

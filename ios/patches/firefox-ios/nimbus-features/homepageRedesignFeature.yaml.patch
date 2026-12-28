@@ -1,0 +1,11 @@
+diff --git a/firefox-ios/nimbus-features/homepageRedesignFeature.yaml b/firefox-ios/nimbus-features/homepageRedesignFeature.yaml
+index 82a07ce..d4c4725 100644
+--- a/firefox-ios/nimbus-features/homepageRedesignFeature.yaml
++++ b/firefox-ios/nimbus-features/homepageRedesignFeature.yaml
+@@ -54,5 +54,5 @@ features:
+           bookmarks-section-default: false
+           jbi-section-default: false
+           categories-enabled: true
+-          pinned-header-enabled: true
++          pinned-header-enabled: false
+           add-shortcut-tile: false

@@ -1,0 +1,32 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+TabScrollHandlerDelegate.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+TabScrollHandlerDelegate.swift
+index 7d80d9d..28863cd 100644
+--- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+TabScrollHandlerDelegate.swift
++++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+TabScrollHandlerDelegate.swift
+@@ -35,7 +35,7 @@ extension BrowserViewController: TabScrollHandler.Delegate,
+ 
+     func setupToolbarAnimator() {
+         let context = ToolbarContext(overKeyboardContainerHeight: overKeyboardContainerHeight,
+-                                     bottomContainerHeight: getBottomContainerSize().height,
++                                     bottomContainerHeight: bottomContainerHeight,
+                                      headerHeight: calculateHeaderOffset())
+         toolbarAnimator = ToolbarAnimator(context: context)
+         toolbarAnimator?.view = self
+@@ -48,12 +48,17 @@ extension BrowserViewController: TabScrollHandler.Delegate,
+         guard let animator = toolbarAnimator else { return }
+         let context = ToolbarContext(
+             overKeyboardContainerHeight: overKeyboardContainerHeight,
+-            bottomContainerHeight: getBottomContainerSize().height,
++            bottomContainerHeight: bottomContainerHeight,
+             headerHeight: calculateHeaderOffset()
+         )
+         animator.updateToolbarContext(context)
+     }
+ 
++    /// How far the address bar goes down when it gets small: into the space that is kept free below it.
++    private var bottomContainerHeight: CGFloat {
++        return getBottomContainerSize().height + (isBottomSearchBar ? view.safeAreaInsets.bottom : 0)
++    }
++
+     private var overKeyboardContainerHeight: CGFloat {
+         return calculateOverKeyboardScrollHeight(safeAreaInsets: UIWindow.keyWindow?.safeAreaInsets)
+     }

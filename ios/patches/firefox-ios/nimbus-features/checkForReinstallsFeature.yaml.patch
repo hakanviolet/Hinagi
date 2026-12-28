@@ -1,0 +1,13 @@
+diff --git a/firefox-ios/nimbus-features/checkForReinstallsFeature.yaml b/firefox-ios/nimbus-features/checkForReinstallsFeature.yaml
+index dd68242..e8861f2 100644
+--- a/firefox-ios/nimbus-features/checkForReinstallsFeature.yaml
++++ b/firefox-ios/nimbus-features/checkForReinstallsFeature.yaml
+@@ -9,7 +9,7 @@ features:
+         description: >
+           Whether app reinstallation checks are enabled.
+         type: Boolean
+-        default: true
++        default: false
+     defaults:
+       - channel: beta
+         value:

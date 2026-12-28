@@ -1,0 +1,52 @@
+diff --git a/firefox-ios/Client/Frontend/Settings/HomepageSettings/TopSitesSettings/TopSitesSettingsViewController.swift b/firefox-ios/Client/Frontend/Settings/HomepageSettings/TopSitesSettings/TopSitesSettingsViewController.swift
+index 3cf8791..ad80056 100644
+--- a/firefox-ios/Client/Frontend/Settings/HomepageSettings/TopSitesSettings/TopSitesSettingsViewController.swift
++++ b/firefox-ios/Client/Frontend/Settings/HomepageSettings/TopSitesSettings/TopSitesSettingsViewController.swift
+@@ -49,29 +49,6 @@ final class TopSitesSettingsViewController: SettingsTableViewController, UserFea
+                             actionType: TopSitesActionType.toggleShowSectionSetting
+                         )
+                     )
+-                },
+-                BoolSetting(
+-                    prefs: profile.prefs,
+-                    theme: currentTheme(),
+-                    prefKey: PrefsKeys.FeatureFlags.SponsoredShortcuts,
+-                    defaultValue: userPreferences.getPreferenceFor(.hntSponsoredShortcuts),
+-                    titleText: .Settings.Homepage.Shortcuts.SponsoredShortcutsToggle
+-                ) { [windowUUID, weak self] _ in
+-                    store.dispatch(
+-                        TopSitesAction(
+-                            windowUUID: windowUUID,
+-                            actionType: TopSitesActionType.toggleShowSponsoredSettings
+-                        )
+-                    )
+-
+-                    // If sponsored shortcuts are turned off, request to delete the user data
+-                    let isSponsoredShortcutsEnabled = profile.prefs.boolForKey(
+-                        PrefsKeys.FeatureFlags.SponsoredShortcuts
+-                    ) ?? true
+-                    if !isSponsoredShortcutsEnabled,
+-                       let contextId = TelemetryContextualIdentifier.contextId {
+-                        self?.deleteUserRequest(contextId: contextId)
+-                    }
+                 }
+             ]
+             let toggleSection = SettingSection(title: nil, children: toggleSettings)
+@@ -84,17 +61,6 @@ final class TopSitesSettingsViewController: SettingsTableViewController, UserFea
+ 
+         return sections
+     }
+-
+-    private func deleteUserRequest(contextId: String) {
+-        Task {
+-            let remover = UnifiedAdsUserDataRemover()
+-            do {
+-                try await remover.deleteUserData(contextID: contextId)
+-            } catch {
+-                logger.log("Failed to delete unified ads user data: \(error)", level: .fatal, category: .homepage)
+-            }
+-        }
+-    }
+ }
+ 
+ // MARK: - TopSitesSettings

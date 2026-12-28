@@ -1,0 +1,25 @@
+diff --git a/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift b/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift
+index 72c830c..9889ee3 100644
+--- a/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift
++++ b/firefox-ios/Client/Coordinators/Browser/BrowserCoordinator.swift
+@@ -539,6 +539,20 @@ final class BrowserCoordinator: BaseCoordinator,
+             browserViewController.openBlankNewTab(focusLocationField: true, isPrivate: true)
+         case .newTab:
+             browserViewController.openBlankNewTab(focusLocationField: true)
++        case .sidebar:
++            browserViewController.sidebar.show()
++        case .spaceEditor:
++            browserViewController.sidebar.editSpace()
++        case .pageMenu:
++            browserViewController.didTapOnMenu(button: nil)
++        case .peek:
++            guard let tab = tabManager.selectedTab, let url = tab.url else { return }
++            browserViewController.peek(at: url, from: tab)
++        case .splitView:
++            let others = tabManager.normalTabs.filter { $0 !== tabManager.selectedTab && !$0.isFxHomeTab }
++            if let other = others.max(by: { $0.lastExecutedTime < $1.lastExecutedTime }) {
++                browserViewController.splitView.join(other)
++            }
+         }
+     }
+ 

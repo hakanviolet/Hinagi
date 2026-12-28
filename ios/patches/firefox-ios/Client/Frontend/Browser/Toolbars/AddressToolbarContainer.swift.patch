@@ -1,0 +1,33 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift
+index 24f5b6f..fb6fcfe 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift
+@@ -65,7 +65,9 @@ final class AddressToolbarContainer: UIView,
+     private enum UX {
+         static let toolbarHorizontalPadding: CGFloat = 16
+         static let toolbarIsEditingLeadingPadding: CGFloat = 0
+-        static let skeletonBarOffset: CGFloat = 8
++        static let skeletonBarOffset: CGFloat = 0
++        /// The buttons next to the address bar have space of their own around them.
++        static let compactPadding: CGFloat = 6
+         static let skeletonBarBottomPositionOffset: CGFloat = 4
+         static let skeletonBarWidthOffset: CGFloat = 32
+         static let addNewTabFadeAnimationDuration: TimeInterval = 0.2
+@@ -147,7 +149,7 @@ final class AddressToolbarContainer: UIView,
+             return 0
+         }
+         if shouldDisplayCompact {
+-            return UX.toolbarHorizontalPadding
++            return UX.compactPadding
+         }
+         if traitCollection.verticalSizeClass == .regular && traitCollection.horizontalSizeClass == .regular {
+             return UX.toolbarHorizontalPadding
+@@ -162,7 +164,7 @@ final class AddressToolbarContainer: UIView,
+             return 0
+         }
+         if shouldDisplayCompact {
+-            return UX.toolbarHorizontalPadding
++            return isEditing ? UX.toolbarHorizontalPadding : UX.compactPadding
+         }
+ 
+         // Use no extra padding in compact height, safe area insets provide spacing.

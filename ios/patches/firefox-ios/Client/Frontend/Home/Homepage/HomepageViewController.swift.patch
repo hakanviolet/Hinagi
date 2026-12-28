@@ -1,0 +1,74 @@
+diff --git a/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift b/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift
+index f9a6622..f1f0db6 100644
+--- a/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift
++++ b/firefox-ios/Client/Frontend/Home/Homepage/HomepageViewController.swift
+@@ -50,6 +50,7 @@ final class HomepageViewController: UIViewController,
+     // Tracks which tab the shared homepage instance is currently representing.
+     private var activeTabUUID: TabUUID?
+ 
++    private lazy var backdrop = Backdrop()
+     private lazy var wallpaperView: WallpaperBackgroundView = .build { _ in }
+ 
+     private let jumpBackInContextualHintViewController: ContextualHintViewController
+@@ -231,6 +232,9 @@ final class HomepageViewController: UIViewController,
+ 
+     override func viewDidLayoutSubviews() {
+         super.viewDidLayoutSubviews()
++        // As large as the window, so that the colours go on behind the bars without a seam.
++        if let window = view.window { backdrop.frame = view.convert(window.bounds, from: window) }
++        updateGround()
+         updateWallpaperConstraints(
+             availableWallpaperHeight: homepageLens.homepageState.wallpaperState.availableWallpaperHeight
+         )
+@@ -481,10 +485,18 @@ final class HomepageViewController: UIViewController,
+     // MARK: - Theming
+     func applyTheme() {
+         let theme = themeManager.getCurrentTheme(for: windowUUID)
+-        view.backgroundColor = theme.colors.layer1
++        updateGround()
++        if let theme = theme as? SpaceTheme { backdrop.wear(theme.field, isDark: theme.isDark) }
+         embeddedAddressBarView.applyTheme(theme: theme)
+     }
+ 
++    /// Next to the sidebar the colours are those that lie below everything in the window.
++    private func updateGround() {
++        let isDocked = (view.window?.rootViewController as? WindowFrame)?.isDocked == true
++        backdrop.isHidden = isDocked
++        view.backgroundColor = isDocked ? .clear : themeManager.getCurrentTheme(for: windowUUID).colors.layer1
++    }
++
+     // MARK: - Layout
+ 
+     private func configureWallpaperView() {
+@@ -506,6 +518,10 @@ final class HomepageViewController: UIViewController,
+         ])
+ 
+         view.sendSubviewToBack(wallpaperView)
++
++        // The colours of the Space, behind a picture if there is one.
++        backdrop.frame = view.bounds
++        view.insertSubview(backdrop, belowSubview: wallpaperView)
+     }
+ 
+     private func updateWallpaperConstraints(availableWallpaperHeight: CGFloat) {
+@@ -1021,6 +1037,10 @@ final class HomepageViewController: UIViewController,
+             themeManager.getCurrentTheme(for: windowUUID).colors.layer1.setFill()
+             context.fill(CGRect(x: 0, y: 0, width: bounds.width, height: bounds.height))
+             let viewOrigin = CGPoint(x: bounds.origin.x, y: -bounds.origin.y)
++            backdrop.drawHierarchy(
++                in: backdrop.frame.offsetBy(dx: viewOrigin.x, dy: viewOrigin.y),
++                afterScreenUpdates: false
++            )
+             let wallpaperFrame = wallpaperView.frame.offsetBy(dx: viewOrigin.x, dy: viewOrigin.y)
+             // Draw the wallpaper separately with the same geometry as on screen, so it matches the live homepage
+             // during tab transitions. The image keeps going below its frame to fill the space under the homepage.
+@@ -1035,7 +1055,8 @@ final class HomepageViewController: UIViewController,
+             )
+ 
+             // Skip the wallpaper view so it isn't drawn a second time with different geometry
+-            for subview in view.subviews where subview !== wallpaperView && !subview.isHidden && subview.alpha > 0 {
++            for subview in view.subviews
++            where subview !== wallpaperView && subview !== backdrop && !subview.isHidden && subview.alpha > 0 {
+                 subview.drawHierarchy(
+                     in: subview.frame.offsetBy(dx: viewOrigin.x, dy: viewOrigin.y),
+                     afterScreenUpdates: false

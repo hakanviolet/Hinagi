@@ -1,0 +1,52 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/TrailingPageActionsBuilder.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/TrailingPageActionsBuilder.swift
+index 6fb693b..584b06d 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/TrailingPageActionsBuilder.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/Redux/TrailingPageActionsBuilder.swift
+@@ -3,6 +3,7 @@
+ // file, You can obtain one at http://mozilla.org/MPL/2.0/
+ 
+ import Common
++import HinagiKit
+ import Redux
+ import ToolbarKit
+ 
+@@ -15,7 +16,8 @@ enum TrailingPageActionsBuilder {
+                            readerModeState: ReaderModeState?,
+                            canSummarize: Bool,
+                            isLoading: Bool?,
+-                           hasAlternativeLocationColor: Bool) -> [ToolbarActionConfiguration] {
++                           hasAlternativeLocationColor: Bool,
++                           isCompact: Bool = false) -> [ToolbarActionConfiguration] {
+         var actions = [ToolbarActionConfiguration]()
+ 
+         // When the search field is empty or isEditing we show no actions
+@@ -35,7 +37,9 @@ enum TrailingPageActionsBuilder {
+                                             hasAlternativeLocationColor: hasAlternativeLocationColor))
+         }
+ 
+-        if isLoading == true {
++        if isCompact {
++            actions.append(menuAction(hasAlternativeLocationColor: hasAlternativeLocationColor))
++        } else if isLoading == true {
+             actions.append(stopLoadingAction(hasAlternativeLocationColor: hasAlternativeLocationColor))
+         } else if isLoading == false {
+             actions.append(reloadAction(hasAlternativeLocationColor: hasAlternativeLocationColor))
+@@ -44,6 +48,18 @@ enum TrailingPageActionsBuilder {
+         return actions
+     }
+ 
++    private static func menuAction(hasAlternativeLocationColor: Bool) -> ToolbarActionConfiguration {
++        return ToolbarActionConfiguration(
++            actionType: .menu,
++            iconName: StandardImageIdentifiers.Large.moreHorizontalRound,
++            isEnabled: true,
++            hasCustomColor: !hasAlternativeLocationColor,
++            a11yLabel: Words.pageMenu.text,
++            a11yId: AccessibilityIdentifiers.Toolbar.settingsMenuButton,
++            // On the home page there is a menu button outside of the address bar as well.
++            cacheId: "pageMenu")
++    }
++
+     private static func reloadAction(hasAlternativeLocationColor: Bool) -> ToolbarActionConfiguration {
+         return ToolbarActionConfiguration(
+             actionType: .reload,

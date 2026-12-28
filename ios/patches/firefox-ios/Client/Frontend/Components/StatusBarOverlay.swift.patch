@@ -1,0 +1,14 @@
+diff --git a/firefox-ios/Client/Frontend/Components/StatusBarOverlay.swift b/firefox-ios/Client/Frontend/Components/StatusBarOverlay.swift
+index 34248c2..5e64502 100644
+--- a/firefox-ios/Client/Frontend/Components/StatusBarOverlay.swift
++++ b/firefox-ios/Client/Frontend/Components/StatusBarOverlay.swift
+@@ -144,7 +144,8 @@ final class StatusBarOverlay: UIView,
+     // MARK: - ThemeApplicable
+ 
+     func applyTheme(theme: Theme) {
+-        savedBackgroundColor = theme.colors.layerSurfaceLow
++        // The colours of the Space lie behind it.
++        savedBackgroundColor = nil
+         let isHomepage: Bool = savedIsHomepage ?? false
+         let needsNoStatusBar = needsNoStatusBar(isHomepage: isHomepage)
+         updateStatusBarAlpha(isHomepage: isHomepage, needsNoStatusBar: needsNoStatusBar)

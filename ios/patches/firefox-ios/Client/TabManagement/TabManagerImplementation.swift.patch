@@ -1,0 +1,202 @@
+diff --git a/firefox-ios/Client/TabManagement/TabManagerImplementation.swift b/firefox-ios/Client/TabManagement/TabManagerImplementation.swift
+index 142fbc2..5e63d32 100644
+--- a/firefox-ios/Client/TabManagement/TabManagerImplementation.swift
++++ b/firefox-ios/Client/TabManagement/TabManagerImplementation.swift
+@@ -5,6 +5,7 @@
+ import Foundation
+ import TabDataStore
+ import Common
++import HinagiKit
+ import Shared
+ import WebKit
+ 
+@@ -83,6 +84,7 @@ final class TabManagerImplementation: NSObject,
+     /// Whether tab restore is skipped and the window starts with a single new tab, as UI tests do by default.
+     private let shouldSkipSessionRestore: Bool
+     private let profile: Profile
++    let tabSpaces: TabSpaces
+     private weak var navigationDelegate: WKNavigationDelegate?
+     private var tabsTelemetry = TabsTelemetry()
+     private var delegates = [WeakTabManagerDelegate]()
+@@ -117,7 +119,8 @@ final class TabManagerImplementation: NSObject,
+          windowManager: WindowManager = AppContainer.shared.resolve(),
+          themeManager: ThemeManager = AppContainer.shared.resolve(),
+          tabs: [Tab] = [],
+-         shouldSkipSessionRestore: Bool = AppConstants.isRunningUITests && !AppConstants.isSessionRestoreEnabledForTests
++         shouldSkipSessionRestore: Bool = AppConstants.isRunningUITests && !AppConstants.isSessionRestoreEnabledForTests,
++         spaces: Spaces? = nil
+     ) {
+         let dataStore =  tabDataStore ?? DefaultTabDataStore(logger: logger, fileManager: DefaultTabFileManager())
+         self.tabDataStore = dataStore
+@@ -130,6 +133,7 @@ final class TabManagerImplementation: NSObject,
+         self.shouldSkipSessionRestore = shouldSkipSessionRestore
+         self.windowUUID = uuid.uuid
+         self.profile = profile
++        self.tabSpaces = TabSpaces(spaces: spaces ?? .of(uuid.uuid))
+         self.logger = logger
+         self.tabs = tabs
+ 
+@@ -246,7 +250,7 @@ final class TabManagerImplementation: NSObject,
+             if tab == currentModeTabs.last {
+                 // Select tab calls preserve tabs so we don't need to call it again
+                 if tab.isPrivate,
+-                   let mostRecentTab = mostRecentTab(inTabs: normalTabs) {
++                   let mostRecentTab = mostRecentTab(inTabs: tabSpaces.inFront(normalTabs)) {
+                     // We remove all private tabs so select most recent normal tab
+                     selectTab(mostRecentTab, immediatePreservation: true)
+                 } else {
+@@ -343,7 +347,7 @@ final class TabManagerImplementation: NSObject,
+         if normalTabs.isEmpty {
+             selectTab(addTab())
+         } else if selectedTabWillBeRemoved {
+-            selectTab(mostRecentTab(inTabs: normalTabs))
++            selectTab(mostRecentTab(inTabs: tabSpaces.inFront(normalTabs)) ?? addTab())
+         } else {
+             selectTab(previouslySelectedTab)
+         }
+@@ -561,19 +565,22 @@ final class TabManagerImplementation: NSObject,
+             // If so, handle this gracefully (i.e. close the last private tab should open the most recent normal tab).
+             let viableTabs = removedTab.isPrivate
+                                  ? privateTabs
+-                                 : normalTabs
++                                 : normalTabs.filter { tabSpaces.canFollow($0, after: removedTab) }
+             guard !viableTabs.isEmpty else {
+                 // If the selected tab is closed, and is private browsing, try to select a recent normal tab. For all
+                 // other cases, open a new normal tab.
+                 if removedTab.isPrivate,
+-                   let mostRecentTab = mostRecentTab(inTabs: normalTabs) {
++                   let mostRecentTab = mostRecentTab(inTabs: tabSpaces.inFront(normalTabs)) {
+                     selectTab(mostRecentTab, previous: removedTab)
+                 } else {
+                     selectTab(addTab(), previous: removedTab)
+                 }
+                 return
+             }
+-            if let mostRecentViableTab = mostRecentTab(inTabs: viableTabs), mostRecentViableTab == removedTab.parent {
++            if let partner = tabSpaces.partner(of: removedTab, among: viableTabs) {
++                // Of two pages on screen the other one stays.
++                selectTab(partner, previous: removedTab)
++            } else if let mostRecentViableTab = mostRecentTab(inTabs: viableTabs), mostRecentViableTab == removedTab.parent {
+                 // 1. Try to select the most recently used viable tab, if it's the removed tab's parent.
+                 selectTab(mostRecentViableTab, previous: removedTab)
+             } else if let rightOrLeftTab = findRightOrLeftTab(
+@@ -715,6 +722,7 @@ final class TabManagerImplementation: NSObject,
+         tab.lastTitle = tabData.title
+         tab.faviconURL = tabData.faviconURL
+         tab.tabUUID = tabData.id.uuidString
++        tabSpaces.adopt(tab)
+         tab.screenshotUUID = tabData.id
+         tab.firstCreatedTime = tabData.createdAtTime.toTimestamp()
+         tab.lastExecutedTime = tabData.lastUsedTime.toTimestamp()
+@@ -735,7 +743,7 @@ final class TabManagerImplementation: NSObject,
+             selectTab(tabToSelect)
+         } else {
+             // If `tabToSelect` is nil after restoration, force selection of the most recent normal tab if one exists.
+-            guard let mostRecentTab = mostRecentTab(inTabs: normalTabs) else {
++            guard let mostRecentTab = mostRecentTab(inTabs: tabSpaces.inFront(normalTabs)) else {
+                 selectTab(addTab())
+                 return
+             }
+@@ -1099,6 +1107,7 @@ final class TabManagerImplementation: NSObject,
+             updateLastExecutedTime: updateLastExecutedTime
+         )
+ 
++        tabSpaces.visit(tab)
+         themeManager.setPrivateTheme(isOn: tab.isPrivate, for: windowUUID)
+ 
+         let action = PrivateModeAction(isPrivate: tab.isPrivate,
+@@ -1191,6 +1200,7 @@ final class TabManagerImplementation: NSObject,
+     ) {
+         MainActor.assertIsolated("Expected to be called only on main actor.")
+         let configuration = tabConfigurationProvider.configuration(isPrivate: tab.isPrivate).webViewConfiguration
++        tabSpaces.fill(configuration, for: tab)
+         selectedTab?.createWebview(with: sessionData, configuration: configuration)
+ 
+         if updateLastExecutedTime {
+@@ -1248,9 +1258,11 @@ final class TabManagerImplementation: NSObject,
+         let openWindowsTabUUIDs = openWindowsTabUUIDs()
+         let tabSessionStore = tabSessionStore
+         let tabDataStore = tabDataStore
+-        Task {
++        Task { [tabSpaces, weak self] in
+             let liveTabUUIDs = await Self.liveTabUUIDs(including: openWindowsTabUUIDs, tabDataStore: tabDataStore)
+             await tabSessionStore.deleteUnusedTabSessionData(keeping: liveTabUUIDs.compactMap { UUID(uuidString: $0) })
++            // Tabs may have been opened in the meantime.
++            tabSpaces.prune(openTabs: liveTabUUIDs.union(self?.openWindowsTabUUIDs() ?? []))
+         }
+     }
+ 
+@@ -1414,6 +1426,7 @@ final class TabManagerImplementation: NSObject,
+             tab.parent = parent
+             tabs.insert(tab, at: insertIndex)
+         }
++        tabSpaces.adopt(tab, parent: parent)
+ 
+         delegates.forEach {
+             $0.get()?.tabManager(self,
+@@ -1425,6 +1438,7 @@ final class TabManagerImplementation: NSObject,
+         // Create the webview right away for tabs that are not zombies
+         if !zombie {
+             let configuration = tabConfigurationProvider.configuration(isPrivate: tab.isPrivate).webViewConfiguration
++            tabSpaces.fill(configuration, for: tab)
+             tab.createWebview(configuration: configuration)
+         }
+         tab.navigationDelegate = navigationDelegate
+@@ -1477,11 +1491,15 @@ final class TabManagerImplementation: NSObject,
+         //          [N1, N2, N3, N4, _, N6]
+         //                           ^ deletedIndex mapped to subarray of normal tabs is 4
+         //
++        // Tabs of other Spaces are of another type here.
++        let canFollow = { [tabSpaces] (tab: Tab) in
++            removedTab.isSameTypeAs(tab) && tabSpaces.canFollow(tab, after: removedTab)
++        }
+         let arraySlice = tabs[0..<deletedIndex]
+ 
+         // Get the count of similar tabs on left side of the array
+-        let mappedDeletedIndex = arraySlice.count(where: { removedTab.isSameTypeAs($0) })
+-        let filteredTabs = tabs.filter({ removedTab.isSameTypeAs($0) })
++        let mappedDeletedIndex = arraySlice.count(where: { canFollow($0) })
++        let filteredTabs = tabs.filter({ canFollow($0) })
+ 
+         // Now that we know at which index in the subarray the removedTab was removed, we can look for its nearest left or
+         // right neighbours of the same type. This code checks the right tab first, then the left tab.
+@@ -1554,3 +1572,39 @@ extension TabManagerImplementation: WindowSimpleTabsProvider {
+         return SimpleTab.convertToSimpleTabs(windowData.tabData)
+     }
+ }
++
++// MARK: - Pages other than the one of the selected tab
++
++extension TabManagerImplementation: PageTabManager {
++    func load(_ tab: Tab) {
++        guard tab.webView == nil, let id = UUID(uuidString: tab.tabUUID) else { return }
++        let configuration = tabConfigurationProvider.configuration(isPrivate: tab.isPrivate).webViewConfiguration
++        tabSpaces.fill(configuration, for: tab)
++        tab.createWebview(with: tabSessionStore.fetchTabSession(tabID: id), configuration: configuration)
++        if tab.webView?.url == nil { tab.reload() }
++    }
++
++    func peekTab(from parent: Tab, delegate: LegacyTabDelegate?) -> Tab {
++        let tab = Tab(profile: profile, isPrivate: parent.isPrivate, windowUUID: windowUUID)
++        tab.tabDelegate = delegate
++        tab.nightMode = NightModeHelper.isActivated()
++        tab.noImageMode = NoImageModeHelper.isActivated(profile.prefs)
++        let configuration = tabConfigurationProvider.configuration(isPrivate: tab.isPrivate).webViewConfiguration
++        tabSpaces.fill(configuration, for: tab, nextTo: parent)
++        tab.createWebview(configuration: configuration)
++        return tab
++    }
++
++    func keep(_ peeked: Tab, nextTo parent: Tab) {
++        let index = tabs.firstIndex(of: parent)
++        if index != nil { peeked.parent = parent }
++        tabs.insert(peeked, at: index.map { $0 + 1 } ?? tabs.endIndex)
++        tabSpaces.adopt(peeked, parent: parent)
++        delegates.forEach {
++            $0.get()?.tabManager(self, didAddTab: peeked, placeNextToParentTab: index != nil, isRestoring: false)
++        }
++        peeked.navigationDelegate = navigationDelegate
++        selectTab(peeked)
++        commitChanges()
++    }
++}

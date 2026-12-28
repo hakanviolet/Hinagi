@@ -1,0 +1,30 @@
+diff --git a/firefox-ios/Client/Application/AppDelegate.swift b/firefox-ios/Client/Application/AppDelegate.swift
+index 0dfa6a8..4064836 100644
+--- a/firefox-ios/Client/Application/AppDelegate.swift
++++ b/firefox-ios/Client/Application/AppDelegate.swift
+@@ -7,6 +7,7 @@ import CoreSpotlight
+ import UIKit
+ import Common
+ import Glean
++import HinagiKit
+ import TabDataStore
+ import TipKit
+ 
+@@ -36,7 +37,8 @@ class AppDelegate: UIResponder,
+         isPrivateThemeOverrideEnabledClosure: {
+             self.featureFlagsProvider.isEnabled(.novaDesign) &&
+             self.featureFlagsProvider.isEnabled(.novaPrivateThemeOverride)
+-        }
++        },
++        ownTheme: { type, window in SpaceTheme.current(type, of: window.map { Spaces.of($0) } ?? .shared) }
+     )
+     lazy var documentLogger = DocumentLogger(logger: logger)
+     lazy var appSessionManager: AppSessionProvider = AppSessionManager()
+@@ -96,6 +98,7 @@ class AppDelegate: UIResponder,
+ 
+         // Then setup dependency container as it's needed for everything else
+         DependencyHelper().bootstrapDependencies()
++        Spaces.shared.saveInTime()
+ 
+         appLaunchUtil = AppLaunchUtil(profile: profile)
+         appLaunchUtil?.setUpPreLaunchDependencies()

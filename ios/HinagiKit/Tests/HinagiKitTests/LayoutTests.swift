@@ -1,0 +1,219 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import HinagiKit
+import XCTest
+
+final class LayoutTests: XCTestCase {
+    private let home = Space("Home", symbol: "SUN", id: "home")
+    private let work = Space("Work", symbol: "WORK", id: "work")
+    private let trip = Space("Trip", symbol: "🧳", id: "trip")
+    private lazy var layout = Layout(spaces: [home, work, trip], activeId: "home")
+
+    func testANewTabGoesToTheActiveSpace() {
+        XCTAssertEqual(layout.activating("work").adopting("a").home(of: "a"), "work")
+    }
+
+    func testANewTabGoesWhereItsParentIsEvenIfThatIsNotTheActiveSpace() {
+        let result = layout.adopting("parent").activating("work").adopting("child", parentId: "parent")
+
+        XCTAssertEqual(result.home(of: "child"), "home")
+    }
+
+    func testAPageOpenedFromAnEssentialGoesToTheActiveSpace() {
+        let result = layout.adopting("mail")
+            .pinning("mail", url: "https://mail.example", title: "Mail", essential: true)
+            .activating("work")
+            .adopting("a", parentId: "mail")
+
+        XCTAssertEqual(result.home(of: "a"), "work")
+    }
+
+    func testATabGoesWhereItWasMeantToGo() {
+        let pinned = layout.adopting("old").pinning("old", url: "https://mail.example", title: "Mail", essential: false)
+        let pinId = pinned.pins[0].id
+
+        XCTAssertEqual(pinned.adopting("a", in: .space("trip")).home(of: "a"), "trip")
+        XCTAssertEqual(pinned.adopting("a", in: .pin(pinId)).pin(of: "a")?.id, pinId)
+        XCTAssertNil(pinned.adopting("a", in: .pin(pinId)).homes["a"])
+        XCTAssertEqual(pinned.adopting("a", in: .space("gone")).home(of: "a"), "home")
+        XCTAssertEqual(pinned.adopting("a", in: .pin("gone")).home(of: "a"), "home")
+    }
+
+    func testANewSpaceLooksLikeNoOther() {
+        var layout = Layout.first()
+        for _ in 0..<4 { layout = layout.adding(layout.nextSpace()) }
+
+        XCTAssertEqual(Set(layout.spaces.map(\.field)).count, 6)
+        XCTAssertEqual(Set(layout.spaces.map(\.symbol)).count, 6)
+        for _ in 0..<30 { layout = layout.adding(layout.nextSpace()) }
+        XCTAssertEqual(layout.spaces.count, 36)
+    }
+
+    func testAdoptingTwiceChangesNothing() {
+        let once = layout.adopting("a")
+
+        XCTAssertEqual(once.adopting("a"), once)
+        XCTAssertEqual(once.activating("work").adopting("a").home(of: "a"), "home")
+    }
+
+    func testVisitingATabBringsItsSpaceForwardAndRemembersTheTabThere() {
+        let result = layout.adopting("a").activating("work").visiting("a")
+
+        XCTAssertEqual(result.activeId, "home")
+        XCTAssertEqual(result.recent["home"], "a")
+    }
+
+    func testVisitingAnEssentialStaysInTheActiveSpace() {
+        let result = layout.adopting("mail")
+            .pinning("mail", url: "u", title: "Mail", essential: true)
+            .activating("work")
+            .visiting("mail")
+
+        XCTAssertEqual(result.activeId, "work")
+        XCTAssertEqual(result.recent["work"], "mail")
+    }
+
+    func testVisitingATabNobodyKnowsChangesNothing() {
+        XCTAssertEqual(layout.visiting("stranger"), layout)
+    }
+
+    func testAnEssentialShowsInEverySpaceAndAPinnedTabOnlyInItsOwn() {
+        let result = layout.adopting("mail").adopting("wiki")
+            .pinning("mail", url: "u", title: "Mail", essential: true)
+            .pinning("wiki", url: "u", title: "Wiki", essential: false)
+
+        XCTAssertTrue(result.isIn("home", "mail") && result.isIn("work", "mail"))
+        XCTAssertTrue(result.isIn("home", "wiki"))
+        XCTAssertFalse(result.isIn("work", "wiki"))
+    }
+
+    func testPinningATabAgainMovesThePinInsteadOfAddingOne() {
+        let pinned = layout.adopting("a").pinning("a", url: "u", title: "A", essential: false)
+        let result = pinned.pinning("a", url: "u", title: "A", essential: true)
+
+        XCTAssertEqual(result.pins.map(\.id), pinned.pins.map(\.id))
+        XCTAssertTrue(result.pins[0].isEssential)
+    }
+
+    func testAnUnpinnedSiteThatIsOpenStaysAsATabInTheSpaceWhereItWas() {
+        let pinned = layout.adopting("a").pinning("a", url: "u", title: "A", essential: false).activating("work")
+        let result = pinned.unpinning(pinned.pins[0].id)
+
+        XCTAssertTrue(result.pins.isEmpty)
+        XCTAssertEqual(result.home(of: "a"), "home")
+    }
+
+    func testAnEssentialThatIsNoLongerOneStaysInTheSpaceInFront() {
+        let pinned = layout.adopting("a").pinning("a", url: "u", title: "A", essential: true).activating("trip")
+
+        XCTAssertEqual(pinned.unpinning(pinned.pins[0].id).home(of: "a"), "trip")
+    }
+
+    func testTheOrderRunsFromEssentialsOverPinnedSitesToTabsNewestFirst() {
+        let result = layout.adopting("old").adopting("new").adopting("wiki").adopting("mail")
+            .pinning("wiki", url: "u", title: "Wiki", essential: false)
+            .pinning("mail", url: "u", title: "Mail", essential: true)
+            .activating("work")
+            .adopting("elsewhere")
+            .activating("home")
+
+        XCTAssertEqual(result.inOrder(["old", "new", "wiki", "mail", "elsewhere"]), ["mail", "wiki", "new", "old"])
+        XCTAssertEqual(result.activating("work").inOrder(["old", "mail", "elsewhere"]), ["mail", "elsewhere"])
+    }
+
+    func testAPinCanBePlacedAboveOrBelowAnotherOneAndJoinsItThere() {
+        let pins = [("1", "home"), ("2", "home"), ("3", "work")].map { Pin(url: $0.0, title: $0.0, spaceId: $0.1, id: $0.0) }
+        let pinned = Layout(spaces: [home, work, trip], activeId: "home", pins: pins)
+
+        XCTAssertEqual(pinned.placingPin("1", at: "2", below: true).pins.map(\.id), ["2", "1", "3"])
+        XCTAssertEqual(pinned.placingPin("3", at: "1", below: false).pins.map(\.id), ["3", "1", "2"])
+        XCTAssertEqual(pinned.placingPin("3", at: "1", below: false).pins[0].spaceId, "home")
+        XCTAssertEqual(pinned.placingPin("1", at: "1", below: true), pinned)
+        XCTAssertEqual(pinned.placingPin("1", at: "gone", below: true), pinned)
+    }
+
+    func testAPinCanBeFiledInAnotherSpace() {
+        let pins = ["1", "2"].map { Pin(url: $0, title: $0, spaceId: "home", id: $0) }
+        let pinned = Layout(spaces: [home, work], activeId: "home", pins: pins)
+        let result = pinned.filingPin("1", in: "work")
+
+        XCTAssertEqual(result.pins.map(\.id), ["2", "1"])
+        XCTAssertEqual(result.pins(in: "work").map(\.id), ["1"])
+        XCTAssertEqual(pinned.filingPin("1", in: nil).essentials.map(\.id), ["1"])
+        XCTAssertEqual(pinned.filingPin("1", in: "home"), pinned)
+        XCTAssertEqual(pinned.updatingPin("1") { $0.title = "One" }.pins[0].title, "One")
+    }
+
+    func testMovingATabTakesItsPinAlongAndForgetsThatItWasLookedAt() {
+        let result = layout.adopting("a")
+            .pinning("a", url: "u", title: "A", essential: false)
+            .visiting("a")
+            .movingTab("a", to: "work")
+
+        XCTAssertEqual(result.home(of: "a"), "work")
+        XCTAssertNil(result.recent["home"])
+        XCTAssertEqual(layout.movingTab("a", to: "gone"), layout)
+    }
+
+    func testSpacesTradePlacesButNeverLeaveTheRow() {
+        XCTAssertEqual(layout.movingSpace("home", by: 1).spaces.map(\.id), ["work", "home", "trip"])
+        XCTAssertEqual(layout.movingSpace("trip", by: -2).spaces.map(\.id), ["trip", "home", "work"])
+        XCTAssertEqual(layout.movingSpace("home", by: -1), layout)
+        XCTAssertEqual(layout.movingSpace("trip", by: 1), layout)
+        XCTAssertEqual(layout.movingSpace("gone", by: 1), layout)
+    }
+
+    func testRemovingASpaceTakesEverythingInItAndBringsANeighbourForward() {
+        let full = layout.adopting("a").visiting("a")
+            .pinning("a", url: "u", title: "A", essential: false)
+            .activating("trip")
+            .adopting("b")
+            .visiting("b")
+        let result = full.removingSpace("trip")
+
+        XCTAssertEqual(result.activeId, "work")
+        XCTAssertNil(result.home(of: "b"))
+        XCTAssertEqual(Array(result.recent.keys), ["home"])
+        XCTAssertEqual(result.pins.count, 1)
+        XCTAssertTrue(full.removingSpace("home").pins.isEmpty)
+        XCTAssertEqual(full.removingSpace("home").activeId, "trip")
+    }
+
+    func testTheLastSpaceStays() {
+        let one = Layout(spaces: [home], activeId: "home")
+
+        XCTAssertEqual(one.removingSpace("home"), one)
+    }
+
+    func testEditingASpaceCannotChangeItsId() {
+        let result = layout.updatingSpace("work") { $0 = Space("Büro", symbol: "WORK", id: "other") }
+
+        XCTAssertEqual(result.space("work")?.name, "Büro")
+        XCTAssertNil(result.space("other"))
+    }
+
+    func testIdsOfClosedTabsGoAndPinsStay() {
+        let result = layout.adopting("a").adopting("b").visiting("a")
+            .pinning("b", url: "u", title: "B", essential: false)
+            .pruned(openTabs: ["b"])
+
+        XCTAssertNil(result.homes["a"])
+        XCTAssertTrue(result.recent.isEmpty)
+        XCTAssertEqual(result.pruned(openTabs: []).pins.count, 1)
+    }
+
+    func testAnActiveSpaceThatDoesNotExistFallsBackToTheFirstOne() {
+        let broken = Layout(spaces: [home, work], activeId: "gone")
+
+        XCTAssertEqual(broken.active.id, "home")
+        XCTAssertEqual(broken.activeIndex, 0)
+    }
+
+    func testOnlySpacesWithTheirOwnLoginsHaveACookieJar() {
+        let id = UUID()
+        XCTAssertNil(Space("Home", symbol: "SUN", id: id.uuidString).jar)
+        XCTAssertEqual(Space("Home", symbol: "SUN", ownLogins: true, id: id.uuidString).jar, id)
+    }
+}

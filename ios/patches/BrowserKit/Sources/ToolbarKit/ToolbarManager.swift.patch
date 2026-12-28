@@ -1,0 +1,25 @@
+diff --git a/BrowserKit/Sources/ToolbarKit/ToolbarManager.swift b/BrowserKit/Sources/ToolbarKit/ToolbarManager.swift
+index bb9f26e..c7779b0 100644
+--- a/BrowserKit/Sources/ToolbarKit/ToolbarManager.swift
++++ b/BrowserKit/Sources/ToolbarKit/ToolbarManager.swift
+@@ -40,18 +40,8 @@ public final class DefaultToolbarManager: ToolbarManager {
+                                          isPrivate: Bool,
+                                          isScrolled: Bool,
+                                          isMicrosurveyShown: Bool) -> AddressToolbarBorderPosition {
+-        // display the top border if
+-        // - the toolbar is displayed at the bottom (hidden while a microsurvey is shown)
+-        // display the bottom border if
+-        // - the toolbar is displayed at the top and page is scrolled
+-        // - the toolbar is displayed at the top and we are in private mode
+-        // A microsurvey never affects the border of an address bar at the top.
+-        switch toolbarPosition {
+-        case .bottom:
+-            return isMicrosurveyShown ? .none : .top
+-        case .top:
+-            return (isScrolled || isPrivate) ? .bottom : .none
+-        }
++        // The page has rounded corners, which set it apart from the bars.
++        return .none
+     }
+ 
+     public func shouldDisplayNavigationBorder(toolbarPosition: AddressToolbarPosition,

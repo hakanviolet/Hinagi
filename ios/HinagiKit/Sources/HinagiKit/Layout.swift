@@ -1,0 +1,350 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import Foundation
+
+/// A set of tabs with a look of its own.
+public struct Space: Hashable, Identifiable, Sendable {
+    public fileprivate(set) var id: String
+    public var name: String
+    /// Either the raw value of a `Symbol` or a single emoji.
+    public var symbol: String
+    public var field: ColorField
+    /// Whether sites opened here get their own cookies, separate from every other Space.
+    public var ownLogins: Bool
+
+    public init(
+        _ name: String,
+        symbol: String,
+        field: ColorField = ColorField(),
+        ownLogins: Bool = false,
+        id: String = UUID().uuidString
+    ) {
+        self.id = id
+        self.name = name
+        self.symbol = symbol
+        self.field = field
+        self.ownLogins = ownLogins
+    }
+
+    /// The name of the store for cookies and site data, nil for the shared one.
+    public var jar: UUID? { ownLogins ? UUID(uuidString: id) : nil }
+}
+
+/// A site that keeps its place in the sidebar whether it is open or not.
+public struct Pin: Hashable, Identifiable, Codable, Sendable {
+    public private(set) var id: String
+    public var url: String
+    public var title: String
+    /// The Space it is pinned in, or nil for an Essential, which shows up in all of them.
+    public var spaceId: String?
+    /// The tab it was last opened in. That tab may be long gone.
+    public var tabId: String?
+
+    public init(url: String, title: String, spaceId: String? = nil, tabId: String? = nil, id: String = UUID().uuidString) {
+        self.id = id
+        self.url = url
+        self.title = title
+        self.spaceId = spaceId
+        self.tabId = tabId
+    }
+
+    public var isEssential: Bool { spaceId == nil }
+}
+
+/// Where a tab that is about to be opened belongs.
+public enum Destination: Hashable, Sendable {
+    case space(String)
+    /// Behind a pinned site that is not open.
+    case pin(String)
+}
+
+/// Which tab belongs where. Holds ids only; the tabs themselves live in the tab manager.
+public struct Layout: Hashable, Sendable {
+    public private(set) var spaces: [Space]
+    public private(set) var activeId: String
+    public private(set) var pins: [Pin]
+    /// Tab id to Space id.
+    public private(set) var homes: [String: String]
+    /// Space id to the tab last looked at there.
+    public private(set) var recent: [String: String]
+    public private(set) var splits: [Split]
+
+    public init(
+        spaces: [Space],
+        activeId: String,
+        pins: [Pin] = [],
+        homes: [String: String] = [:],
+        recent: [String: String] = [:],
+        splits: [Split] = []
+    ) {
+        precondition(!spaces.isEmpty, "There is always a Space")
+        self.spaces = spaces
+        self.activeId = activeId
+        self.pins = pins
+        self.homes = homes
+        self.recent = recent
+        self.splits = splits
+    }
+
+    /// What a new installation starts with. Two Spaces, because with only one there is nothing to discover.
+    public static func first() -> Layout {
+        let personal = Space(localized("space.personal"), symbol: Symbol.sun.rawValue, field: Preset.dawn.field)
+        let work = Space(localized("space.work"), symbol: Symbol.work.rawValue, field: Preset.tide.field)
+        return Layout(spaces: [personal, work], activeId: personal.id)
+    }
+
+    // MARK: - Looking things up
+
+    public var active: Space { space(activeId) ?? spaces[0] }
+
+    public var activeIndex: Int { spaces.firstIndex { $0.id == activeId } ?? 0 }
+
+    public var essentials: [Pin] { pins.filter(\.isEssential) }
+
+    public func space(_ id: String?) -> Space? { spaces.first { $0.id == id } }
+
+    public func pins(in spaceId: String) -> [Pin] { pins.filter { $0.spaceId == spaceId } }
+
+    public func pin(of tabId: String) -> Pin? { pins.first { $0.tabId == tabId } }
+
+    /// The Space `tabId` belongs to, or nil if it is an Essential or unknown.
+    public func home(of tabId: String) -> String? {
+        if let pin = pin(of: tabId) { return pin.spaceId }
+        return homes[tabId]
+    }
+
+    /// Those of `openTabs` that the active Space shows, from the top of the sidebar to the bottom.
+    public func inOrder(_ openTabs: [String]) -> [String] {
+        let pinned = (essentials + pins(in: active.id)).compactMap(\.tabId).filter(openTabs.contains)
+        return pinned + openTabs.filter { homes[$0] == active.id && pin(of: $0) == nil }.reversed()
+    }
+
+    /// Whether `tabId` is visible while `spaceId` is active.
+    public func isIn(_ spaceId: String, _ tabId: String) -> Bool {
+        if let pin = pin(of: tabId) { return pin.isEssential || pin.spaceId == spaceId }
+        return homes[tabId] == spaceId
+    }
+
+    // MARK: - Tabs
+
+    /// Files a newly opened tab where it was meant to go, next to its parent, or else in the active Space.
+    public func adopting(_ tabId: String, parentId: String? = nil, in destination: Destination? = nil) -> Layout {
+        guard homes[tabId] == nil, pin(of: tabId) == nil else { return self }
+        switch destination {
+        case .pin(let pinId) where pins.contains { $0.id == pinId }:
+            return changed {
+                for index in $0.pins.indices where $0.pins[index].id == pinId {
+                    // Another window may still have the tab it was open in. That becomes an ordinary one.
+                    if let old = $0.pins[index].tabId { $0.homes[old] = $0.pins[index].spaceId ?? active.id }
+                    $0.pins[index].tabId = tabId
+                }
+            }
+        case .space(let spaceId) where space(spaceId) != nil:
+            return changed { $0.homes[tabId] = spaceId }
+        default: break
+        }
+        let home = space(parentId.flatMap(home(of:))) ?? active
+        return changed { $0.homes[tabId] = home.id }
+    }
+
+    /// Records that `tabId` is on screen and brings its Space forward.
+    public func visiting(_ tabId: String) -> Layout {
+        guard let home = pin(of: tabId)?.isEssential == true ? active.id : home(of: tabId) else { return self }
+        return changed {
+            $0.activeId = home
+            $0.recent[home] = tabId
+        }
+    }
+
+    public func activating(_ spaceId: String) -> Layout {
+        space(spaceId) == nil ? self : changed { $0.activeId = spaceId }
+    }
+
+    public func movingTab(_ tabId: String, to spaceId: String) -> Layout {
+        guard space(spaceId) != nil else { return self }
+        return changed {
+            for index in $0.pins.indices where $0.pins[index].tabId == tabId && !$0.pins[index].isEssential {
+                $0.pins[index].spaceId = spaceId
+            }
+            $0.homes[tabId] = spaceId
+            $0.recent = $0.recent.filter { $0.value != tabId }
+        }
+    }
+
+    /// Drops ids of tabs that no longer exist. Only safe once the previous session is restored, and pointless more often
+    /// than that: ids of closed tabs are kept while the app runs so that "undo" puts a tab back where it was.
+    public func pruned(openTabs: Set<String>) -> Layout {
+        changed {
+            $0.homes = $0.homes.filter { openTabs.contains($0.key) }
+            $0.recent = $0.recent.filter { openTabs.contains($0.value) }
+            $0.splits = $0.splits.filter { openTabs.contains($0.first) && openTabs.contains($0.second) }
+        }
+    }
+
+    func withSplits(_ splits: [Split]) -> Layout { changed { $0.splits = splits } }
+
+    // MARK: - Windows
+
+    /// What each window has for itself.
+    var front: Front { Front(activeId: activeId, recent: recent) }
+
+    /// The same layout as another window shows it. If its Space is gone it shows the one that is active here.
+    func showing(_ front: Front) -> Layout {
+        changed {
+            if space(front.activeId) != nil { $0.activeId = front.activeId }
+            $0.recent = front.recent.filter { space($0.key) != nil }
+        }
+    }
+
+    // MARK: - Pins
+
+    /// Pins an open tab to the active Space, or to all of them if `essential`.
+    public func pinning(_ tabId: String, url: String, title: String, essential: Bool) -> Layout {
+        let spaceId = essential ? nil : home(of: tabId) ?? active.id
+        let existing = pin(of: tabId)
+        var pin = existing ?? Pin(url: url, title: title, tabId: tabId)
+        pin.spaceId = spaceId
+        return changed {
+            $0.pins.removeAll { $0.id == existing?.id }
+            $0.pins.append(pin)
+        }
+    }
+
+    /// Forgets a pin. If its tab is open it stays, as an ordinary tab.
+    public func unpinning(_ pinId: String) -> Layout {
+        guard let pin = pins.first(where: { $0.id == pinId }) else { return self }
+        let home = pin.spaceId ?? active.id
+        return changed {
+            $0.pins.removeAll { $0.id == pinId }
+            if let tabId = pin.tabId { $0.homes[tabId] = home }
+        }
+    }
+
+    public func updatingPin(_ pinId: String, _ change: (inout Pin) -> Void) -> Layout {
+        guard let index = pins.firstIndex(where: { $0.id == pinId }) else { return self }
+        return changed { change(&$0.pins[index]) }
+    }
+
+    /// Files a pin under another Space, or under none to make it an Essential. It goes to the end there.
+    public func filingPin(_ pinId: String, in spaceId: String?) -> Layout {
+        guard var pin = pins.first(where: { $0.id == pinId }), pin.spaceId != spaceId else { return self }
+        pin.spaceId = spaceId
+        return changed {
+            $0.pins.removeAll { $0.id == pinId }
+            $0.pins.append(pin)
+        }
+    }
+
+    /// Puts a pin right above or below another one, wherever that is.
+    public func placingPin(_ pinId: String, at targetId: String, below: Bool) -> Layout {
+        guard pinId != targetId,
+              var pin = pins.first(where: { $0.id == pinId }),
+              let target = pins.first(where: { $0.id == targetId })
+        else { return self }
+        pin.spaceId = target.spaceId
+        return changed {
+            $0.pins.removeAll { $0.id == pinId }
+            let index = $0.pins.firstIndex { $0.id == targetId } ?? 0
+            $0.pins.insert(pin, at: below ? index + 1 : index)
+        }
+    }
+
+    // MARK: - Spaces
+
+    /// A Space that looks different from those there are.
+    public func nextSpace() -> Space {
+        let preset = Preset.allCases.first { preset in !spaces.contains { $0.field == preset.field } }
+            ?? Preset.allCases[spaces.count % Preset.allCases.count]
+        let symbol = Symbol.allCases.first { symbol in !spaces.contains { $0.symbol == symbol.rawValue } } ?? .spark
+        return Space(preset.name, symbol: symbol.rawValue, field: preset.field)
+    }
+
+    public func adding(_ space: Space) -> Layout {
+        changed {
+            $0.spaces.append(space)
+            $0.activeId = space.id
+        }
+    }
+
+    public func updatingSpace(_ spaceId: String, _ change: (inout Space) -> Void) -> Layout {
+        guard let index = spaces.firstIndex(where: { $0.id == spaceId }) else { return self }
+        return changed {
+            change(&$0.spaces[index])
+            $0.spaces[index].id = spaceId
+        }
+    }
+
+    public func movingSpace(_ spaceId: String, by offset: Int) -> Layout {
+        guard let from = spaces.firstIndex(where: { $0.id == spaceId }), spaces.indices.contains(from + offset) else {
+            return self
+        }
+        return changed { $0.spaces.insert($0.spaces.remove(at: from), at: from + offset) }
+    }
+
+    /// Removes a Space and everything filed under it. The last one always stays.
+    public func removingSpace(_ spaceId: String) -> Layout {
+        guard let index = spaces.firstIndex(where: { $0.id == spaceId }), spaces.count > 1 else { return self }
+        return changed {
+            $0.spaces.remove(at: index)
+            if $0.activeId == spaceId { $0.activeId = $0.spaces[min(index, $0.spaces.count - 1)].id }
+            $0.pins.removeAll { $0.spaceId == spaceId }
+            $0.homes = $0.homes.filter { $0.value != spaceId }
+            $0.recent[spaceId] = nil
+        }
+    }
+
+    private func changed(_ change: (inout Layout) -> Void) -> Layout {
+        var copy = self
+        change(&copy)
+        return copy
+    }
+}
+
+/// The Space that a window shows, and which tab it had on screen last in every Space.
+struct Front: Hashable, Codable, Sendable {
+    var activeId: String
+    var recent: [String: String]
+}
+
+// The file looks the same as on Android. Whatever is missing takes its default.
+
+extension Space: Codable {
+    private enum Key: String, CodingKey {
+        case name, symbol, field, ownLogins, id
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: Key.self)
+        self.init(
+            try values.decode(String.self, forKey: .name),
+            symbol: try values.decode(String.self, forKey: .symbol),
+            field: try values.decodeIfPresent(ColorField.self, forKey: .field) ?? ColorField(),
+            ownLogins: try values.decodeIfPresent(Bool.self, forKey: .ownLogins) ?? false,
+            id: try values.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        )
+    }
+}
+
+extension Layout: Codable {
+    private enum Key: String, CodingKey {
+        case spaces, activeId, pins, homes, recent, splits
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: Key.self)
+        let spaces = try values.decode([Space].self, forKey: .spaces)
+        guard !spaces.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .spaces, in: values, debugDescription: "No Spaces")
+        }
+        self.init(
+            spaces: spaces,
+            activeId: try values.decode(String.self, forKey: .activeId),
+            pins: try values.decodeIfPresent([Pin].self, forKey: .pins) ?? [],
+            homes: try values.decodeIfPresent([String: String].self, forKey: .homes) ?? [:],
+            recent: try values.decodeIfPresent([String: String].self, forKey: .recent) ?? [:],
+            splits: try values.decodeIfPresent([Split].self, forKey: .splits) ?? []
+        )
+    }
+}

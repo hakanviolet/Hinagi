@@ -1,0 +1,95 @@
+name: Emulator
+
+# Opens the version for Android in an emulator and takes pictures of it with real pages.
+on:
+  push:
+    paths: [scripts/emulator.py, .github/workflows/emulator.yml]
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The pictures may take a few attempts, the app stays the same.
+      - id: apk
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build
+          key: emulator-${{ hashFiles('fork.json', 'src/**', 'patches/**') }}
+
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: ./.github/actions/prepare
+
+      # Gradle keeps the memory it took for compiling, and shrinking the app needs a lot of it.
+      - name: Compile
+        if: steps.apk.outputs.cache-hit != 'true'
+        working-directory: engine/mobile/android/fenix
+        run: |
+          ./gradlew :app:compileReleaseJavaWithJavac -PhinagiAbi=x86_64 -PallowWarnings -PdisableLeakCanary
+          ./gradlew --stop
+
+      - name: Package
+        if: steps.apk.outputs.cache-hit != 'true'
+        env:
+          HINAGI_ALLOW_DEBUG_SIGNING: 1
+        run: scripts/build.sh release x86_64
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: build/*.apk
+          retention-days: 1
+
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      IMAGE: system-images;android-36;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+          path: build
+
+      - name: Start the emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          tools=$ANDROID_HOME/cmdline-tools/latest/bin
+          yes | "$tools/sdkmanager" "$IMAGE" emulator platform-tools > /dev/null || true
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo no | "$tools/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+              -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
+              'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+
+      - name: Take the pictures
+        run: python3 scripts/emulator.py build/*.apk pictures
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures
+          path: |
+            pictures
+            emulator.log
+          retention-days: 7

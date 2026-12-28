@@ -87,6 +87,7 @@ header a:not(.logo):hover { text-decoration: underline; }
 .button { display: inline-block; padding: 13px 26px; border-radius: 16px; background: var(--ink); color: var(--ground); font-weight: 700; text-decoration: none; }
 .button:hover { background: var(--accent); color: var(--on-accent); }
 .hero .get small { font-size: 15px; color: var(--muted); }
+.hero .soon { margin-top: 14px; font-size: 15px; }
 
 /* The sun stands on the upper edge of the window, as it stands on the water in the logo. */
 .horizon { position: relative; margin-top: clamp(40px, 5vw, 64px); }
@@ -213,7 +214,7 @@ html:not(.js) .controls, html:not(.js) .hint { display: none; }
 .steps li::before { content: counter(step); display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 14px; border-radius: 50%; background: var(--selected); font-weight: 700; }
 .note { margin-top: 32px; max-width: 44em; color: var(--muted); }
 #install .button { margin-top: 28px; }
-.obtainium { margin-top: 48px; max-width: 44em; }
+.aside { margin-top: 48px; max-width: 44em; }
 
 /* The reflection: the lower half of the logo */
 .water { display: grid; justify-items: center; gap: clamp(18px, 3vw, 36px); margin-top: clamp(80px, 11vw, 150px); }

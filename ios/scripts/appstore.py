@@ -6,8 +6,14 @@
 
     appstore.py check   asks Apple whether the three fit together, and says what is wrong if not
     appstore.py key     prints the key as a proper file, whatever copying it has done to its lines
+    appstore.py register
+                        makes the identifiers that are missing for the app and its extensions. TEAM_ID is the team they
+                        should belong to
 
-Needs openssl. It never prints any of the three in "check".
+Needs openssl. Only "key" ever prints any of the three.
+
+One thing has to be done by hand at https://developer.apple.com/account/resources/identifiers: the App Group, and which
+identifiers are in it. A key cannot do that, and Xcode only says "Authentication failed" when it comes across it.
 """
 
 import base64
@@ -25,6 +31,16 @@ from pathlib import Path
 
 FORK = json.loads((Path(__file__).resolve().parent.parent / "fork.json").read_text())
 API = "https://api.appstoreconnect.apple.com/v1"
+
+# The app and its extensions, and what Apple has to turn on for them. It goes with entitlements.py.
+GROUP, PASSWORDS = "APP_GROUPS", "AUTOFILL_CREDENTIAL_PROVIDER"
+PARTS = {
+    "": (GROUP, PASSWORDS),
+    "ActionExtension": (),
+    "CredentialProvider": (GROUP, PASSWORDS),
+    "ShareTo": (GROUP,),
+    "WidgetKit": (GROUP,),
+}
 
 
 def stop(message):
@@ -71,8 +87,12 @@ def token(pem, key_id, who):
     return f"{message}.{encoded(signature(message.encode(), pem))}"
 
 
-def ask(path, bearer):
-    request = urllib.request.Request(f"{API}/{path}", headers={"Authorization": f"Bearer {bearer}"})
+def ask(path, bearer, new=None):
+    """Reads something, or makes something new."""
+    request = urllib.request.Request(
+        f"{API}/{path}", None if new is None else json.dumps({"data": new}).encode(),
+        {"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"},
+    )
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.status, json.load(response)
@@ -83,7 +103,13 @@ def ask(path, bearer):
             return error.code, {}
 
 
+def refused(what, status, answer):
+    reasons = [error.get("detail") or error.get("title", "") for error in answer.get("errors", [])]
+    stop(f"Apple refuses {what} ({status}): {' '.join(reasons) or 'no reason given'}")
+
+
 def check():
+    """Returns what the other requests need."""
     pem = key_file()
     key_id, issuer = (os.environ.get(name, "").strip() for name in ("KEY_ID", "ISSUER_ID"))
     if not re.fullmatch(r"[A-Z0-9]{10}", key_id):
@@ -98,7 +124,8 @@ def check():
         stop("APPSTORE_KEY was damaged on the way: something in it has changed. Copy the .p8 file again.")
 
     apps = f"apps?filter[bundleId]={FORK['bundleId']}"
-    status, answer = ask(apps, token(pem, key_id, {"iss": issuer}))
+    bearer = token(pem, key_id, {"iss": issuer})
+    status, answer = ask(apps, bearer)
     if status == 401:
         if ask(apps, token(pem, key_id, {"sub": "user"}))[0] != 401:
             stop("This is an individual key, which cannot sign. Make one under Team Keys instead.")
@@ -106,17 +133,61 @@ def check():
              "id in the name of the very file that is in APPSTORE_KEY, AuthKey_<id>.p8. APPSTORE_ISSUER_ID has to be the "
              "one above the list of Team Keys. Or the key has been revoked.")
     if status != 200:
-        reasons = [error.get("detail") or error.get("title", "") for error in answer.get("errors", [])]
-        stop(f"Apple accepts the key but refuses the request ({status}): {' '.join(reasons) or 'no reason given'}")
+        refused("to list the apps, though it accepts the key", status, answer)
     print("Apple accepts the key.")
     if not any(app["attributes"]["bundleId"] == FORK["bundleId"] for app in answer["data"]):
         print(f"There is no app with the bundle ID {FORK['bundleId']} in App Store Connect yet, or this key may not see it.")
+    return bearer
+
+
+def register():
+    bearer = check()
+    status, answer = ask(f"bundleIds?filter[identifier]={FORK['bundleId']}&limit=200", bearer)
+    if status != 200:
+        refused("to list the identifiers", status, answer)
+    known = {entry["attributes"]["identifier"]: entry for entry in answer["data"]}
+    in_group, news = [], False
+    for part, wanted in PARTS.items():
+        identifier = ".".join(filter(None, (FORK["bundleId"], part)))
+        entry = known.get(identifier)
+        if not entry:
+            status, answer = ask("bundleIds", bearer, {"type": "bundleIds", "attributes": {
+                "identifier": identifier, "name": f"{FORK['name']} {part}".strip(), "platform": "IOS",
+            }})
+            if status != 201:
+                refused(f"the identifier {identifier}", status, answer)
+            entry, news = answer["data"], True
+            print(f"{identifier}: new")
+        if (team := os.environ.get("TEAM_ID", "").strip()) != entry["attributes"].get("seedId", team):
+            stop("The key belongs to another team than the one in APPLE_TEAM_ID.")
+
+        status, answer = ask(f"bundleIds/{entry['id']}/bundleIdCapabilities", bearer)
+        if status != 200:
+            refused(f"to say what {identifier} may do", status, answer)
+        has = {capability["attributes"]["capabilityType"] for capability in answer["data"]}
+        for capability in wanted:
+            if capability not in has:
+                status, answer = ask("bundleIdCapabilities", bearer, {
+                    "type": "bundleIdCapabilities", "attributes": {"capabilityType": capability},
+                    "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": entry["id"]}}},
+                })
+                if status != 201:
+                    refused(f"{capability} for {identifier}", status, answer)
+                news = news or capability == GROUP
+        if GROUP in wanted:
+            in_group.append(identifier)
+    if news:
+        stop(f"The identifiers are there now. Put these into the App Group group.{FORK['bundleId']} by hand, at "
+             f"https://developer.apple.com/account/resources/identifiers, and start again: {', '.join(in_group)}")
+    print("All identifiers are there.")
 
 
 if __name__ == "__main__":
     command = sys.argv[1:]
     if command == ["check"]:
         check()
+    elif command == ["register"]:
+        register()
     elif command == ["key"]:
         sys.stdout.write(key_file())
     else:

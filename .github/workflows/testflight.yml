@@ -15,7 +15,8 @@ concurrency:
   group: testflight
 
 jobs:
-  # Building takes a while. It would be a pity to hear only afterwards that Apple does not want the key.
+  # Building takes a while. It would be a pity to hear only afterwards that Apple does not want the key, or that something
+  # has to be done by hand first.
   key:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -24,12 +25,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Ask Apple about the key
+      - name: Ask Apple about the key and the identifiers
         env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY: ${{ secrets.APPSTORE_KEY }}
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
-        run: ios/scripts/appstore.py check
+        run: ios/scripts/appstore.py register
 
   build:
     needs: key

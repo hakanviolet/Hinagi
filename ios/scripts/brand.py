@@ -199,17 +199,17 @@ def without_file(text, name):
     return text if count else stop(f"{name} is not in the project")
 
 
-def without_stickers(text):
-    """The stickers show Mozilla's mascots. Nothing builds them once the app no longer asks for them."""
-    target = re.search(r"^\t\t([0-9A-F]{24}) /\* Sticker \*/ = \{\n\t\t\tisa = PBXNativeTarget;", text, re.MULTILINE)
+def without_extension(text, name):
+    """Leaves an extension out of the app. Nothing builds it once the app no longer asks for it."""
+    target = re.search(rf"^\t\t([0-9A-F]{{24}}) /\* {name} \*/ = \{{\n\t\t\tisa = PBXNativeTarget;", text, re.MULTILINE)
     dependency = target and re.search(
         rf"^\t\t([0-9A-F]{{24}}) /\* PBXTargetDependency \*/ = \{{\n\t\t\tisa = PBXTargetDependency;\n\t\t\ttarget = {target[1]} ",
         text, re.MULTILINE,
     )
     if not dependency:
-        stop("the stickers are not where they were")
+        stop(f"{name} is not where it was")
     text = text.replace(f"\t\t\t\t{dependency[1]} /* PBXTargetDependency */,\n", "")
-    return without_file(text, "Sticker.appex in Embed App Extensions")
+    return without_file(text, f"{name}.appex in Embed App Extensions")
 
 
 def without_test_pages(text):
@@ -273,7 +273,9 @@ def project():
     text = PROJECT.read_text()
     text = signing(text)
     text = languages(text)
-    text = without_stickers(text)
+    # The stickers show Mozilla's mascots, and the other one waits for messages from Mozilla's push server.
+    for name in ("Sticker", "NotificationService"):
+        text = without_extension(text, name)
     text = without_test_pages(text)
     for name in ("AppIcon_Beta.icon", "AppIcon_Developer.icon", "easterEggGif.gif"):
         text = without_file(text, name)

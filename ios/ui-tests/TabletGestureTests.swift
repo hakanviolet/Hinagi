@@ -182,8 +182,16 @@ final class TabletGestureTests: XCTestCase {
     }
 
     private func openLink(_ choice: String) {
-        app.links["Learn more"].press(forDuration: 1.5)
-        XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 10))
+        let link = app.links["Learn more"]
+        // On a busy machine the page may answer too late, and WebKit selects the text of the link instead of opening its
+        // menu. A tap below the link takes the selection away.
+        for _ in 1...3 {
+            link.press(forDuration: 1.5)
+            if app.buttons[choice].waitForExistence(timeout: 10) { break }
+            link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: 0, dy: 200)).tap()
+        }
+        XCTAssertTrue(app.buttons[choice].exists)
         picture("link-menu")
         app.buttons[choice].tap()
     }

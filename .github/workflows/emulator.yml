@@ -59,6 +59,8 @@ jobs:
     timeout-minutes: 45
     env:
       IMAGE: system-images;android-36;google_apis;x86_64
+      # Otherwise one tool puts the phone where the other does not look.
+      ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,7 +72,9 @@ jobs:
           path: build
 
       - name: Start the emulator
+        timeout-minutes: 10
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           sudo chmod 666 /dev/kvm
           tools=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | "$tools/sdkmanager" "$IMAGE" emulator platform-tools > /dev/null || true

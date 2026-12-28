@@ -158,7 +158,7 @@ final class TabletGestureTests: XCTestCase {
             forDuration: 0.8,
             thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
             withVelocity: .slow,
-            thenHoldForDuration: 0.8
+            thenHoldForDuration: 1.2
         )
     }
 

@@ -163,26 +163,14 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         if let folder = folder(at: indexPath)?.folder {
             return UIContextMenuConfiguration(actionProvider: { [sidebar] _ in sidebar.menu(for: folder) })
         }
-        guard let cell = tableView.cellForRow(at: indexPath) as? EntriesCell,
+        guard let line = line(at: indexPath), let cell = tableView.cellForRow(at: indexPath) as? EntriesCell,
               let entry = cell.entry(at: tableView.convert(point, to: cell))
         else { return nil }
-        return UIContextMenuConfiguration(
-            identifier: entry.key as NSString, actionProvider: { [sidebar] _ in sidebar.menu(for: entry) }
-        )
-    }
-
-    /// Only the entry that the menu is about stands out, without its partner and what is around it.
-    func tableView(
-        _ tableView: UITableView, previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration
-    ) -> UITargetedPreview? {
-        let cells = tableView.visibleCells.lazy.compactMap { $0 as? EntriesCell }
-        guard let key = configuration.identifier as? String,
-              let half = cells.compactMap({ $0.half(key) }).first, half.window != nil
-        else { return nil }
-        let parameters = UIPreviewParameters()
-        parameters.backgroundColor = UIColor(scheme.panel)
-        parameters.visiblePath = UIBezierPath(roundedRect: half.bounds, cornerRadius: Sizes.rowCorner)
-        return UITargetedPreview(view: half, parameters: parameters)
+        // Both of a pair are lifted, as both can be carried away, so the menu says which one it is about. A preview of
+        // that one alone kept the row from being carried away.
+        return UIContextMenuConfiguration(actionProvider: { [sidebar] _ in
+            UIMenu(title: line.isPair ? entry.title : "", children: sidebar.menu(for: entry).children)
+        })
     }
 
     // MARK: - Picking rows up
@@ -487,12 +475,6 @@ private final class EntriesCell: SidebarCell {
     func entry(at point: CGPoint) -> Entry? {
         guard let line else { return nil }
         return line.isPair && point.y > bounds.midY ? line.entries[1] : line.entries[0]
-    }
-
-    /// Where the entry with this key is shown, if it is here.
-    func half(_ key: String) -> UIView? {
-        guard let line, let index = line.entries.firstIndex(where: { $0.key == key }) else { return nil }
-        return halves[index]
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

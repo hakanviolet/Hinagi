@@ -53,6 +53,8 @@ class SpacesTest {
                 .adopt("a")
                 .visit("a")
                 .pin("a", "https://a.example", "A", essential = true)
+                .addFolder(Folder("News", "home", isOpen = false, id = "news"))
+                .run { putInside("news", pins.single().id).updatePin(pins.single().id) { it.copy(name = "Post") } }
         }
         testScheduler.advanceTimeBy(1_000)
         advanceUntilIdle()

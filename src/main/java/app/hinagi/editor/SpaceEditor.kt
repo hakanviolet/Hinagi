@@ -394,5 +394,5 @@ internal fun String.firstSymbol(): String {
     return trim().substring(0, boundaries.next())
 }
 
-private const val MAX_NAME = 32
+internal const val MAX_NAME = 32
 private const val MIN_DEPTH = 0.35f

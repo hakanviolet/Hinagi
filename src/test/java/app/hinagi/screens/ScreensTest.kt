@@ -40,6 +40,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.hinagi.color.Preset
+import app.hinagi.editor.NameEditor
 import app.hinagi.editor.SpaceEditor
 import app.hinagi.extension.Installing
 import app.hinagi.menu.PageMenu
@@ -53,11 +54,14 @@ import app.hinagi.shell.Scrim
 import app.hinagi.shell.SidebarCard
 import app.hinagi.shell.SpaceDock
 import app.hinagi.sidebar.Entry
+import app.hinagi.sidebar.FolderEntries
 import app.hinagi.sidebar.PageState
+import app.hinagi.sidebar.Partner
 import app.hinagi.sidebar.Sidebar
 import app.hinagi.sidebar.SidebarActions
 import app.hinagi.sidebar.SidebarModel
 import app.hinagi.sidebar.SpaceEntries
+import app.hinagi.space.Folder
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
 import app.hinagi.split.SplitLayer
@@ -208,6 +212,62 @@ class ScreensTest {
     @Test
     @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
     fun `a newer version by night`() = sidebar("update-dark", Look(work.field, isDark = true), model(1), "0.2.0")
+
+    /** Folders, and pairs that share the screen: in a folder, among the tabs, and with one half somewhere else. */
+    private fun foldersAndPairs(): SidebarModel {
+        fun Entry.with(other: Entry, isFirst: Boolean) =
+            copy(partner = Partner(other.key, other.title, other.iconUrl, isFirst, other.isSelected))
+        val base = model()
+        val space = base.spaces.first()
+        val (ferry, radio, vinyl, pier) = space.tabs
+        val soup = space.pinned[1].copy(isAway = false)
+        val radioNow = entry("Radio programme", "https://radio.example/now", pin = true)
+        val atlas = entry("Atlas", "https://map.example/atlas", pin = true, tab = false)
+        val map = base.essentials.last()
+        return base.copy(
+            essentials = base.essentials.dropLast(1) + map.with(vinyl, isFirst = true),
+            spaces =
+                listOf(
+                    space.copy(
+                        pinned = listOf(space.pinned[0]),
+                        tabs =
+                            listOf(
+                                ferry.with(pier, isFirst = false),
+                                radio,
+                                vinyl.with(map, isFirst = false),
+                                pier.with(ferry, isFirst = true),
+                            ),
+                        folders =
+                            listOf(
+                                FolderEntries(
+                                    Folder("Reading", "personal"),
+                                    listOf(
+                                        soup.with(radioNow, isFirst = false),
+                                        radioNow.with(soup, isFirst = true),
+                                        atlas,
+                                    ),
+                                ),
+                                FolderEntries(Folder("Holidays", "personal", isOpen = false), listOf(atlas, atlas, atlas)),
+                            ),
+                    )
+                ) + base.spaces.drop(1),
+        )
+    }
+
+    @Test fun `folders and pairs by day`() = sidebar("folders-light", Look(personal.field, isDark = false), foldersAndPairs())
+
+    @Test fun `folders and pairs by night`() = sidebar("folders-dark", Look(work.field, isDark = true), foldersAndPairs())
+
+    @Test
+    fun `a name for a folder`() {
+        compose.stage(Look(personal.field, isDark = false)) {
+            OpenSidebar(it, foldersAndPairs())
+            FloatingPanel(PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR), {}, scrim = 0.1f) {
+                NameEditor("Reading", "Reading", {}, {})
+            }
+        }
+        compose.shoot("name-light")
+    }
 
     @Test fun `sidebar of an empty Space`() =
         sidebar("sidebar-trip-light", Look(trip.field, isDark = false), model(2, isPageVisible = false))

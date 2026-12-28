@@ -31,11 +31,22 @@ data class Space(
         get() = if (ownLogins) jar else null
 }
 
+/** Holds some of the sites that are pinned in a Space. Folders stand above the sites that are in none. */
+@Serializable
+data class Folder(
+    val name: String,
+    val spaceId: String,
+    val isOpen: Boolean = true,
+    val id: String = UUID.randomUUID().toString(),
+)
+
 /**
  * A site that keeps its place in the sidebar whether it is open or not.
  *
  * @property spaceId The Space it is pinned in, or null for an Essential, which shows up in all of them.
  * @property tabId The tab it was last opened in. That tab may be long gone.
+ * @property name What it was called by hand. Without that it goes by the title of its page.
+ * @property folderId The folder it is in, if any.
  */
 @Serializable
 data class Pin(
@@ -44,6 +55,8 @@ data class Pin(
     val spaceId: String? = null,
     val tabId: String? = null,
     val id: String = UUID.randomUUID().toString(),
+    val name: String? = null,
+    val folderId: String? = null,
 ) {
     val isEssential: Boolean
         get() = spaceId == null
@@ -62,6 +75,7 @@ data class Layout(
     val pins: List<Pin> = emptyList(),
     val homes: Map<String, String> = emptyMap(),
     val recent: Map<String, String> = emptyMap(),
+    val folders: List<Folder> = emptyList(),
 ) {
     val active: Space
         get() = space(activeId) ?: spaces.first()
@@ -74,7 +88,20 @@ data class Layout(
 
     fun space(id: String?) = spaces.firstOrNull { it.id == id }
 
-    fun pinsIn(spaceId: String) = pins.filter { it.spaceId == spaceId }
+    fun folder(id: String?) = folders.firstOrNull { it.id == id }
+
+    fun foldersIn(spaceId: String) = folders.filter { it.spaceId == spaceId }
+
+    fun pinsInside(folder: Folder) = pins.filter { it.isInside(folder) }
+
+    /** What is pinned in a Space and in no folder. */
+    fun loosePinsIn(spaceId: String): List<Pin> {
+        val folders = foldersIn(spaceId)
+        return pins.filter { pin -> pin.spaceId == spaceId && folders.none { pin.isInside(it) } }
+    }
+
+    /** Everything that is pinned in a Space, from the top of the sidebar to the bottom. */
+    fun pinsIn(spaceId: String) = foldersIn(spaceId).flatMap(::pinsInside) + loosePinsIn(spaceId)
 
     fun pinOf(tabId: String) = pins.firstOrNull { it.tabId == tabId }
 
@@ -115,7 +142,14 @@ data class Layout(
     fun moveTab(tabId: String, spaceId: String): Layout {
         if (space(spaceId) == null) return this
         return copy(
-            pins = pins.map { if (it.tabId == tabId && !it.isEssential) it.copy(spaceId = spaceId) else it },
+            pins =
+                pins.map {
+                    if (it.tabId == tabId && !it.isEssential && it.spaceId != spaceId) {
+                        it.copy(spaceId = spaceId, folderId = null)
+                    } else {
+                        it
+                    }
+                },
             homes = homes + (tabId to spaceId),
             recent = recent.filterValues { it != tabId },
         )
@@ -126,7 +160,7 @@ data class Layout(
         val spaceId = if (essential) null else homeOf(tabId) ?: active.id
         val existing = pinOf(tabId)
         return if (existing != null) {
-            copy(pins = pins.filter { it.id != existing.id } + existing.copy(spaceId = spaceId))
+            copy(pins = pins.filter { it.id != existing.id } + existing.copy(spaceId = spaceId, folderId = null))
         } else {
             copy(pins = pins + Pin(url = url, title = title, spaceId = spaceId, tabId = tabId))
         }
@@ -149,7 +183,17 @@ data class Layout(
     fun filePin(pinId: String, spaceId: String?): Layout {
         val pin = pins.firstOrNull { it.id == pinId } ?: return this
         if (pin.spaceId == spaceId) return this
-        return copy(pins = pins - pin + pin.copy(spaceId = spaceId))
+        return copy(pins = pins - pin + pin.copy(spaceId = spaceId, folderId = null))
+    }
+
+    /** Puts a pin into a folder, as the last one there or as the first. Without a folder it leaves the one it is in. */
+    fun putInside(folderId: String?, pinId: String, first: Boolean = false): Layout {
+        val pin = pins.firstOrNull { it.id == pinId } ?: return this
+        val folder = folder(folderId)
+        if (folder == null && folderId != null) return this
+        val moved = pin.copy(spaceId = folder?.spaceId ?: pin.spaceId, folderId = folderId)
+        val rest = pins - pin
+        return copy(pins = if (first) listOf(moved) + rest else rest + moved)
     }
 
     /** Puts a pin right above or below another one, wherever that is. */
@@ -159,7 +203,30 @@ data class Layout(
         if (pin == target) return this
         val rest = pins - pin
         val index = rest.indexOf(target) + if (below) 1 else 0
-        return copy(pins = rest.subList(0, index) + pin.copy(spaceId = target.spaceId) + rest.drop(index))
+        val moved = pin.copy(spaceId = target.spaceId, folderId = target.folderId)
+        return copy(pins = rest.subList(0, index) + moved + rest.drop(index))
+    }
+
+    fun addFolder(folder: Folder) = if (space(folder.spaceId) == null) this else copy(folders = folders + folder)
+
+    fun updateFolder(folderId: String, change: (Folder) -> Folder) =
+        copy(folders = folders.map { if (it.id == folderId) change(it).copy(id = it.id, spaceId = it.spaceId) else it })
+
+    /** Puts a folder right above or below another one of its Space. */
+    fun placeFolder(folderId: String, targetId: String, below: Boolean): Layout {
+        val folder = folder(folderId) ?: return this
+        val target = folder(targetId) ?: return this
+        if (folder == target || folder.spaceId != target.spaceId) return this
+        val rest = folders - folder
+        val index = rest.indexOf(target) + if (below) 1 else 0
+        return copy(folders = rest.subList(0, index) + folder + rest.drop(index))
+    }
+
+    /** Takes a folder away. What was in it stays pinned, above everything that was in no folder. */
+    fun removeFolder(folderId: String): Layout {
+        val folder = folder(folderId) ?: return this
+        val inside = pinsInside(folder)
+        return copy(folders = folders - folder, pins = inside.map { it.copy(folderId = null) } + (pins - inside.toSet()))
     }
 
     fun addSpace(space: Space) = copy(spaces = spaces + space, activeId = space.id)
@@ -183,6 +250,7 @@ data class Layout(
             spaces = left,
             activeId = if (activeId == spaceId) left[index.coerceAtMost(left.lastIndex)].id else activeId,
             pins = pins.filter { it.spaceId != spaceId },
+            folders = folders.filter { it.spaceId != spaceId },
             homes = homes.filterValues { it != spaceId },
             recent = recent - spaceId,
         )
@@ -197,4 +265,6 @@ data class Layout(
             homes = homes.filterKeys { it in openTabs },
             recent = recent.filterValues { it in openTabs },
         )
+
+    private fun Pin.isInside(folder: Folder) = folderId == folder.id && spaceId == folder.spaceId
 }

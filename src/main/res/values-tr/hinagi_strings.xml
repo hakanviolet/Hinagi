@@ -39,6 +39,15 @@
     <string name="hinagi_essential_add">Essentials\'a ekle</string>
     <string name="hinagi_essential_remove">Essentials\'tan çıkar</string>
     <string name="hinagi_move_to_space">Alana taşı</string>
+    <string name="hinagi_rename">Yeniden adlandır</string>
+    <!-- Folders hold pinned sites. -->
+    <string name="hinagi_folder_new">Yeni klasör</string>
+    <string name="hinagi_folder_move">Klasöre taşı</string>
+    <string name="hinagi_folder_leave">Klasörden çıkar</string>
+    <string name="hinagi_folder_remove">Klasörü kaldır, siteler kalsın</string>
+    <!-- Read out by screen readers after the name of a folder. -->
+    <string name="hinagi_folder_open">Açık</string>
+    <string name="hinagi_folder_closed">Kapalı</string>
     <string name="hinagi_split">Bölünmüş görünümde aç</string>
     <string name="hinagi_duplicate">Çoğalt</string>
     <string name="hinagi_copy_link">Bağlantıyı kopyala</string>
@@ -106,6 +115,8 @@
     <string name="hinagi_split_menu">Bölünmüş görünüm seçenekleri</string>
     <string name="hinagi_split_swap">Sayfaların yerini değiştir</string>
     <string name="hinagi_split_end">Bölünmüş görünümü kapat</string>
+    <!-- Read out by screen readers after the title of a tab. %1$s is the title of the other one. -->
+    <string name="hinagi_split_with">%1$s ile bölünmüş görünümde</string>
 
     <!-- Settings -->
     <string name="hinagi_settings_sidebar">Kenar çubuğu</string>

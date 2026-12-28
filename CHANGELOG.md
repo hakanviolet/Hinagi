@@ -1,5 +1,11 @@
 # What is new in Hinagi
 
+## 0.1.8
+
+- Pinned sites can go into folders. Drag them there or choose *Move to folder* in the menu of a tab, and tap a folder to open or close it. A closed folder still shows the page that is on screen.
+- Pinned sites can be renamed.
+- Two tabs in split view stand together in one frame in the sidebar, in the order of their pages, and move together. If one of them is somewhere else, such as in Essentials, each shows the icon of the other.
+
 ## 0.1.7
 
 - The sidebar tells you when a new version is out, and a tap takes you to it. Hinagi asks GitHub once a day, without cookies. *Settings → Tell me about new versions* turns that off.

@@ -5,6 +5,7 @@
 package app.hinagi.sidebar
 
 import androidx.compose.runtime.Immutable
+import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Pin
 import app.hinagi.space.Space
@@ -24,6 +25,8 @@ import mozilla.components.concept.engine.mediasession.MediaSession.PlaybackState
  * @property isEssential Whether it shows up in every Space.
  * @property isAsleep Whether opening it means loading the page.
  * @property isAway Whether a pinned site was navigated away from the address it is pinned at.
+ * @property folderId The folder a pinned site is in, if any.
+ * @property partner The page it shares the screen with whenever one of them is opened.
  */
 @Immutable
 data class Entry(
@@ -38,13 +41,60 @@ data class Entry(
     val isPlaying: Boolean = false,
     val isAway: Boolean = false,
     val split: SplitChoice? = null,
+    val folderId: String? = null,
+    val partner: Partner? = null,
 ) {
     /** Whether it is on screen next to the selected tab. */
     val isBeside: Boolean
-        get() = split == SplitChoice.CLOSE && !isSelected
+        get() = partner?.isSelected == true
+
+    val isOnScreen: Boolean
+        get() = isSelected || isBeside
 
     val key: String
         get() = pinId ?: tabId.orEmpty()
+}
+
+/**
+ * What an [Entry] has to know about the other page of a split view.
+ *
+ * @property key The key of its entry, wherever that is.
+ * @property isFirst Whether it is the page at the top, or at the start of a window that is wider than it is high.
+ */
+@Immutable
+data class Partner(
+    val key: String,
+    val title: String,
+    val iconUrl: String,
+    val isFirst: Boolean,
+    val isSelected: Boolean = false,
+)
+
+/**
+ * What stands together in a list: one entry, or two that share the screen.
+ *
+ * @property entries From top to bottom, the way the pages are.
+ * @property anchor The one of them that comes first in the list. It decides where both of them are.
+ */
+@Immutable
+data class Line(val entries: List<Entry>, val anchor: Entry = entries.first()) {
+    val isPair: Boolean
+        get() = entries.size > 1
+
+    val key: String
+        get() = anchor.key
+}
+
+/** Brings those together that share the screen, as far as both are in this list. */
+fun List<Entry>.lines(): List<Line> {
+    val byKey = associateBy { it.key }
+    val done = mutableSetOf<String>()
+    return mapNotNull { entry ->
+        if (entry.key in done) return@mapNotNull null
+        val partner = entry.partner?.let { byKey[it.key] } ?: return@mapNotNull Line(listOf(entry))
+        done += partner.key
+        Line(if (entry.partner.isFirst) listOf(partner, entry) else listOf(entry, partner), anchor = entry)
+    }
 }
 
 /** What can be done with an entry about having two pages on screen. */
@@ -53,7 +103,21 @@ enum class SplitChoice {
     CLOSE,
 }
 
-@Immutable data class SpaceEntries(val space: Space, val pinned: List<Entry>, val tabs: List<Entry>)
+@Immutable
+data class FolderEntries(val folder: Folder, val entries: List<Entry>) {
+    /** What the folder shows. A closed one only keeps the pages on screen in view. */
+    val visible: List<Entry>
+        get() = if (folder.isOpen) entries else entries.filter { it.isOnScreen }
+}
+
+/** @property pinned What is pinned and in no folder. */
+@Immutable
+data class SpaceEntries(
+    val space: Space,
+    val pinned: List<Entry>,
+    val tabs: List<Entry>,
+    val folders: List<FolderEntries> = emptyList(),
+)
 
 /**
  * The page on screen.
@@ -100,25 +164,39 @@ data class SidebarModel(
         ): SidebarModel {
             val selected = state.selectedTab?.takeIf { isPageVisible }
             val open = state.normalTabs.associateBy { it.id }
-            val split =
-                selected?.let { tab ->
-                    splits.firstOrNull { tab.id in it }?.takeIf { state.findTab(it.partnerOf(tab.id)) != null }
-                }
 
-            fun splitChoice(tabId: String?) =
+            fun partnerOf(tabId: String?): Partner? {
+                val split = splits.firstOrNull { tabId != null && tabId in it } ?: return null
+                val tab = state.findTab(split.partnerOf(tabId.orEmpty())) ?: return null
+                val pin = layout.pinOf(tab.id)
+                return Partner(
+                    key = pin?.id ?: tab.id,
+                    title = pin?.name ?: tab.displayTitle(),
+                    iconUrl = pin?.url ?: tab.content.url,
+                    isFirst = tab.id == split.first,
+                    isSelected = tab.id == selected?.id,
+                )
+            }
+
+            fun splitChoice(tabId: String?, partner: Partner?) =
                 when {
-                    selected == null -> null
-                    split != null && tabId != null && tabId in split -> SplitChoice.CLOSE
-                    tabId == selected.id -> null
+                    partner != null -> SplitChoice.CLOSE
+                    selected == null || tabId == selected.id -> null
                     else -> SplitChoice.OPEN
                 }
 
+            fun entry(tab: TabSessionState): Entry {
+                val partner = partnerOf(tab.id)
+                return tab.toEntry(selected, splitChoice(tab.id, partner), partner)
+            }
+
             fun entry(pin: Pin): Entry {
                 val tab = pin.tabId?.let(open::get)
+                val partner = partnerOf(tab?.id)
                 return Entry(
                     tabId = tab?.id,
                     pinId = pin.id,
-                    title = tab?.displayTitle() ?: pin.title.ifBlank { siteLabel(pin.url) },
+                    title = pin.name ?: tab?.displayTitle() ?: pin.title.ifBlank { siteLabel(pin.url) },
                     url = tab?.content?.url ?: pin.url,
                     iconUrl = pin.url,
                     isEssential = pin.isEssential,
@@ -126,7 +204,9 @@ data class SidebarModel(
                     isAsleep = tab?.isAsleep ?: true,
                     isPlaying = tab?.isPlaying ?: false,
                     isAway = tab != null && !samePage(tab.content.url, pin.url),
-                    split = splitChoice(tab?.id),
+                    split = splitChoice(tab?.id, partner),
+                    folderId = pin.folderId,
+                    partner = partner,
                 )
             }
 
@@ -135,18 +215,22 @@ data class SidebarModel(
                     layout.spaces.map { space ->
                         SpaceEntries(
                             space = space,
-                            pinned = layout.pinsIn(space.id).map(::entry),
+                            pinned = layout.loosePinsIn(space.id).map { entry(it) },
                             // The tab opened last is on top, right below the button that opened it.
                             tabs =
                                 state.normalTabs
                                     .filter { layout.pinOf(it.id) == null && layout.homes[it.id] == space.id }
                                     .asReversed()
-                                    .map { it.toEntry(selected, splitChoice(it.id)) },
+                                    .map { entry(it) },
+                            folders =
+                                layout.foldersIn(space.id).map { folder ->
+                                    FolderEntries(folder, layout.pinsInside(folder).map { entry(it) })
+                                },
                         )
                     },
                 activeIndex = layout.activeIndex,
-                essentials = layout.essentials.map(::entry),
-                privateTabs = state.privateTabs.asReversed().map { it.toEntry(selected, splitChoice(it.id)) },
+                essentials = layout.essentials.map { entry(it) },
+                privateTabs = state.privateTabs.asReversed().map { entry(it) },
                 isPrivate = isPrivate,
                 page = selected?.toPageState(),
             )
@@ -160,7 +244,7 @@ private val TabSessionState.isAsleep: Boolean
 private val TabSessionState.isPlaying: Boolean
     get() = mediaSessionState?.playbackState == PlaybackState.PLAYING
 
-private fun TabSessionState.toEntry(selected: TabSessionState?, split: SplitChoice?) =
+private fun TabSessionState.toEntry(selected: TabSessionState?, split: SplitChoice?, partner: Partner?) =
     Entry(
         tabId = id,
         pinId = null,
@@ -170,6 +254,7 @@ private fun TabSessionState.toEntry(selected: TabSessionState?, split: SplitChoi
         isAsleep = isAsleep,
         isPlaying = isPlaying,
         split = split,
+        partner = partner,
     )
 
 private fun TabSessionState.toPageState() =
@@ -183,7 +268,7 @@ private fun TabSessionState.toPageState() =
         isSite = content.searchTerms.isBlank() && siteOf(content.url) != null,
     )
 
-private fun TabSessionState.displayTitle() = content.title.ifBlank { siteLabel(content.url) }
+internal fun TabSessionState.displayTitle() = content.title.ifBlank { siteLabel(content.url) }
 
 /** The part of [url] people know a site by, or all of it if there is no such part. */
 fun siteLabel(url: String): String = siteOf(url) ?: url.trim()

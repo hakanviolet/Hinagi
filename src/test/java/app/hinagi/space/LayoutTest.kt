@@ -208,4 +208,84 @@ class LayoutTest {
         assertNull(home.contextId)
         assertEquals("hinagi-home", home.copy(ownLogins = true).contextId)
     }
+
+    private fun pin(id: String, spaceId: String?, folderId: String? = null) = Pin(id, id, spaceId, id = id, folderId = folderId)
+
+    private val filed =
+        layout.copy(
+            folders = listOf(Folder("News", "home", id = "news"), Folder("Food", "home", id = "food"), Folder("Job", "work", id = "job")),
+            pins =
+                listOf(
+                    pin("loose", "home"),
+                    pin("soup", "home", "food"),
+                    pin("paper", "home", "news"),
+                    pin("mail", null),
+                    pin("radio", "home", "news"),
+                    pin("lost", "home", "gone"),
+                ),
+        )
+
+    private fun Layout.pinned(spaceId: String = "home") = pinsIn(spaceId).map { it.id }
+
+    @Test
+    fun `what is in folders comes before what is in none`() {
+        assertEquals(listOf("paper", "radio", "soup", "loose", "lost"), filed.pinned())
+        assertEquals(listOf("loose", "lost"), filed.loosePinsIn("home").map { it.id })
+        assertTrue(filed.pinsIn("work").isEmpty())
+    }
+
+    @Test
+    fun `a site goes into a folder as the first or the last one, and out again`() {
+        assertEquals(listOf("paper", "radio", "loose", "soup", "lost"), filed.putInside("news", "loose").pinned())
+        assertEquals(listOf("loose", "paper", "radio", "soup", "lost"), filed.putInside("news", "loose", first = true).pinned())
+        assertEquals(listOf("radio", "soup", "loose", "lost", "paper"), filed.putInside(null, "paper").pinned())
+        assertSame(filed, filed.putInside("gone", "loose"))
+    }
+
+    @Test
+    fun `a site joins the folder of the one it is placed next to`() {
+        assertEquals("news", filed.placePin("loose", "paper", below = true).pins.first { it.id == "loose" }.folderId)
+        assertNull(filed.placePin("paper", "loose", below = true).pins.first { it.id == "paper" }.folderId)
+    }
+
+    @Test
+    fun `a site leaves its folder when it leaves the Space`() {
+        val open = filed.adopt("tab").updatePin("paper") { it.copy(tabId = "tab") }
+
+        for (moved in listOf(open.filePin("paper", "work"), open.filePin("paper", null), open.moveTab("tab", "work"))) {
+            assertNull(moved.pins.first { it.id == "paper" }.folderId)
+        }
+        assertEquals(listOf("paper"), open.moveTab("tab", "work").pinned("work"))
+        assertEquals("news", open.moveTab("tab", "home").pins.first { it.id == "paper" }.folderId)
+    }
+
+    @Test
+    fun `without its folder a site stays pinned`() {
+        val result = filed.removeFolder("news")
+
+        assertEquals(listOf("food", "job"), result.folders.map { it.id })
+        assertEquals(listOf("soup", "paper", "radio", "loose", "lost"), result.pinned())
+        assertSame(result, result.removeFolder("news"))
+    }
+
+    @Test
+    fun `folders trade places within their Space`() {
+        assertEquals(listOf("food", "news", "job"), filed.placeFolder("news", "food", below = true).folders.map { it.id })
+        assertEquals(listOf("food", "news", "job"), filed.placeFolder("food", "news", below = false).folders.map { it.id })
+        assertSame(filed, filed.placeFolder("news", "job", below = true))
+        assertSame(filed, filed.placeFolder("news", "news", below = true))
+    }
+
+    @Test
+    fun `folders go with their Space, and there is none without one`() {
+        assertEquals(listOf("news", "food"), filed.removeSpace("work").folders.map { it.id })
+        assertSame(filed, filed.addFolder(Folder("Lost", "gone")))
+    }
+
+    @Test
+    fun `editing a folder cannot move it`() {
+        val result = filed.updateFolder("news") { it.copy(name = "Papers", spaceId = "work", id = "other") }
+
+        assertEquals(Folder("Papers", "home", id = "news"), result.folder("news"))
+    }
 }

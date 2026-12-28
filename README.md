@@ -17,8 +17,9 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 - **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. On a tablet it stays next to the page, unless compact mode hides it.
 - **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.
 - **Essentials.** Sites that show up in every Space.
+- **Folders.** They keep pinned sites together. A closed folder still shows the page that is on screen.
 - **Peek.** Hold a link to see the page on a card, without opening a tab.
-- **Split view.** Two pages on the screen at once, with a handle between them to change their size.
+- **Split view.** Two pages on the screen at once, with a handle between them to change their size. In the sidebar, their tabs stand together in one frame.
 - **Windows.** Several windows at once, side by side on a phone or tablet, or freely on a desktop such as Samsung DeX. Each has its own tab and Space. Open one from a tab, a link, the menu of a Space or the app's icon.
 - **Space editor.** Colours, depth, texture, name and symbol.
 - **Page menu.** A floating card with quick buttons, the icons of your extensions and short rows. What an extension shows for its icon opens on a small card as well.
@@ -51,6 +52,7 @@ Some things are different from Android:
 
 - The engine is WebKit, the one that comes with iOS. Firefox uses it there as well.
 - There are no extensions, because Firefox for iOS has none.
+- There are no folders yet.
 - It needs iOS 15, and separate logins for a Space need iOS 17.
 - Hinagi cannot be the default browser until Apple allows it.
 

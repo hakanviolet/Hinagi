@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -248,6 +249,7 @@ private fun EssentialTile(entry: Entry, actions: SidebarActions, modifier: Modif
     val look = LocalLook.current
     val shape = RoundedCornerShape(Sizes.controlCorner)
     var isMenuOpen by remember { mutableStateOf(false) }
+    val partner = entry.partner?.let { stringResource(R.string.hinagi_split_with, it.title) }
     Box(modifier) {
         Box(
             modifier =
@@ -261,12 +263,15 @@ private fun EssentialTile(entry: Entry, actions: SidebarActions, modifier: Modif
                     .semantics {
                         contentDescription = entry.title
                         selected = entry.isSelected
+                        // The icon of the other page says this, but not to everyone.
+                        partner?.let { stateDescription = it }
                     },
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.alpha(if (entry.isAsleep) ASLEEP else 1f)) {
                 LocalSiteIcon.current(entry.iconUrl, 22.dp, false)
             }
+            entry.partner?.let { PartnerSign(it, isPrivate = false, Modifier.align(Alignment.BottomEnd).padding(3.dp)) }
         }
         EntryMenu(entry, isMenuOpen, { isMenuOpen = false }, emptyList(), isPrivate = false, actions)
     }

@@ -4,6 +4,7 @@
 
 package app.hinagi.sidebar
 
+import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.split.Split
@@ -64,8 +65,65 @@ class SidebarModelTest {
         assertTrue(model.essentials.single().isBeside)
         assertEquals(SplitChoice.CLOSE, model.spaces[0].tabs.first { it.isSelected }.split)
         assertFalse(model.spaces[0].tabs.first { it.isSelected }.isBeside)
-        // This pair is not on screen now.
-        assertEquals(SplitChoice.OPEN, model.spaces[1].tabs.single().split)
+        // This pair is not on screen now, but it still is one.
+        assertEquals(SplitChoice.CLOSE, model.spaces[1].tabs.single().split)
+        assertFalse(model.spaces[1].tabs.single().isBeside)
+    }
+
+    @Test
+    fun `two tabs that share the screen stand together, in the order of their pages`() {
+        val layout = layout.adopt("late").adopt("later")
+        val state =
+            state.copy(
+                tabs = state.tabs + listOf("late", "later").map { createTab("https://$it.example", id = it) },
+            )
+        fun lines(vararg splits: Split) =
+            model(state, layout, splits = splits.toList()).spaces[0].tabs.lines().map { line -> line.entries.map { it.key } }
+
+        assertEquals(listOf(listOf("later"), listOf("late"), listOf("new"), listOf("old")), lines())
+        assertEquals(listOf(listOf("later"), listOf("old", "late"), listOf("new")), lines(Split("old", "late")))
+        assertEquals(listOf(listOf("later", "new"), listOf("late", "old")), lines(Split("late", "old"), Split("later", "new")))
+        val line = model(state, layout, splits = listOf(Split("old", "late"))).spaces[0].tabs.lines()[1]
+        assertEquals("late", line.anchor.key)
+    }
+
+    @Test
+    fun `tabs in different places cannot stand together, but know each other`() {
+        val model = model(splits = listOf(Split("mail", "old")))
+        val old = model.spaces[0].tabs.first { it.tabId == "old" }
+
+        assertFalse(model.spaces[0].tabs.lines().any { it.isPair })
+        assertEquals("Inbox", old.partner?.title)
+        assertEquals("https://mail.example/", old.partner?.iconUrl)
+        assertEquals(model.essentials.single().key, old.partner?.key)
+        assertEquals("old", model.essentials.single().partner?.key)
+    }
+
+    @Test
+    fun `a folder shows its sites, and closed only those on screen`() {
+        val filed =
+            layout
+                .pin("new", "https://new.example", "New", essential = false)
+                .pin("old", "https://old.example", "Old", essential = false)
+                .addFolder(Folder("News", "home", id = "news"))
+                .run { pins.filter { !it.isEssential }.fold(this) { layout, pin -> layout.putInside("news", pin.id) } }
+        fun folder(isOpen: Boolean, vararg splits: Split) =
+            model(layout = filed.updateFolder("news") { it.copy(isOpen = isOpen) }, splits = splits.toList())
+                .spaces[0].folders.single()
+
+        assertTrue(model(layout = filed).spaces[0].pinned.isEmpty())
+        assertEquals(listOf("new", "old"), folder(isOpen = true).visible.map { it.tabId })
+        assertEquals(listOf("new"), folder(isOpen = false).visible.map { it.tabId })
+        assertEquals(listOf("new", "old"), folder(isOpen = false, Split("old", "new")).visible.map { it.tabId })
+        assertEquals("news", folder(isOpen = true).entries.first().folderId)
+    }
+
+    @Test
+    fun `a pinned site goes by the name it was given`() {
+        val named = layout.updatePin(layout.pins.single().id) { it.copy(name = "Post") }
+
+        assertEquals("Post", model(layout = named).essentials.single().title)
+        assertEquals("Post", model(BrowserState(), named).essentials.single().title)
     }
 
     @Test

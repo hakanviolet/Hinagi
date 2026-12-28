@@ -6,6 +6,9 @@ package app.hinagi.shell
 
 import android.os.Looper
 import app.hinagi.sidebar.Entry
+import app.hinagi.sidebar.Line
+import app.hinagi.sidebar.Slot
+import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.space.SpaceMiddleware
@@ -54,6 +57,7 @@ class SidebarControllerTest {
     private lateinit var controller: SidebarController
     private val storage = mockk<StorageController>(relaxed = true)
     private val updates = mockk<Updates>(relaxed = true)
+    private val shell = mockk<Shell>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -90,7 +94,8 @@ class SidebarControllerTest {
         val activity = mockk<HomeActivity>(relaxed = true)
         every { activity.applicationContext } returns application
         every { activity.browserWindow } returns null
-        controller = SidebarController(activity, mockk(relaxed = true), mockk(relaxed = true))
+        every { activity.getString(any()) } returns "New folder"
+        controller = SidebarController(activity, mockk(relaxed = true), shell)
     }
 
     @After
@@ -183,5 +188,68 @@ class SidebarControllerTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         verify(exactly = 0) { storage.clearDataForSessionContext(any()) }
+    }
+
+    private fun addFolder(id: String) = spaces.edit { addFolder(Folder(id, "home", id = id)) }
+
+    private val pinnedTabs
+        get() = spaces.current.pinsIn("home").map { it.tabId }
+
+    @Test
+    fun `a pair goes into a folder together`() {
+        addFolder("news")
+        val line = Line(listOf(open("a"), open("b")))
+        controller.pin(open("c"), essential = false)
+        controller.drop(line, Slot.Inside("news", first = true))
+
+        assertEquals(listOf("a", "b", "c"), pinnedTabs)
+        assertEquals(listOf("news", "news", null), spaces.current.pinsIn("home").map { it.folderId })
+    }
+
+    @Test
+    fun `a pair becomes two tabs again and stays together`() {
+        val pair = listOf(open("a"), open("b"))
+        val other = open("c")
+        pair.forEach { controller.pin(it, essential = false) }
+        val pinned = pair.map { it.copy(pinId = spaces.current.pinOf(it.key)?.id) }
+        controller.drop(Line(pinned), Slot.Beside(other, below = true))
+
+        assertTrue(spaces.current.pins.isEmpty())
+        // The sidebar shows them from the last to the first.
+        assertEquals(listOf("b", "a", "c"), store.state.tabs.map { it.id })
+    }
+
+    @Test
+    fun `a site leaves its folder for the end of what is pinned`() {
+        addFolder("news")
+        controller.moveToFolder(open("a"), "news")
+        controller.pin(open("b"), essential = false)
+        val pin = spaces.current.pinOf("a")
+        controller.moveToFolder(Entry("a", pin?.id, "a", "https://a.example", folderId = "news"), null)
+
+        assertEquals(listOf("b", "a"), pinnedTabs)
+        assertNull(spaces.current.pinOf("a")?.folderId)
+    }
+
+    @Test
+    fun `a new folder takes the site along and asks for its name`() {
+        controller.addFolder("home", open("a"))
+
+        val folder = spaces.current.folders.single()
+        assertEquals(folder.id, spaces.current.pinOf("a")?.folderId)
+        verify { shell.rename(folder.id) }
+        controller.toggleFolder(folder.id)
+        assertEquals(false, spaces.current.folders.single().isOpen)
+    }
+
+    @Test
+    fun `pinning another page keeps the name, but not as the title of the page`() {
+        controller.pin(open("a"), essential = false)
+        val pin = spaces.current.pins.single()
+        spaces.edit { updatePin(pin.id) { it.copy(name = "Mine", title = "old", url = "https://old.example") } }
+        controller.repin(Entry("a", pin.id, "Mine", "https://a.example", isAway = true))
+
+        val repinned = spaces.current.pins.single()
+        assertEquals(listOf("Mine", "a", "https://a.example"), listOf(repinned.name, repinned.title, repinned.url))
     }
 }

@@ -19,7 +19,10 @@ enum class Place {
 sealed interface Slot {
     data class Beside(val entry: Entry, val below: Boolean) : Slot
 
-    /** After the last pinned site, also when there is none yet. */
+    /** In a folder, as the first site there or as the last. */
+    data class Inside(val folderId: String, val first: Boolean) : Slot
+
+    /** After the last pinned site that is in no folder, also when there is none yet. */
     data object Pinned : Slot
 
     /** Before the first tab, also when there is none. */
@@ -63,8 +66,27 @@ interface SidebarActions {
     /** Pins the address a pinned site is at now instead of the old one. */
     fun repin(entry: Entry)
 
-    /** Puts [entry] somewhere else in its Space, which may pin or unpin it. */
-    fun drop(entry: Entry, slot: Slot)
+    /** Puts all of [line] somewhere else in its Space, which may pin or unpin it. */
+    fun drop(line: Line, slot: Slot)
+
+    /** Asks for the name of a pinned site. */
+    fun rename(entry: Entry)
+
+    /** Adds a folder to a Space, with [entry] in it if there is one, and asks for its name. */
+    fun addFolder(spaceId: String, entry: Entry? = null)
+
+    fun toggleFolder(folderId: String)
+
+    fun renameFolder(folderId: String)
+
+    /** Puts a folder right above or below another one. */
+    fun placeFolder(folderId: String, targetId: String, below: Boolean)
+
+    /** Takes a folder away and leaves what was in it pinned. */
+    fun removeFolder(folderId: String)
+
+    /** Puts [entry] into a folder of its Space, which pins it, or out of the one it is in. */
+    fun moveToFolder(entry: Entry, folderId: String?)
 
     fun moveToSpace(entry: Entry, spaceId: String)
 

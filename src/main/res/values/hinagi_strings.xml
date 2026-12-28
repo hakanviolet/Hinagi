@@ -40,6 +40,15 @@
     <string name="hinagi_essential_add">Add to Essentials</string>
     <string name="hinagi_essential_remove">Remove from Essentials</string>
     <string name="hinagi_move_to_space">Move to Space</string>
+    <string name="hinagi_rename">Rename</string>
+    <!-- Folders hold pinned sites. -->
+    <string name="hinagi_folder_new">New folder</string>
+    <string name="hinagi_folder_move">Move to folder</string>
+    <string name="hinagi_folder_leave">Take out of folder</string>
+    <string name="hinagi_folder_remove">Remove folder, keep sites</string>
+    <!-- Read out by screen readers after the name of a folder. -->
+    <string name="hinagi_folder_open">Open</string>
+    <string name="hinagi_folder_closed">Closed</string>
     <string name="hinagi_split">Open in split view</string>
     <string name="hinagi_duplicate">Duplicate</string>
     <string name="hinagi_copy_link">Copy link</string>
@@ -107,6 +116,8 @@
     <string name="hinagi_split_menu">Split view options</string>
     <string name="hinagi_split_swap">Swap pages</string>
     <string name="hinagi_split_end">Close split view</string>
+    <!-- Read out by screen readers after the title of a tab. %1$s is the title of the other one. -->
+    <string name="hinagi_split_with">In split view with %1$s</string>
 
     <!-- Settings -->
     <string name="hinagi_settings_sidebar">Sidebar</string>

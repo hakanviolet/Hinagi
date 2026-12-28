@@ -30,8 +30,15 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
-/** The gap a lifted row would drop into: the edge of the row with this [key]. */
-data class Gap(val key: Any, val below: Boolean)
+/** Where a lifted row can go, seen from another one. */
+enum class Side {
+    ABOVE,
+    INSIDE,
+    BELOW,
+}
+
+/** Where a lifted row would drop: next to the row with this [key], or into it. */
+data class Gap(val key: Any, val side: Side)
 
 /**
  * Lets rows be picked up with a long press and dropped between others.
@@ -39,9 +46,10 @@ data class Gap(val key: Any, val below: Boolean)
  * Nothing in the list changes until the row is let go, so rows may change sections, and thereby their keys.
  *
  * @param canLift Whether the row with a key can be picked up.
- * @param gapsAt Which edges of the row with a key others can be dropped at: false for its top, true for its bottom.
+ * @param gapsAt Where a row can be dropped at another one. Gets the key of the lifted row and that of the other one.
  * @param onDrop Called with the key of the row and where it was dropped.
- * @param onPress Called when a row is let go without having been moved.
+ * @param onPress Called when a row is let go without having been moved, and with where it was touched: 0 is its top and 1
+ *   its bottom.
  */
 @Stable
 class LiftState(
@@ -50,9 +58,9 @@ class LiftState(
     private val touchSlop: Float,
 ) {
     internal var canLift: (Any) -> Boolean = { false }
-    internal var gapsAt: (Any) -> List<Boolean> = { emptyList() }
+    internal var gapsAt: (Any, Any) -> List<Side> = { _, _ -> emptyList() }
     internal var onDrop: (Any, Gap) -> Unit = { _, _ -> }
-    internal var onPress: (Any) -> Unit = {}
+    internal var onPress: (Any, Float) -> Unit = { _, _ -> }
 
     /** The row that is off the ground, if any. */
     var liftedKey by mutableStateOf<Any?>(null)
@@ -65,7 +73,12 @@ class LiftState(
     var gap by mutableStateOf<Gap?>(null)
         private set
 
+    /** Whether the row has left its place. Until then, letting go of it counts as a long press. */
+    var isMoving by mutableStateOf(false)
+        private set
+
     private var travelled = 0f
+    private var touched = 0f
 
     internal fun lift(y: Float): Boolean {
         val row = list.layoutInfo.visibleItemsInfo.firstOrNull { y.toInt() in it.offset until it.offset + it.size }
@@ -74,23 +87,29 @@ class LiftState(
         liftedKey = row.key
         shift = 0f
         travelled = 0f
+        touched = (y - row.offset) / row.size
         gap = null
+        isMoving = false
         return true
     }
 
     internal fun drag(by: Float) {
         shift += by
         travelled += abs(by)
-        if (travelled > touchSlop) findGap()
+        if (travelled > touchSlop) {
+            isMoving = true
+            findGap()
+        }
     }
 
     internal fun release() {
         val key = liftedKey ?: return
         val target = gap
+        val hasMoved = isMoving
         reset()
         when {
             target != null -> onDrop(key, target)
-            travelled <= touchSlop -> onPress(key)
+            !hasMoved -> onPress(key, touched)
         }
     }
 
@@ -98,6 +117,7 @@ class LiftState(
         liftedKey = null
         gap = null
         shift = 0f
+        isMoving = false
     }
 
     /** Scrolls the list while a row is held near its top or bottom. */
@@ -109,7 +129,7 @@ class LiftState(
             val bottom = list.layoutInfo.viewportEndOffset - (row.offset + shift + row.size)
             val speed =
                 when {
-                    travelled <= touchSlop -> 0f
+                    !isMoving -> 0f
                     top < reach -> (top - reach) / 4
                     bottom < reach -> (reach - bottom) / 4
                     else -> 0f
@@ -129,23 +149,33 @@ class LiftState(
         val center = row.offset + shift + row.size / 2f
         val nearest =
             list.layoutInfo.visibleItemsInfo
-                .flatMap { other -> gapsAt(other.key).map { below -> other to below } }
-                .minByOrNull { (other, below) -> abs(center - (other.offset + if (below) other.size else 0)) }
-        val found = nearest?.let { (other, below) -> Gap(other.key, below) }?.takeIf { it.key != liftedKey }
+                .flatMap { other -> gapsAt(row.key, other.key).map { side -> Gap(other.key, side) to other.edge(side) } }
+                // Between two rows, the one the finger is on counts. They may be in different places, such as folders.
+                .minWithOrNull(
+                    compareBy({ (_, y) -> abs(center - y) }, { (gap, y) -> (gap.side == Side.BELOW) != (center < y) })
+                )
+        val found = nearest?.first?.takeIf { it.key != liftedKey }
         if (found != gap) {
             if (found != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             gap = found
         }
     }
+
+    private fun LazyListItemInfo.edge(side: Side) =
+        when (side) {
+            Side.ABOVE -> offset.toFloat()
+            Side.INSIDE -> offset + size / 2f
+            Side.BELOW -> (offset + size).toFloat()
+        }
 }
 
 @Composable
 fun rememberLiftState(
     list: LazyListState,
     canLift: (Any) -> Boolean,
-    gapsAt: (Any) -> List<Boolean>,
+    gapsAt: (Any, Any) -> List<Side>,
     onDrop: (Any, Gap) -> Unit,
-    onPress: (Any) -> Unit,
+    onPress: (Any, Float) -> Unit,
 ): LiftState {
     val haptics = LocalHapticFeedback.current
     val touchSlop = LocalViewConfiguration.current.touchSlop

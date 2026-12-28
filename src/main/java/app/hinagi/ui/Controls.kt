@@ -166,6 +166,12 @@ fun Modifier.beside(shape: Shape) = composed {
     background(look.pebble).border(1.dp, look.inkFaint, shape)
 }
 
+/** Holds two tabs that share the screen, so that they read as one. The pair on screen now stands out a little more. */
+fun Modifier.pair(shape: Shape, isOnScreen: Boolean) = composed {
+    val look = LocalLook.current
+    clip(shape).background(look.pebble).border(1.dp, if (isOnScreen) look.inkFaint else look.hairline, shape)
+}
+
 /** Draws the icon of a site. Replaced where there is no browser to get icons from. */
 val LocalSiteIcon =
     staticCompositionLocalOf<@Composable (url: String, size: Dp, isPrivate: Boolean) -> Unit> {

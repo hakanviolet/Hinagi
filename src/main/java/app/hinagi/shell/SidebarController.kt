@@ -10,9 +10,12 @@ import android.os.Looper
 import androidx.navigation.NavController
 import app.hinagi.color.Preset
 import app.hinagi.sidebar.Entry
+import app.hinagi.sidebar.Line
 import app.hinagi.sidebar.Place
 import app.hinagi.sidebar.SidebarActions
 import app.hinagi.sidebar.Slot
+import app.hinagi.sidebar.displayTitle
+import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
@@ -162,24 +165,69 @@ class SidebarController(
     }
 
     override fun repin(entry: Entry) {
-        entry.pinId?.let { id -> spaces.edit { updatePin(id) { it.copy(url = entry.url, title = entry.title) } } }
+        val pinId = entry.pinId ?: return
+        // The entry may go by another name than its page.
+        val title = entry.tabId?.let(store.state::findTab)?.displayTitle() ?: entry.title
+        spaces.edit { updatePin(pinId) { it.copy(url = entry.url, title = title) } }
     }
 
-    override fun drop(entry: Entry, slot: Slot) {
+    override fun drop(line: Line, slot: Slot) {
+        var next = slot
+        line.entries.forEach { entry ->
+            val placed = place(entry, next) ?: return
+            next = Slot.Beside(placed, below = true)
+        }
+    }
+
+    /** Puts [entry] into [slot] and returns it the way it is from then on, or null if it is gone. */
+    private fun place(entry: Entry, slot: Slot): Entry? {
         val target = (slot as? Slot.Beside)?.entry
-        if (slot == Slot.Pinned || target?.pinId != null) {
-            if (entry.pinId == null) pin(entry, essential = false)
-            val pinId = spaces.current.run { entry.pinId ?: entry.tabId?.let(::pinOf)?.id } ?: return
-            if (target?.pinId != null) spaces.edit { placePin(pinId, target.pinId, slot.below) }
-        } else {
+        if (slot == Slot.Tabs || (target != null && target.pinId == null)) {
             // A pinned site turns into a tab again. If it was not open there has to be one first.
-            val wokenTabId = entry.tabId ?: entry.pinId?.let { wake(it, select = false) } ?: return
-            val tabId = unpinAndRehome(entry.copy(tabId = wokenTabId)) ?: return
+            val wokenTabId = entry.tabId ?: entry.pinId?.let { wake(it, select = false) } ?: return null
+            val tabId = unpinAndRehome(entry.copy(tabId = wokenTabId)) ?: return null
             // The list runs from new to old, the tabs behind it from old to new.
-            if (target?.tabId != null) {
+            if (slot is Slot.Beside && target?.tabId != null) {
                 tabs.moveTabs(listOf(tabId), target.tabId, placeAfter = !slot.below)
             }
+            return entry.copy(tabId = tabId, pinId = null)
         }
+        if (entry.pinId == null) pin(entry, essential = false)
+        val pinId = spaces.current.run { entry.pinId ?: entry.tabId?.let(::pinOf)?.id } ?: return null
+        spaces.edit {
+            when (slot) {
+                is Slot.Beside -> slot.entry.pinId?.let { placePin(pinId, it, slot.below) } ?: this
+                is Slot.Inside -> putInside(slot.folderId, pinId, slot.first)
+                Slot.Pinned,
+                Slot.Tabs -> putInside(null, pinId)
+            }
+        }
+        return entry.copy(pinId = pinId)
+    }
+
+    override fun rename(entry: Entry) {
+        entry.pinId?.let(shell::rename)
+    }
+
+    override fun addFolder(spaceId: String, entry: Entry?) {
+        val folder = Folder(activity.getString(R.string.hinagi_folder_new), spaceId)
+        spaces.edit { addFolder(folder) }
+        if (entry != null) moveToFolder(entry, folder.id)
+        shell.rename(folder.id)
+    }
+
+    override fun toggleFolder(folderId: String) =
+        spaces.edit { updateFolder(folderId) { it.copy(isOpen = !it.isOpen) } }
+
+    override fun renameFolder(folderId: String) = shell.rename(folderId)
+
+    override fun placeFolder(folderId: String, targetId: String, below: Boolean) =
+        spaces.edit { placeFolder(folderId, targetId, below) }
+
+    override fun removeFolder(folderId: String) = spaces.edit { removeFolder(folderId) }
+
+    override fun moveToFolder(entry: Entry, folderId: String?) {
+        place(entry, if (folderId == null) Slot.Pinned else Slot.Inside(folderId, first = false))
     }
 
     override fun moveToSpace(entry: Entry, spaceId: String) {
@@ -255,7 +303,7 @@ class SidebarController(
 
     override fun endSplit(entry: Entry) {
         entry.tabId?.let(shell.splits::end)
-        shell.hideSidebar()
+        if (entry.isOnScreen) shell.hideSidebar()
     }
 
     override fun closeTabs(spaceId: String) {

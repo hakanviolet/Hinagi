@@ -17,8 +17,9 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 - **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler.
 - **Alanlar (Spaces).** Her alanın kendi sekmeleri, sabitlenmiş siteleri, simgesi ve renkleri vardır. İstenirse oturumları da ayrıdır.
 - **Essentials.** Her alanda görünen siteler.
+- **Klasörler.** Sabitlenmiş siteleri bir arada tutar. Kapalı bir klasör, ekrandaki sayfayı yine de gösterir.
 - **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür.
-- **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir.
+- **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir. Kenar çubuğunda sekmeleri tek bir çerçevede birlikte durur.
 - **Pencereler.** Telefonda ve tablette yan yana, Samsung DeX gibi masaüstü modlarında serbestçe birden fazla pencere. Her birinin kendi sekmesi ve alanı vardır. Sekmeden, bağlantıdan, alanın menüsünden ya da uygulama simgesinden açılır.
 - **Alan düzenleyici.** Renkler, derinlik, doku, ad ve simge.
 - **Sayfa menüsü.** Kenarlardan ayrık bir kart: hızlı düğmeler, uzantıların simgeleri, kısa satırlar. Simgeye dokununca uzantının paneli de küçük bir kartta açılır.
@@ -51,6 +52,7 @@ Android'den ayrıldığı yerler:
 
 - Motor, iOS'in kendi motoru olan WebKit'tir. Firefox da orada onu kullanır.
 - Uzantı yoktur, çünkü Firefox for iOS'te de yoktur.
+- Klasörler henüz yoktur.
 - iOS 15 gerekir, bir alanın oturumlarını ayırmak için ise iOS 17.
 - Apple izin verene kadar Hinagi varsayılan tarayıcı yapılamaz.
 

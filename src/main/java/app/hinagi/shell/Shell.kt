@@ -46,6 +46,7 @@ import androidx.navigation.FloatingWindow
 import androidx.navigation.NavController
 import app.hinagi.color.ColorField
 import app.hinagi.color.Tone
+import app.hinagi.editor.NameEditor
 import app.hinagi.editor.SpaceEditor
 import app.hinagi.frame.clearNavigationBar
 import app.hinagi.frame.pixels
@@ -56,6 +57,7 @@ import app.hinagi.peek.Peek
 import app.hinagi.peek.PeekCard
 import app.hinagi.peek.PeekHost
 import app.hinagi.sidebar.SidebarModel
+import app.hinagi.sidebar.displayTitle
 import app.hinagi.split.Splits
 import app.hinagi.ui.Backdrop
 import app.hinagi.ui.FloatingPanel
@@ -126,6 +128,10 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     private var isCompact by mutableStateOf(components.settings.hinagiCompactMode)
     private var sheet by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var editedSpace by mutableStateOf(savedState?.getBundle(STATE)?.getString(EDITED_SPACE))
+
+    /** Id of the pinned site or folder that is getting a name. */
+    private var renamed by mutableStateOf(savedState?.getBundle(STATE)?.getString(RENAMED))
+
     private var peek by mutableStateOf<Peek?>(null)
 
     /** The floating sidebar, from hidden to shown and back. */
@@ -223,6 +229,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
             Bundle().apply {
                 putBoolean(IS_SHOWN, floating.targetState)
                 putString(EDITED_SPACE, editedSpace)
+                putString(RENAMED, renamed)
                 putStringArrayList(SPLITS, splits.save())
             },
         )
@@ -232,6 +239,11 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         hideSidebar()
         actions.showSpace(spaceId)
         editedSpace = spaceId
+    }
+
+    /** Asks for the name of a pinned site or a folder. */
+    fun rename(id: String) {
+        renamed = id
     }
 
     /** Shows a tab next to the selected one. */
@@ -444,6 +456,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 peek?.let { PeekLayer(it) }
                 sheet?.invoke()
                 editedSpace?.let { Editor(it) }
+                renamed?.let { Renaming(it) }
             }
         }
     }
@@ -472,6 +485,31 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     }
 
     @Composable
+    private fun Renaming(id: String) {
+        val layout = remember(id) { spaces.current }
+        val close = { renamed = null }
+        BackHandler(onBack = close)
+        val folder = layout.folder(id)
+        val pin = layout.pins.firstOrNull { it.id == id }
+        if (folder == null && pin == null) return
+        val title = pin?.let { pin -> pin.tabId?.let(store.state::findTab)?.displayTitle() ?: pin.title }.orEmpty()
+        FloatingPanel(metrics.padding, close, scrim = 0.1f) {
+            NameEditor(
+                name = folder?.name ?: pin?.name ?: title,
+                hint = folder?.name ?: title,
+                onChange = { name ->
+                    spaces.edit {
+                        updateFolder(id) { it.copy(name = name.ifEmpty { folder?.name ?: it.name }) }
+                            // Without a name of its own, a site goes by its title again.
+                            .updatePin(id) { it.copy(name = name.ifEmpty { null }) }
+                    }
+                },
+                onDone = close,
+            )
+        }
+    }
+
+    @Composable
     private fun rememberModel(): SidebarModel {
         val isPageVisible = screen == Screen.PAGE
         val initial =
@@ -494,6 +532,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         const val LOOK_INTERVAL = 60 * 60 * 1_000L
         const val IS_SHOWN = "isShown"
         const val EDITED_SPACE = "editedSpace"
+        const val RENAMED = "renamed"
         const val SPLITS = "splits"
         const val FADE = 320L
     }

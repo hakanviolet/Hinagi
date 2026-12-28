@@ -1,0 +1,14 @@
+diff --git a/firefox-ios/Client/Application/WindowManager.swift b/firefox-ios/Client/Application/WindowManager.swift
+index 94a5cf6..683840e 100644
+--- a/firefox-ios/Client/Application/WindowManager.swift
++++ b/firefox-ios/Client/Application/WindowManager.swift
+@@ -183,7 +183,8 @@ final class WindowManagerImplementation: WindowManager {
+ 
+     func reserveNextAvailableWindowUUID(supportsMultipleWindows: Bool) -> ReservedWindowUUID {
+         // Continue to provide the expected hardcoded UUID for UI tests.
+-        guard !AppConstants.isRunningUITests else {
++        // Only the first window can have it, or two windows would take each other for the same one.
++        guard !AppConstants.isRunningUITests || windows[WindowUUID.DefaultUITestingUUID] != nil else {
+             return ReservedWindowUUID(uuid: WindowUUID.DefaultUITestingUUID, isNew: false)
+         }
+         assert(Thread.isMainThread, "Window UUID configuration currently expected on main thread only.")

@@ -61,23 +61,25 @@ final class TabletGestureTests: XCTestCase {
 
     func testTheSidebarIsPulledToTheNextSpace() throws {
         try start()
-        XCTAssertTrue(app.buttons["Options for Personal"].isHittable)
+        wait { self.isInFront("Options for Personal") }
         pullSidebar(from: 260, to: 30)
-        wait { self.app.buttons["Options for Work"].isHittable }
+        wait { self.isInFront("Options for Work") }
         picture("next-space")
 
         pullSidebar(from: 40, to: 270)
-        wait { self.app.buttons["Options for Personal"].isHittable }
+        wait { self.isInFront("Options for Personal") }
     }
 
     func testWindowsHaveTheirOwnTabs() throws {
         try start()
         openLink("Open in new window")
-        wait(for: 40) { self.app.cells["Example Domains"].exists }
+        // The home page lists visited sites by name too, so this goes by what only a tab has.
+        // Until the page is there its tab goes by the address.
+        let names = ["Example Domains", "https://iana.org/help/example-domains", "https://iana.org/domains/example"]
+        wait(for: 60) { self.app.buttons["iana.org"].exists && names.contains { self.isInFront("Close \($0)") } }
         picture("new-window")
-        let row = app.cells["Example Domain"]
-        XCTAssertFalse(row.exists && row.isHittable)
-        XCTAssertTrue(app.buttons["iana.org"].exists)
+        XCTAssertFalse(isInFront("Close Example Domain"))
+        XCTAssertFalse(app.buttons["example.com"].exists)
     }
 
     // MARK: - Steps
@@ -107,6 +109,14 @@ final class TabletGestureTests: XCTestCase {
         let corner = app.coordinate(withNormalizedOffset: .zero)
         corner.withOffset(CGVector(dx: start, dy: 700))
             .press(forDuration: 0.05, thenDragTo: corner.withOffset(CGVector(dx: end, dy: 700)))
+    }
+
+    /// Whether a button can be seen. Unlike `isHittable` this may be asked while things move.
+    private func isInFront(_ button: String) -> Bool {
+        let window = app.windows.firstMatch.frame
+        return app.buttons.matching(identifier: button).allElementsBoundByIndex.contains {
+            $0.exists && !$0.frame.isEmpty && window.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY))
+        }
     }
 
     private func wait(for seconds: TimeInterval = 10, line: UInt = #line, _ condition: () -> Bool) {

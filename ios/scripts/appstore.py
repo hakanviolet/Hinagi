@@ -92,13 +92,19 @@ def check():
         stop("APPSTORE_ISSUER_ID does not look like an issuer's id, which has 36 characters like "
              "57246542-96fe-1a63-e053-0824d011072a.")
 
+    # Apple puts both halves of the key into the file, so a letter that went wrong shows.
+    result = subprocess.run(["openssl", "pkey", "-check", "-noout"], input=pem.encode(), capture_output=True)
+    if result.returncode:
+        stop("APPSTORE_KEY was damaged on the way: something in it has changed. Copy the .p8 file again.")
+
     apps = f"apps?filter[bundleId]={FORK['bundleId']}"
     status, answer = ask(apps, token(pem, key_id, {"iss": issuer}))
     if status == 401:
         if ask(apps, token(pem, key_id, {"sub": "user"}))[0] != 401:
             stop("This is an individual key, which cannot sign. Make one under Team Keys instead.")
-        stop("Apple does not accept the key. The file, its id and the issuer's id do not belong together, or the key has "
-             "been revoked. The id is also in the name of the file: AuthKey_<id>.p8")
+        stop("Apple does not accept the key, though each of the three looks right by itself. APPSTORE_KEY_ID has to be the "
+             "id in the name of the very file that is in APPSTORE_KEY, AuthKey_<id>.p8. APPSTORE_ISSUER_ID has to be the "
+             "one above the list of Team Keys. Or the key has been revoked.")
     if status != 200:
         reasons = [error.get("detail") or error.get("title", "") for error in answer.get("errors", [])]
         stop(f"Apple accepts the key but refuses the request ({status}): {' '.join(reasons) or 'no reason given'}")

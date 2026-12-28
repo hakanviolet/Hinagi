@@ -229,7 +229,7 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
     func tableView(_ tableView: UITableView, performDropWith coordinator: any UITableViewDropCoordinator) {
         guard let item = coordinator.items.first?.dragItem else { return }
         let end = IndexPath(row: entries.tabs.count, section: Section.tabs.rawValue)
-        // A section without rows is never named as the destination, so the finger has to tell.
+        // A section without rows may not be named as the destination, so the finger has to tell.
         let newTab = source.indexPath(for: .newTab).flatMap(tableView.cellForRow(at:))
         let isBelow = newTab.map { coordinator.session.location(in: tableView).y > $0.frame.maxY } ?? false
         let path = entries.tabs.isEmpty && isBelow ? end : coordinator.destinationIndexPath ?? end

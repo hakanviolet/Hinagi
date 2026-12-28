@@ -130,7 +130,12 @@ final class TabletGestureTests: XCTestCase {
 
         // Whichever of them is picked up, both of them leave.
         let newTab = app.descendants(matching: .any)["New tab"].firstMatch
-        carry(other, to: newTab, dy: 1.6)
+        // Downwards the finger has to be on its way before the menu opens there, or it picks something from that. When
+        // that is depends on how busy the machine is.
+        for delay in [0.5, 0.6, 0.7] where mine.exists {
+            carry(other, to: newTab, dy: 1.6, after: delay)
+            _ = mine.waitForNonExistence(timeout: 3)
+        }
         wait { mine.exists == false && example.exists && example.frame.minY > newTab.frame.midY }
         wait { abs(other.frame.midY - example.frame.midY - example.frame.height) < 3 }
         picture("pair-of-tabs")
@@ -153,9 +158,9 @@ final class TabletGestureTests: XCTestCase {
     }
 
     /// Picks up a row and lets it go at another one, `dy` of its height below its top.
-    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat) {
+    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval = 0.8) {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
-            forDuration: 0.8,
+            forDuration: delay,
             thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
             withVelocity: .slow,
             thenHoldForDuration: 1.2

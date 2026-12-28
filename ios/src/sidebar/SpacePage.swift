@@ -171,7 +171,7 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         )
     }
 
-    /// Of a pair, only the one that the menu is about stands out.
+    /// Only the entry that the menu is about stands out, without its partner and what is around it.
     func tableView(
         _ tableView: UITableView, previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration
     ) -> UITargetedPreview? {
@@ -214,6 +214,23 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         )
     }
 
+    func tableView(_ tableView: UITableView, dragPreviewParametersForRowAt indexPath: IndexPath) -> UIDragPreviewParameters? {
+        previewParameters(at: indexPath)
+    }
+
+    func tableView(_ tableView: UITableView, dropPreviewParametersForRowAt indexPath: IndexPath) -> UIDragPreviewParameters? {
+        previewParameters(at: indexPath)
+    }
+
+    private func previewParameters(at path: IndexPath) -> UIDragPreviewParameters? {
+        guard let cell = table.cellForRow(at: path) else { return nil }
+        let parameters = UIDragPreviewParameters()
+        parameters.backgroundColor = UIColor(scheme.panel)
+        parameters.visiblePath = (cell as? EntriesCell)?.outline
+            ?? UIBezierPath(roundedRect: cell.bounds.insetBy(dx: 0, dy: 1), cornerRadius: Sizes.rowCorner)
+        return parameters
+    }
+
     /// The folder in a row, if the finger is on it and not between that row and the next.
     private func folder(at path: IndexPath, below session: any UIDropSession) -> FolderEntries? {
         guard let folder = folder(at: path) else { return nil }
@@ -223,7 +240,11 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
 
     func tableView(_ tableView: UITableView, performDropWith coordinator: any UITableViewDropCoordinator) {
         guard let item = coordinator.items.first?.dragItem else { return }
-        let path = coordinator.destinationIndexPath ?? IndexPath(row: entries.tabs.count, section: Section.tabs.rawValue)
+        let end = IndexPath(row: entries.tabs.count, section: Section.tabs.rawValue)
+        // A section without rows is never named as the destination, so the finger has to tell.
+        let newTab = source.indexPath(for: .newTab).flatMap(tableView.cellForRow(at:))
+        let isBelow = newTab.map { coordinator.session.location(in: tableView).y > $0.frame.maxY } ?? false
+        let path = entries.tabs.isEmpty && isBelow ? end : coordinator.destinationIndexPath ?? end
         guard let section = Section(rawValue: path.section) else { return }
 
         if let folder = item.localObject as? PinFolder {
@@ -457,14 +478,20 @@ private final class EntriesCell: SidebarCell {
         accessibilityElements = halves.filter { !$0.isHidden }
     }
 
+    /// The outline of all there is to pick up.
+    var outline: UIBezierPath {
+        let corner = Sizes.rowCorner + (line?.isPair == true ? Self.inset : 0)
+        return UIBezierPath(roundedRect: convert(frameView.bounds, from: frameView), cornerRadius: corner)
+    }
+
     func entry(at point: CGPoint) -> Entry? {
         guard let line else { return nil }
         return line.isPair && point.y > bounds.midY ? line.entries[1] : line.entries[0]
     }
 
-    /// Shows the entry with this key, if it is one of a pair.
+    /// Where the entry with this key is shown, if it is here.
     func half(_ key: String) -> UIView? {
-        guard let line, line.isPair, let index = line.entries.firstIndex(where: { $0.key == key }) else { return nil }
+        guard let line, let index = line.entries.firstIndex(where: { $0.key == key }) else { return nil }
         return halves[index]
     }
 
@@ -549,6 +576,7 @@ private final class EntryView: UIView {
 
         onOpen = { [weak sidebar] in sidebar?.open(entry) }
         isAccessibilityElement = true
+        accessibilityIdentifier = "Hinagi.entry"
         accessibilityLabel = entry.title
         accessibilityValue = entry.partner.map { Words.splitWith.text($0.title) }
         accessibilityTraits = entry.isSelected ? [.button, .selected] : .button

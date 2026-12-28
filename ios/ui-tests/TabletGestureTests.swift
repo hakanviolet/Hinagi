@@ -73,16 +73,17 @@ final class TabletGestureTests: XCTestCase {
     func testWindowsHaveTheirOwnTabs() throws {
         try start()
         openLink("Open in new window")
-        // The home page lists visited sites by name too, so this goes by what only a tab has. Until the page is there its
+        // The home page lists visited sites by name too, so this only looks at the sidebar. Until the page is there its
         // tab goes by the address.
-        let hasLink = NSPredicate(format: "label == 'Close Example Domains' OR label BEGINSWITH 'Close https://iana.org'")
-        let new = app.windows.containing(hasLink).firstMatch
+        let hasLink = "identifier == 'Hinagi.entry' AND (label == 'Example Domains' OR label BEGINSWITH 'https://iana.org')"
+        let hasOther = "identifier == 'Hinagi.entry' AND label == 'Example Domain'"
+        let new = app.windows.containing(NSPredicate(format: hasLink)).firstMatch
         XCTAssertTrue(new.waitForExistence(timeout: 60))
         _ = new.links["Domains"].waitForExistence(timeout: 60)
         picture("new-window")
         XCTAssertTrue(new.buttons["iana.org"].exists)
         // The old window is still there, behind this one.
-        XCTAssertFalse(new.buttons["Close Example Domain"].exists)
+        XCTAssertFalse(new.buttons.matching(NSPredicate(format: hasOther)).firstMatch.exists)
     }
 
     func testSitesGoIntoFoldersAndPairsStayTogether() throws {
@@ -199,7 +200,9 @@ final class TabletGestureTests: XCTestCase {
     private func wait(for seconds: TimeInterval = 10, line: UInt = #line, _ condition: () -> Bool) {
         let end = Date(timeIntervalSinceNow: seconds)
         while !condition(), Date() < end { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2)) }
-        XCTAssertTrue(condition(), line: line)
+        let isMet = condition()
+        if !isMet { picture("line-\(line)") }
+        XCTAssertTrue(isMet, line: line)
     }
 
     private func picture(_ name: String) {

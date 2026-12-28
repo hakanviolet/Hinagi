@@ -23,6 +23,7 @@ PROJECT = APP / "Client.xcodeproj/project.pbxproj"
 
 NAME = FORK["name"]
 BUNDLE = FORK["bundleId"]
+EXTENSIONS = ("ActionExtension", "NotificationService", "ShareTo")
 
 # Mozilla's services, and Firefox on a computer, keep their names.
 KEPT_NAMES = re.compile(
@@ -136,12 +137,16 @@ def identifiers():
     # Websites, Mozilla's services and the app's own migrations go by the version of Firefox.
     change(
         settings / "version.xcconfig",
-        (r"^APP_VERSION = (.*)$", rf"APP_VERSION = {FORK['version']}\nFIREFOX_VERSION = \1\n"),
+        (r"^APP_VERSION = (.*)$", rf"APP_VERSION = {FORK['version']}\nFIREFOX_VERSION = \1\nBUILD_NUMBER = 1\n"),
     )
+    # Apple takes every build only once, and an extension has to have the number of its app.
+    for name in ("Client", "CredentialProvider", "WidgetKit", *(f"Extensions/{name}" for name in EXTENSIONS)):
+        change(APP / name / "Info.plist", (r"(\t<key>CFBundleVersion</key>\n\t<string>)1<", r"\1$(BUILD_NUMBER)<"))
     change(
         APP / "Client/Info.plist",
         (r"^\t<key>CFBundleVersion</key>$",
          "\t<key>FirefoxVersion</key>\n\t<string>$(FIREFOX_VERSION)</string>\n\t<key>CFBundleVersion</key>"),
+        (r"\$\(MOZ_PRODUCT_NAME\)", "$(MOZ_BUNDLE_DISPLAY_NAME)"),
         # Reports about ads that led to an installation, and a shortcut to Firefox's other icons.
         (r"\t<key>AttributionCopyEndpoint</key>\n\t<string>.*\n", ""),
         (r"\t<key>NSAdvertisingAttributionReportEndpoint</key>\n\t<string>.*\n", ""),
@@ -207,6 +212,14 @@ def without_stickers(text):
     return without_file(text, "Sticker.appex in Embed App Extensions")
 
 
+def without_test_pages(text):
+    """Only Mozilla's UI tests open these pages. They are 19 MB, which nobody should have to download with the app."""
+    text, count = re.subn(
+        r'(shellScript = ")(fixtures=)', r'\1[ \\"$CONFIGURATION\\" != Firefox ] || exit 0\\n\2', text,
+    )
+    return text if count else stop("the pages for tests are not where they were")
+
+
 def with_own_sources(text):
     """Hinagi's own code lies outside of Firefox: src/ goes into the app, tests/ and ui-tests/ into its tests, HinagiKit/
     into the app and the former."""
@@ -261,6 +274,7 @@ def project():
     text = signing(text)
     text = languages(text)
     text = without_stickers(text)
+    text = without_test_pages(text)
     for name in ("AppIcon_Beta.icon", "AppIcon_Developer.icon", "easterEggGif.gif"):
         text = without_file(text, name)
     text = re.sub(r'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "[^"]*";', 'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "";', text)

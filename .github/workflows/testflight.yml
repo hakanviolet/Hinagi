@@ -1,0 +1,85 @@
+name: TestFlight
+
+# Builds Hinagi for iPhone and iPad, signs it and sends it to TestFlight. Takes these secrets:
+#   APPLE_TEAM_ID        the team at developer.apple.com/account
+#   APPSTORE_KEY         the content of the .p8 file of a key for App Store Connect, with the role Admin
+#   APPSTORE_KEY_ID      its id
+#   APPSTORE_ISSUER_ID   the id above the list of keys
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check the team
+        run: '[[ "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::The secret APPLE_TEAM_ID is missing."; exit 1; }'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unpack Firefox and apply the patches
+        run: ios/scripts/bootstrap.sh
+
+      - name: Build for real devices
+        env:
+          RENDERER: github-actions
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: ios/scripts/build.sh archive
+
+      - name: Prepare it for the signature
+        run: |
+          ios/scripts/testflight.sh prepare
+          tar -czf ios/build/archive.tar.gz -C ios/build Hinagi.xcarchive
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive
+          path: ios/build/archive.tar.gz
+          retention-days: 7
+
+      - name: Keep the log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: log
+          path: ios/build/xcodebuild.log
+          retention-days: 7
+
+  # A job of its own, so that none of the code that is built gets to see the key.
+  send:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive
+          path: ios/build
+
+      - name: Sign it and send it to TestFlight
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY: ${{ secrets.APPSTORE_KEY }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_FILE: ${{ runner.temp }}/key.p8
+        run: |
+          tar -xzf ios/build/archive.tar.gz -C ios/build
+          (umask 077; printf '%s\n' "$KEY" > "$KEY_FILE")
+          trap 'rm -f "$KEY_FILE"' EXIT
+          ios/scripts/testflight.sh send

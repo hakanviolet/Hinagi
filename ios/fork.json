@@ -3,6 +3,7 @@
   "bundleId": "app.hinagi.browser",
   "urlScheme": "hinagi",
   "version": "0.1.0",
+  "mayBeDefaultBrowser": false,
   "languages": [
     "en",
     "en-US",

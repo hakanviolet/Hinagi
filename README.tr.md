@@ -2,7 +2,7 @@
 
 *[English](README.md)*
 
-Android için, Zen Browser'ın düzeninden esinlenen bir tarayıcı. Firefox for Android'in (Fenix) 162.0.2 sürümünün üzerine kurulu bağımsız bir fork'tur. Motor Mozilla'nın yayımladığı GeckoView'dur, arayüz ise bu depodaki koddur. Derleme, motorun arşivindeki Firefox adını ve logosunu Hinagi'ninkiyle değiştirir.
+Android için, Zen Browser'ın düzeninden esinlenen bir tarayıcı. Firefox for Android'in (Fenix) 162.0.2 sürümünün üzerine kurulu bağımsız bir fork'tur. Motor Mozilla'nın yayımladığı GeckoView'dur, arayüz ise bu depodaki koddur. Derleme, motorun arşivindeki Firefox adını ve logosunu Hinagi'ninkiyle değiştirir. [iPhone ve iPad](#iphone-ve-ipad) sürümü deneme aşamasındadır.
 
 Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağı yoktur.
 
@@ -43,6 +43,17 @@ Uygulama kendini güncellemez, ama yeni bir sürüm çıkınca kenar çubuğunda
 
 Hinagi'yi daha önce Releases sayfasından kurduysanız da aynı şekilde ekleyebilirsiniz, sekmeleriniz ve alanlarınız kalır. Hinagi'nin kendi sürüm bildirimini bundan sonra kapatabilirsiniz.
 
+## iPhone ve iPad
+
+iOS sürümü, Firefox for iOS'in bir fork'udur. Kenar çubuğu, alanlar, Essentials, Göz at, bölünmüş görünüm, alan düzenleyici ve sayfa menüsü onda da vardır, iPad'de birden fazla pencere de açılır. Şimdilik TestFlight ile deneniyor, herkese açık bir indirme henüz yok.
+
+Android'den ayrıldığı yerler:
+
+- Motor, iOS'in kendi motoru olan WebKit'tir. Firefox da orada onu kullanır.
+- Uzantı yoktur, çünkü Firefox for iOS'te de yoktur.
+- iOS 15 gerekir, bir alanın oturumlarını ayırmak için ise iOS 17.
+- Apple izin verene kadar Hinagi varsayılan tarayıcı yapılamaz.
+
 ## Derleme
 
 Gerekenler: Linux veya macOS, JDK 25, Python 3, Git, yaklaşık 20 GB boş disk, 16 GB bellek ve `ANDROID_HOME` ile gösterilen bir Android SDK (`platforms;android-37.2`, `build-tools;37.0.0`).
@@ -53,6 +64,13 @@ scripts/build.sh                # build/hinagi-<sürüm>-arm64-v8a.apk
 scripts/build.sh debug x86_64   # emülatör için
 scripts/test.sh                 # Hinagi'nin kendi testleri
 scripts/screenshots.sh          # bu sayfadaki görüntüleri yeniden çizer
+```
+
+iOS için Xcode 27 kurulu bir Mac, Python 3 ve Node gerekir:
+
+```sh
+ios/scripts/bootstrap.sh        # Firefox for iOS'i indirir, yamaları uygular
+ios/scripts/build.sh            # ios/build/Hinagi.app, simülatör için
 ```
 
 ### İmza
@@ -70,11 +88,14 @@ Bu iki dosyayı kimseyle paylaşmayın ve yedekleyin. Anahtar kaybolursa kurulu 
 
 ## GitHub'da derleme
 
-GitHub'ın makinelerinde üç iş akışı çalışır:
+GitHub'ın makinelerinde şu iş akışları çalışır:
 
 - **Tests**, kod `main` dalına ulaşınca ve çekme isteklerinde Hinagi'nin kendi testlerini çalıştırır.
 - **Release**, `fork.json` içinde yazan sürümü derler, imzalar ve [Releases](../../releases) sayfasında yayımlar. Önce `version` değerini yükseltin ve `CHANGELOG.md` içinde o numarayı taşıyan bir başlığın altına yenilikleri yazın, sonra *Actions → Release → Run workflow* yolunu izleyin. Başlık yoksa sürüm notlarında commit'ler listelenir.
 - **Firefox**, her gün yeni bir Firefox sürümü olup olmadığına bakar. Varsa yamaları ona taşır, testleri çalıştırır ve bir çekme isteği açar. Bir engel çıkarsa onu adıyla bildiren bir issue açar.
+- **iOS**, `ios` içinde bir şey değişince iPhone ve iPad sürümünü derler, testlerini çalıştırır ve simülatörde ekran görüntülerini alır.
+- **TestFlight**, o sürümü gerçek cihazlar için derler, imzalar ve TestFlight'a gönderir. Yalnızca siz başlatınca çalışır. İstediği gizli değerler `.github/workflows/testflight.yml` dosyasının başında yazar.
+- **Firefox for iOS**, *Firefox* iş akışının Android için yaptığını `ios` için yapar.
 
 Çekme istekleri için *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* açık olmalıdır. Kapalıysa iş akışı onun yerine bağlantı içeren bir issue açar.
 
@@ -99,6 +120,7 @@ GitHub bunları şifreli saklar ve yalnızca bu iş akışı okur. Anahtarın ta
 | `scripts` | İndirme, derleme, test, bu sayfanın görüntülerini çizme |
 | `CHANGELOG.md` | Her sürümdeki yenilikler (İngilizce) |
 | `docs` | Web sitesi ve `docs/screens` içinde o görüntüler |
+| `ios` | iPhone ve iPad sürümü; kendi `src`, `brand`, `patches`, `scripts` ve `fork.json` dosyalarıyla |
 | `.github` | Test ve yayımlama iş akışları |
 | `fork.json` | Sürümler, diller, yeni sürümlerin sorulduğu depo ve kaynaktan çıkarılan dosyalar |
 | `engine` | Firefox'un kaynağı. `bootstrap.sh` oluşturur, depoya girmez |
@@ -115,6 +137,8 @@ Mozilla, Hinagi'nin değiştirdiği yerleri yeniden yazmadıysa bunu *Firefox* i
 4. `scripts/prepare.py` çalıştırın, `scripts/export-patches.py` ile yamaları yenileyin ve testleri çalıştırın.
 
 Güvenlik düzeltmeleri de bu yolla gelir. Mozilla iki haftada bir yeni sürüm yayımlar; geride kalan bir tarayıcı günlük kullanım için güvenli değildir.
+
+iOS sürümü de aynı yolla taşınır. Elle yapılacak adımlar `ios/scripts/update-firefox.py` dosyasının başında yazar.
 
 ### Dil eklemek
 

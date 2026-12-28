@@ -2,7 +2,7 @@
 
 *[Türkçe](README.tr.md)*
 
-A browser for Android with a layout inspired by Zen Browser. It is an independent fork of Firefox for Android (Fenix) 162.0.2. The engine is GeckoView as published by Mozilla; the interface is the code in this repository. The build replaces Firefox's name and logo inside the engine's archive with Hinagi's.
+A browser for Android with a layout inspired by Zen Browser. It is an independent fork of Firefox for Android (Fenix) 162.0.2. The engine is GeckoView as published by Mozilla; the interface is the code in this repository. The build replaces Firefox's name and logo inside the engine's archive with Hinagi's. A version for [iPhone and iPad](#iphone-and-ipad) is being tested.
 
 It is not a product of Mozilla or of the Zen Browser project, and it is not affiliated with either.
 
@@ -43,6 +43,17 @@ The app does not update itself, but the sidebar says when a new version is out. 
 
 If you already installed Hinagi from Releases, you can add it the same way and keep your tabs and Spaces. You can then turn off Hinagi's own notice about new versions.
 
+## iPhone and iPad
+
+The version for iOS is a fork of Firefox for iOS. It has the sidebar, Spaces, Essentials, Peek, split view, the Space editor and the page menu, and several windows on an iPad. It is being tested with TestFlight, so there is no public download yet.
+
+Some things are different from Android:
+
+- The engine is WebKit, the one that comes with iOS. Firefox uses it there as well.
+- There are no extensions, because Firefox for iOS has none.
+- It needs iOS 15, and separate logins for a Space need iOS 17.
+- Hinagi cannot be the default browser until Apple allows it.
+
 ## Building
 
 You need Linux or macOS, JDK 25, Python 3, Git, about 20 GB of free disk space, 16 GB of memory and an Android SDK that `ANDROID_HOME` points to (`platforms;android-37.2`, `build-tools;37.0.0`).
@@ -53,6 +64,13 @@ scripts/build.sh                # build/hinagi-<version>-arm64-v8a.apk
 scripts/build.sh debug x86_64   # for the emulator
 scripts/test.sh                 # Hinagi's own tests
 scripts/screenshots.sh          # draws the pictures on this page again
+```
+
+For iOS you need a Mac with Xcode 27, Python 3 and Node:
+
+```sh
+ios/scripts/bootstrap.sh        # downloads Firefox for iOS and applies the patches
+ios/scripts/build.sh            # ios/build/Hinagi.app, for the simulator
 ```
 
 ### Signing
@@ -70,11 +88,14 @@ Keep both files to yourself and back them up. If the key is lost, the installed 
 
 ## Building on GitHub
 
-Three workflows run on GitHub's machines:
+These workflows run on GitHub's machines:
 
 - **Tests** runs Hinagi's own tests when code reaches `main` and for pull requests.
 - **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first and say what is new under a heading with that number in `CHANGELOG.md`, then choose *Actions → Release → Run workflow*. If the heading is missing, the release lists the commits instead.
 - **Firefox** looks for a new version of Firefox every day. If there is one, it moves the patches to it, runs the tests and opens a pull request. If something is in the way, it opens an issue that names it.
+- **iOS** builds the version for iPhone and iPad, runs its tests and takes pictures of it in the simulator when something in `ios` changes.
+- **TestFlight** builds that version for real devices, signs it and sends it to TestFlight. It only runs when you start it. The secrets it takes are listed at the top of `.github/workflows/testflight.yml`.
+- **Firefox for iOS** does for `ios` what *Firefox* does for Android.
 
 For the pull requests, *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests* has to be on. Without it, the workflow opens an issue with a link instead.
 
@@ -99,6 +120,7 @@ GitHub stores them encrypted, and only this workflow reads them. The key has to 
 | `scripts` | Download, build, test, draw the pictures for this page |
 | `CHANGELOG.md` | What is new in each version |
 | `docs` | The website, and those pictures in `docs/screens` |
+| `ios` | The version for iPhone and iPad, with its own `src`, `brand`, `patches`, `scripts` and `fork.json` |
 | `.github` | The workflows for tests and releases |
 | `fork.json` | Versions, languages, the repository that is asked for new versions, and files taken out of the source |
 | `engine` | Firefox's source, created by `bootstrap.sh` and not part of the repository |
@@ -115,6 +137,8 @@ The workflow *Firefox* does this by itself as long as Mozilla has not rewritten 
 4. Run `scripts/prepare.py`, renew the patches with `scripts/export-patches.py` and run the tests.
 
 Security fixes come this way, too. Mozilla releases a new version every two weeks, and a browser that falls behind is not safe for everyday use.
+
+The version for iOS moves the same way. The top of `ios/scripts/update-firefox.py` describes the steps by hand.
 
 ### Adding a language
 

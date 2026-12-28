@@ -32,6 +32,21 @@ public struct Space: Hashable, Identifiable, Sendable {
     public var jar: UUID? { ownLogins ? UUID(uuidString: id) : nil }
 }
 
+/// Holds some of the sites that are pinned in a Space. Folders stand above the sites that are in none.
+public struct PinFolder: Hashable, Identifiable, Sendable {
+    public fileprivate(set) var id: String
+    public var name: String
+    public fileprivate(set) var spaceId: String
+    public var isOpen: Bool
+
+    public init(_ name: String, spaceId: String, isOpen: Bool = true, id: String = UUID().uuidString) {
+        self.id = id
+        self.name = name
+        self.spaceId = spaceId
+        self.isOpen = isOpen
+    }
+}
+
 /// A site that keeps its place in the sidebar whether it is open or not.
 public struct Pin: Hashable, Identifiable, Codable, Sendable {
     public private(set) var id: String
@@ -41,16 +56,32 @@ public struct Pin: Hashable, Identifiable, Codable, Sendable {
     public var spaceId: String?
     /// The tab it was last opened in. That tab may be long gone.
     public var tabId: String?
+    /// What it was called by hand. Without that it goes by the title of its page.
+    public var name: String?
+    /// The folder it is in, if any.
+    public fileprivate(set) var folderId: String?
 
-    public init(url: String, title: String, spaceId: String? = nil, tabId: String? = nil, id: String = UUID().uuidString) {
+    public init(
+        url: String,
+        title: String,
+        spaceId: String? = nil,
+        tabId: String? = nil,
+        name: String? = nil,
+        folderId: String? = nil,
+        id: String = UUID().uuidString
+    ) {
         self.id = id
         self.url = url
         self.title = title
         self.spaceId = spaceId
         self.tabId = tabId
+        self.name = name
+        self.folderId = folderId
     }
 
     public var isEssential: Bool { spaceId == nil }
+
+    fileprivate func isInside(_ folder: PinFolder) -> Bool { folderId == folder.id && spaceId == folder.spaceId }
 }
 
 /// Where a tab that is about to be opened belongs.
@@ -70,6 +101,7 @@ public struct Layout: Hashable, Sendable {
     /// Space id to the tab last looked at there.
     public private(set) var recent: [String: String]
     public private(set) var splits: [Split]
+    public private(set) var folders: [PinFolder]
 
     public init(
         spaces: [Space],
@@ -77,7 +109,8 @@ public struct Layout: Hashable, Sendable {
         pins: [Pin] = [],
         homes: [String: String] = [:],
         recent: [String: String] = [:],
-        splits: [Split] = []
+        splits: [Split] = [],
+        folders: [PinFolder] = []
     ) {
         precondition(!spaces.isEmpty, "There is always a Space")
         self.spaces = spaces
@@ -86,6 +119,7 @@ public struct Layout: Hashable, Sendable {
         self.homes = homes
         self.recent = recent
         self.splits = splits
+        self.folders = folders
     }
 
     /// What a new installation starts with. Two Spaces, because with only one there is nothing to discover.
@@ -105,7 +139,22 @@ public struct Layout: Hashable, Sendable {
 
     public func space(_ id: String?) -> Space? { spaces.first { $0.id == id } }
 
-    public func pins(in spaceId: String) -> [Pin] { pins.filter { $0.spaceId == spaceId } }
+    public func folder(_ id: String?) -> PinFolder? { folders.first { $0.id == id } }
+
+    public func folders(in spaceId: String) -> [PinFolder] { folders.filter { $0.spaceId == spaceId } }
+
+    public func pins(inside folder: PinFolder) -> [Pin] { pins.filter { $0.isInside(folder) } }
+
+    /// What is pinned in a Space and in no folder.
+    public func loosePins(in spaceId: String) -> [Pin] {
+        let folders = folders(in: spaceId)
+        return pins.filter { pin in pin.spaceId == spaceId && !folders.contains(where: pin.isInside) }
+    }
+
+    /// Everything that is pinned in a Space, from the top of the sidebar to the bottom.
+    public func pins(in spaceId: String) -> [Pin] {
+        folders(in: spaceId).flatMap(pins(inside:)) + loosePins(in: spaceId)
+    }
 
     public func pin(of tabId: String) -> Pin? { pins.first { $0.tabId == tabId } }
 
@@ -166,6 +215,7 @@ public struct Layout: Hashable, Sendable {
         guard space(spaceId) != nil else { return self }
         return changed {
             for index in $0.pins.indices where $0.pins[index].tabId == tabId && !$0.pins[index].isEssential {
+                if $0.pins[index].spaceId != spaceId { $0.pins[index].folderId = nil }
                 $0.pins[index].spaceId = spaceId
             }
             $0.homes[tabId] = spaceId
@@ -206,6 +256,7 @@ public struct Layout: Hashable, Sendable {
         let existing = pin(of: tabId)
         var pin = existing ?? Pin(url: url, title: title, tabId: tabId)
         pin.spaceId = spaceId
+        pin.folderId = nil
         return changed {
             $0.pins.removeAll { $0.id == existing?.id }
             $0.pins.append(pin)
@@ -231,9 +282,23 @@ public struct Layout: Hashable, Sendable {
     public func filingPin(_ pinId: String, in spaceId: String?) -> Layout {
         guard var pin = pins.first(where: { $0.id == pinId }), pin.spaceId != spaceId else { return self }
         pin.spaceId = spaceId
+        pin.folderId = nil
         return changed {
             $0.pins.removeAll { $0.id == pinId }
             $0.pins.append(pin)
+        }
+    }
+
+    /// Puts a pin into a folder, as the last one there or as the first. Without a folder it leaves the one it is in.
+    public func puttingPin(_ pinId: String, inside folderId: String?, first: Bool = false) -> Layout {
+        guard var pin = pins.first(where: { $0.id == pinId }) else { return self }
+        let folder = folder(folderId)
+        if folder == nil, folderId != nil { return self }
+        pin.spaceId = folder?.spaceId ?? pin.spaceId
+        pin.folderId = folderId
+        return changed {
+            $0.pins.removeAll { $0.id == pinId }
+            $0.pins.insert(pin, at: first ? 0 : $0.pins.count)
         }
     }
 
@@ -244,10 +309,46 @@ public struct Layout: Hashable, Sendable {
               let target = pins.first(where: { $0.id == targetId })
         else { return self }
         pin.spaceId = target.spaceId
+        pin.folderId = target.folderId
         return changed {
             $0.pins.removeAll { $0.id == pinId }
             let index = $0.pins.firstIndex { $0.id == targetId } ?? 0
             $0.pins.insert(pin, at: below ? index + 1 : index)
+        }
+    }
+
+    // MARK: - Folders
+
+    public func adding(_ folder: PinFolder) -> Layout {
+        space(folder.spaceId) == nil ? self : changed { $0.folders.append(folder) }
+    }
+
+    public func updatingFolder(_ folderId: String, _ change: (inout PinFolder) -> Void) -> Layout {
+        guard let index = folders.firstIndex(where: { $0.id == folderId }) else { return self }
+        return changed { change(&$0.folders[index]) }
+    }
+
+    /// Puts a folder right above or below another one of its Space.
+    public func placingFolder(_ folderId: String, at targetId: String, below: Bool) -> Layout {
+        guard folderId != targetId, let folder = folder(folderId), folder.spaceId == self.folder(targetId)?.spaceId else {
+            return self
+        }
+        return changed {
+            $0.folders.removeAll { $0.id == folderId }
+            let index = $0.folders.firstIndex { $0.id == targetId } ?? 0
+            $0.folders.insert(folder, at: below ? index + 1 : index)
+        }
+    }
+
+    /// Takes a folder away. What was in it stays pinned, above everything that was in no folder.
+    public func removingFolder(_ folderId: String) -> Layout {
+        guard let folder = folder(folderId) else { return self }
+        let inside = pins(inside: folder)
+        return changed {
+            $0.folders.removeAll { $0.id == folderId }
+            $0.pins.removeAll { $0.isInside(folder) }
+            $0.pins.insert(contentsOf: inside, at: 0)
+            for index in inside.indices { $0.pins[index].folderId = nil }
         }
     }
 
@@ -290,6 +391,7 @@ public struct Layout: Hashable, Sendable {
             $0.spaces.remove(at: index)
             if $0.activeId == spaceId { $0.activeId = $0.spaces[min(index, $0.spaces.count - 1)].id }
             $0.pins.removeAll { $0.spaceId == spaceId }
+            $0.folders.removeAll { $0.spaceId == spaceId }
             $0.homes = $0.homes.filter { $0.value != spaceId }
             $0.recent[spaceId] = nil
         }
@@ -327,9 +429,25 @@ extension Space: Codable {
     }
 }
 
+extension PinFolder: Codable {
+    private enum Key: String, CodingKey {
+        case name, spaceId, isOpen, id
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: Key.self)
+        self.init(
+            try values.decode(String.self, forKey: .name),
+            spaceId: try values.decode(String.self, forKey: .spaceId),
+            isOpen: try values.decodeIfPresent(Bool.self, forKey: .isOpen) ?? true,
+            id: try values.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        )
+    }
+}
+
 extension Layout: Codable {
     private enum Key: String, CodingKey {
-        case spaces, activeId, pins, homes, recent, splits
+        case spaces, activeId, pins, homes, recent, splits, folders
     }
 
     public init(from decoder: any Decoder) throws {
@@ -344,7 +462,8 @@ extension Layout: Codable {
             pins: try values.decodeIfPresent([Pin].self, forKey: .pins) ?? [],
             homes: try values.decodeIfPresent([String: String].self, forKey: .homes) ?? [:],
             recent: try values.decodeIfPresent([String: String].self, forKey: .recent) ?? [:],
-            splits: try values.decodeIfPresent([Split].self, forKey: .splits) ?? []
+            splits: try values.decodeIfPresent([Split].self, forKey: .splits) ?? [],
+            folders: try values.decodeIfPresent([PinFolder].self, forKey: .folders) ?? []
         )
     }
 }

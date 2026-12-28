@@ -307,33 +307,115 @@ final class SidebarController: TabManagerDelegate {
     /// Pins the address a pinned site is at now instead of the old one.
     func pinHere(_ entry: Entry) {
         guard let pinId = entry.pinId else { return }
-        spaces.edit { $0.updatingPin(pinId) { ($0.url, $0.title) = (entry.url, entry.title) } }
+        // The entry may go by another name than its page.
+        let title = tab(of: entry)?.displayTitle ?? entry.title
+        spaces.edit { $0.updatingPin(pinId) { ($0.url, $0.title) = (entry.url, title) } }
     }
 
-    /// Puts an entry somewhere else in its Space, which may pin or unpin it.
-    func drop(_ entry: Entry, at slot: Slot) {
+    /// Puts all of a line somewhere else in its Space, which may pin or unpin it.
+    func drop(_ line: Line, at slot: Slot) {
         defer { refresh() }
-        let (target, below) = switch slot {
-        case .beside(let target, let below): (Optional(target), below)
-        case .pinned, .tabs: (Entry?.none, false)
+        var next = slot
+        for entry in line.entries {
+            guard let placed = place(entry, at: next) else { return }
+            next = .beside(placed, below: true)
         }
-        if slot == .pinned || target?.pinId != nil {
-            tabManager.refile(tab(of: entry)) { layout in
-                var layout = layout
-                if entry.pinId == nil, let tabId = entry.tabId {
-                    layout = layout.pinning(tabId, url: entry.url, title: entry.title, essential: false)
-                }
-                guard let pinId = entry.pinId ?? entry.tabId.flatMap({ layout.pin(of: $0)?.id }),
-                      let targetId = target?.pinId
-                else { return layout }
-                return layout.placingPin(pinId, at: targetId, below: below)
+    }
+
+    /// Puts an entry into a slot.
+    ///
+    /// - Returns: The entry the way it is from then on, or nil if it is gone.
+    private func place(_ entry: Entry, at slot: Slot) -> Entry? {
+        switch slot {
+        case .tabs: return turnIntoTab(entry)
+        case .beside(let target, let below) where target.pinId == nil:
+            guard let moved = turnIntoTab(entry) else { return nil }
+            if let tab = tab(of: moved), let other = self.tab(of: target) { tabManager.move(tab, nextTo: other, below: below) }
+            return moved
+        case .beside, .inside, .pinned: break
+        }
+        var pinId = entry.pinId
+        let tab = tabManager.refile(tab(of: entry)) { layout in
+            var layout = layout
+            if pinId == nil, let tabId = entry.tabId {
+                layout = layout.pinning(tabId, url: entry.url, title: entry.title, essential: false)
+                pinId = layout.pin(of: tabId)?.id
             }
-        } else {
-            // A pinned site turns into a tab again. If it was not open there has to be one first.
-            let open = tab(of: entry) ?? pin(of: entry).flatMap { tabManager.wake($0, select: false) }
-            let tab = tabManager.refile(open) { layout in entry.pinId.map(layout.unpinning) ?? layout }
-            if let tab, let other = target.flatMap(self.tab(of:)) { tabManager.move(tab, nextTo: other, below: below) }
+            guard let pinId else { return layout }
+            switch slot {
+            case .beside(let target, let below):
+                return target.pinId.map { layout.placingPin(pinId, at: $0, below: below) } ?? layout
+            case .inside(let folderId, let first): return layout.puttingPin(pinId, inside: folderId, first: first)
+            case .pinned, .tabs: return layout.puttingPin(pinId, inside: nil)
+            }
         }
+        return pinId.map { entry.moved(tabId: tab?.tabUUID, pinId: $0) }
+    }
+
+    /// Makes a pinned site an ordinary tab again. If it was not open there has to be one first.
+    private func turnIntoTab(_ entry: Entry) -> Entry? {
+        let open = tab(of: entry) ?? pin(of: entry).flatMap { tabManager.wake($0, select: false) }
+        let tab = tabManager.refile(open) { layout in entry.pinId.map(layout.unpinning) ?? layout }
+        return tab.map { entry.moved(tabId: $0.tabUUID, pinId: nil) }
+    }
+
+    /// Asks what a pinned site is to be called. Without a name it goes by the title of its page.
+    func rename(_ entry: Entry) {
+        guard let pin = pin(of: entry) else { return }
+        let title = tab(of: entry)?.displayTitle ?? pin.title
+        askForName(pin.name ?? title, hint: title) { [spaces] name in
+            spaces.edit { $0.updatingPin(pin.id) { $0.name = name.isEmpty ? nil : name } }
+        }
+    }
+
+    private func askForName(_ name: String, hint: String, then use: @escaping (String) -> Void) {
+        let question = UIAlertController(title: Words.rename.text, message: nil, preferredStyle: .alert)
+        question.addTextField { field in
+            field.text = name
+            field.placeholder = hint
+            field.autocapitalizationType = .sentences
+            field.clearButtonMode = .whileEditing
+            field.accessibilityLabel = Words.editorName.text
+        }
+        question.addAction(UIAlertAction(title: Words.cancel.text, style: .cancel))
+        let done = UIAlertAction(title: Words.editorDone.text, style: .default) { [weak question] _ in
+            use(question?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+        }
+        question.addAction(done)
+        question.preferredAction = done
+        // All of the old name is selected, so that typing replaces it.
+        view?.present(question, animated: true) { [weak question] in question?.textFields?.first?.selectAll(nil) }
+    }
+
+    // MARK: - Folders
+
+    /// Adds a folder to a Space, with an entry in it if there is one, and asks for its name.
+    func addFolder(to spaceId: String, with entry: Entry? = nil) {
+        let folder = PinFolder(Words.folderNew.text, spaceId: spaceId)
+        spaces.edit { $0.adding(folder) }
+        if let entry { put(entry, inside: folder.id) }
+        rename(folder)
+    }
+
+    func toggle(_ folder: PinFolder) { spaces.edit { $0.updatingFolder(folder.id) { $0.isOpen.toggle() } } }
+
+    func rename(_ folder: PinFolder) {
+        askForName(folder.name, hint: folder.name) { [spaces] name in
+            guard !name.isEmpty else { return }
+            spaces.edit { $0.updatingFolder(folder.id) { $0.name = name } }
+        }
+    }
+
+    /// Puts a folder right above or below another one.
+    func place(_ folder: PinFolder, at targetId: String, below: Bool) {
+        spaces.edit { $0.placingFolder(folder.id, at: targetId, below: below) }
+        refresh()
+    }
+
+    /// Puts an entry into a folder of its Space, which pins it, or out of the one it is in.
+    private func put(_ entry: Entry, inside folderId: String?) {
+        _ = place(entry, at: folderId.map { .inside(folderId: $0, first: false) } ?? .pinned)
+        refreshSoon()
     }
 
     func move(_ entry: Entry, to spaceId: String) {
@@ -362,7 +444,7 @@ final class SidebarController: TabManagerDelegate {
 
     func endSplit(_ entry: Entry) {
         if let tabId = entry.tabId { browser?.splitView.end(tabId) }
-        hide()
+        if entry.isOnScreen { hide() }
     }
 
     func moveToWindow(_ entry: Entry) {
@@ -489,9 +571,12 @@ final class SidebarController: TabManagerDelegate {
             pinning.append(item(.pin, Icons.pin) { $0.pin(entry, essential: false) })
         } else if !isPrivate {
             pinning.append(item(entry.isEssential ? .essentialRemove : .unpin, Icons.pinSlash) { $0.unpin(entry) })
+            // Essentials show no name.
+            if !entry.isEssential { pinning.append(item(.rename, Icons.edit) { $0.rename(entry) }) }
         }
 
         var others: [UIMenuElement] = []
+        if !isPrivate, !entry.isEssential { others.append(folderMenu(for: entry)) }
         let all = spaces.layout.spaces
         if !isPrivate, all.count > 1 {
             let homeId = pin(of: entry)?.spaceId ?? entry.tabId.flatMap(spaces.layout.home(of:))
@@ -500,7 +585,7 @@ final class SidebarController: TabManagerDelegate {
                     self?.move(entry, to: space.id)
                 }
             }
-            others.append(UIMenu(title: Words.moveToSpace.text, image: UIImage(named: Icons.folder), children: targets))
+            others.append(UIMenu(title: Words.moveToSpace.text, image: UIImage(systemName: "square.stack"), children: targets))
         }
         switch entry.split {
         case .open: others.append(item(.split, systemIcon: "rectangle.split.2x1") { $0.split(entry) })
@@ -520,18 +605,42 @@ final class SidebarController: TabManagerDelegate {
         })
     }
 
-    func menu(for space: Space) -> UIMenu {
+    /// Where an entry can go within its Space.
+    private func folderMenu(for entry: Entry) -> UIMenu {
+        let layout = spaces.layout
+        let spaceId = pin(of: entry)?.spaceId ?? entry.tabId.flatMap(layout.home(of:)) ?? layout.active.id
+        let folder = UIImage(named: Icons.folder)?.withRenderingMode(.alwaysTemplate)
+        var items: [UIMenuElement] = layout.folders(in: spaceId).filter { $0.id != entry.folderId }.map { target in
+            UIAction(title: target.name, image: folder) { [weak self] _ in self?.put(entry, inside: target.id) }
+        }
+        items.append(item(.folderNew, systemIcon: "folder.badge.plus") { $0.addFolder(to: spaceId, with: entry) })
+        if layout.folder(entry.folderId) != nil {
+            items.append(item(.folderLeave, Icons.appendUpLeft) { $0.put(entry, inside: nil) })
+        }
+        return UIMenu(title: Words.folderMove.text, image: folder, children: items)
+    }
+
+    func menu(for folder: PinFolder) -> UIMenu {
+        UIMenu(children: [
+            item(.rename, Icons.edit) { $0.rename(folder) },
+            item(.folderRemove, Icons.delete) { $0.spaces.edit { $0.removingFolder(folder.id) } },
+        ])
+    }
+
+    /// - Parameter isInFront: Whether the Space is in view, and with it whatever is added to it.
+    func menu(for space: Space, isInFront: Bool = false) -> UIMenu {
         // Where the Space is may change while the menu waits to be opened.
         UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] show in
-            show(self?.items(for: space.id) ?? [])
+            show(self?.items(for: space.id, isInFront: isInFront) ?? [])
         }])
     }
 
-    private func items(for spaceId: String) -> [UIMenuElement] {
+    private func items(for spaceId: String, isInFront: Bool) -> [UIMenuElement] {
         let all = spaces.layout.spaces
         guard let index = all.firstIndex(where: { $0.id == spaceId }) else { return [] }
         let space = all[index]
         var items: [UIMenuElement] = [item(.spaceEdit, Icons.edit) { $0.editSpace(spaceId) }]
+        if isInFront { items.append(item(.folderNew, systemIcon: "folder.badge.plus") { $0.addFolder(to: spaceId) }) }
         if Windows.areSupported {
             items.append(item(.windowNew, systemIcon: "macwindow.badge.plus") { sidebar in
                 sidebar.hide { Windows.open(Windows.Start(spaceId: spaceId)) }

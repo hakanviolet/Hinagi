@@ -12,8 +12,12 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
     private typealias Section = SpaceEntries.Section
 
     private enum Item: Hashable, Sendable {
-        case name, line, newTab
-        case entry(String)
+        case name, border, newTab
+        case folder(String)
+        /// Whether it is a pair decides how high it is, so a line that becomes one counts as another.
+        case line(String, isPair: Bool)
+
+        init(_ line: Line) { self = .line(line.key, isPair: line.isPair) }
     }
 
     private let table = UITableView(frame: .zero, style: .plain)
@@ -38,9 +42,10 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         table.showsVerticalScrollIndicator = false
         table.sectionHeaderTopPadding = 0
         table.contentInset.bottom = 12
-        table.register(EntryCell.self, forCellReuseIdentifier: EntryCell.name)
+        table.register(EntriesCell.self, forCellReuseIdentifier: EntriesCell.name)
         table.register(NameCell.self, forCellReuseIdentifier: NameCell.name)
-        table.register(LineCell.self, forCellReuseIdentifier: LineCell.name)
+        table.register(BorderCell.self, forCellReuseIdentifier: BorderCell.name)
+        table.register(FolderCell.self, forCellReuseIdentifier: FolderCell.name)
         table.register(NewTabCell.self, forCellReuseIdentifier: NewTabCell.name)
         table.delegate = self
         if !isPrivate {
@@ -67,9 +72,14 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         var next = NSDiffableDataSourceSnapshot<Section, Item>()
         next.appendSections(Section.allCases)
         next.appendItems([.name], toSection: .name)
-        next.appendItems(entries.pinned.map { .entry($0.key) }, toSection: .pinned)
-        next.appendItems(isPrivate ? [.newTab] : [.line, .newTab], toSection: .middle)
-        next.appendItems(entries.tabs.map { .entry($0.key) }, toSection: .tabs)
+        next.appendItems(entries.rows.map { row -> Item in
+            switch row {
+            case .folder(let folder): .folder(folder.folder.id)
+            case .line(let line, _): Item(line)
+            }
+        }, toSection: .pinned)
+        next.appendItems(isPrivate ? [.newTab] : [.border, .newTab], toSection: .middle)
+        next.appendItems(entries.tabs.map { Item($0) }, toSection: .tabs)
         source.apply(next, animatingDifferences: animated && isShown && window != nil)
         isShown = true
 
@@ -79,19 +89,23 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         }
     }
 
-    private func entry(_ key: String) -> Entry? { (entries.pinned + entries.tabs).first { $0.key == key } }
+    private func line(at path: IndexPath) -> Line? {
+        guard case .line(let key, _) = source.itemIdentifier(for: path) else { return nil }
+        return entries.lines.first { $0.key == key }
+    }
 
-    private func entry(at path: IndexPath) -> Entry? {
-        guard case .entry(let key) = source.itemIdentifier(for: path) else { return nil }
-        return entry(key)
+    private func folder(at path: IndexPath) -> FolderEntries? {
+        guard case .folder(let id) = source.itemIdentifier(for: path) else { return nil }
+        return entries.folders.first { $0.folder.id == id }
     }
 
     private func cell(for item: Item) -> UITableViewCell {
         let name = switch item {
         case .name: NameCell.name
-        case .line: LineCell.name
+        case .border: BorderCell.name
         case .newTab: NewTabCell.name
-        case .entry: EntryCell.name
+        case .folder: FolderCell.name
+        case .line: EntriesCell.name
         }
         let cell = table.dequeueReusableCell(withIdentifier: name) ?? UITableViewCell()
         dress(cell, as: item)
@@ -101,18 +115,21 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
     private func dress(_ cell: UITableViewCell, as item: Item) {
         switch (cell, item) {
         case (let cell as NameCell, .name):
-            let menu = isPrivate ? nil : sidebar.menu(for: entries.space)
+            let menu = isPrivate ? nil : sidebar.menu(for: entries.space, isInFront: true)
             let image = isPrivate ? .icon(StandardImageIdentifiers.Large.privateMode, size: 18) : entries.space.image(size: 15)
             cell.show(entries.space.name, image: image, menu: menu, scheme: scheme)
-        case (let cell as LineCell, .line):
+        case (let cell as BorderCell, .border):
             let spaceId = entries.space.id
             let clear = { [sidebar] in sidebar.closeTabs(in: spaceId) }
             cell.show(onClear: entries.tabs.isEmpty ? nil : clear, scheme: scheme)
         case (let cell as NewTabCell, .newTab):
             cell.show(scheme: scheme)
-        case (let cell as EntryCell, .entry(let key)):
-            guard let entry = entry(key) else { return }
-            cell.show(entry, scheme: scheme, sidebar: sidebar)
+        case (let cell as FolderCell, .folder(let id)):
+            guard let folder = entries.folders.first(where: { $0.folder.id == id }) else { return }
+            cell.show(folder, scheme: scheme)
+        case (let cell as EntriesCell, .line(let key, _)):
+            guard let line = entries.lines.first(where: { $0.key == key }) else { return }
+            cell.show(line, scheme: scheme, sidebar: sidebar)
         default: break
         }
     }
@@ -122,16 +139,19 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         switch source.itemIdentifier(for: indexPath) {
         case .name: 44
-        case .line: 32
+        case .border: 32
         case .newTab: Sizes.row
-        case .entry, nil: Sizes.row + 2
+        case .line(_, isPair: true): EntriesCell.pairHeight
+        case .folder, .line, nil: Sizes.row + 2
         }
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: false)
-        if let entry = entry(at: indexPath) {
+        if let entry = (tableView.cellForRow(at: indexPath) as? EntriesCell)?.touched {
             sidebar.open(entry)
+        } else if let folder = folder(at: indexPath) {
+            sidebar.toggle(folder.folder)
         } else if source.itemIdentifier(for: indexPath) == .newTab {
             sidebar.newTab()
         }
@@ -140,8 +160,29 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
     func tableView(
         _ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint
     ) -> UIContextMenuConfiguration? {
-        guard let entry = entry(at: indexPath) else { return nil }
-        return UIContextMenuConfiguration(actionProvider: { [sidebar] _ in sidebar.menu(for: entry) })
+        if let folder = folder(at: indexPath)?.folder {
+            return UIContextMenuConfiguration(actionProvider: { [sidebar] _ in sidebar.menu(for: folder) })
+        }
+        guard let cell = tableView.cellForRow(at: indexPath) as? EntriesCell,
+              let entry = cell.entry(at: tableView.convert(point, to: cell))
+        else { return nil }
+        return UIContextMenuConfiguration(
+            identifier: entry.key as NSString, actionProvider: { [sidebar] _ in sidebar.menu(for: entry) }
+        )
+    }
+
+    /// Of a pair, only the one that the menu is about stands out.
+    func tableView(
+        _ tableView: UITableView, previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration
+    ) -> UITargetedPreview? {
+        let cells = tableView.visibleCells.lazy.compactMap { $0 as? EntriesCell }
+        guard let key = configuration.identifier as? String,
+              let half = cells.compactMap({ $0.half(key) }).first, half.window != nil
+        else { return nil }
+        let parameters = UIPreviewParameters()
+        parameters.backgroundColor = UIColor(scheme.panel)
+        parameters.visiblePath = UIBezierPath(roundedRect: half.bounds, cornerRadius: Sizes.rowCorner)
+        return UITargetedPreview(view: half, parameters: parameters)
     }
 
     // MARK: - Picking rows up
@@ -149,10 +190,15 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
     func tableView(
         _ tableView: UITableView, itemsForBeginning session: any UIDragSession, at indexPath: IndexPath
     ) -> [UIDragItem] {
-        guard let entry = entry(at: indexPath) else { return [] }
-        let provider = URL(string: entry.url).map { NSItemProvider(object: $0 as NSURL) } ?? NSItemProvider()
+        if let folder = folder(at: indexPath)?.folder {
+            let item = UIDragItem(itemProvider: NSItemProvider())
+            item.localObject = folder
+            return [item]
+        }
+        guard let line = line(at: indexPath) else { return [] }
+        let provider = URL(string: line.anchor.url).map { NSItemProvider(object: $0 as NSURL) } ?? NSItemProvider()
         let item = UIDragItem(itemProvider: provider)
-        item.localObject = entry
+        item.localObject = line
         return [item]
     }
 
@@ -160,23 +206,44 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         _ tableView: UITableView, dropSessionDidUpdate session: any UIDropSession,
         withDestinationIndexPath destinationIndexPath: IndexPath?
     ) -> UITableViewDropProposal {
-        guard session.localDragSession?.items.first?.localObject is Entry else {
-            return UITableViewDropProposal(operation: .cancel)
-        }
-        return UITableViewDropProposal(operation: .move, intent: .insertAtDestinationIndexPath)
+        let lifted = session.localDragSession?.items.first?.localObject
+        guard lifted is Line || lifted is PinFolder else { return UITableViewDropProposal(operation: .cancel) }
+        let isInside = lifted is Line && destinationIndexPath.flatMap { folder(at: $0, below: session) } != nil
+        return UITableViewDropProposal(
+            operation: .move, intent: isInside ? .insertIntoDestinationIndexPath : .insertAtDestinationIndexPath
+        )
+    }
+
+    /// The folder in a row, if the finger is on it and not between that row and the next.
+    private func folder(at path: IndexPath, below session: any UIDropSession) -> FolderEntries? {
+        guard let folder = folder(at: path) else { return nil }
+        let row = table.rectForRow(at: path)
+        return row.insetBy(dx: 0, dy: row.height / 5).contains(session.location(in: table)) ? folder : nil
     }
 
     func tableView(_ tableView: UITableView, performDropWith coordinator: any UITableViewDropCoordinator) {
-        guard let item = coordinator.items.first?.dragItem, let entry = item.localObject as? Entry else { return }
+        guard let item = coordinator.items.first?.dragItem else { return }
         let path = coordinator.destinationIndexPath ?? IndexPath(row: entries.tabs.count, section: Section.tabs.rawValue)
         guard let section = Section(rawValue: path.section) else { return }
-        sidebar.drop(entry, at: entries.slot(for: entry, in: section, at: path.row))
 
-        // By now the row is where it belongs, maybe by another name.
-        let landed = (entries.pinned + entries.tabs).first {
-            $0.key == entry.key || ($0.tabId != nil && $0.tabId == entry.tabId)
+        if let folder = item.localObject as? PinFolder {
+            guard let place = entries.place(forFolder: folder.id, in: section, at: path.row) else { return }
+            sidebar.place(folder, at: place.targetId, below: place.below)
+            if let target = source.indexPath(for: .folder(folder.id)) { coordinator.drop(item, toRowAt: target) }
+            return
         }
-        if let landed, let target = source.indexPath(for: .entry(landed.key)) { coordinator.drop(item, toRowAt: target) }
+        guard let line = item.localObject as? Line else { return }
+        if coordinator.proposal.intent == .insertIntoDestinationIndexPath, let folder = folder(at: path) {
+            sidebar.drop(line, at: .inside(folderId: folder.folder.id, first: false))
+        } else {
+            sidebar.drop(line, at: entries.slot(for: line, in: section, at: path.row))
+        }
+
+        // By now the row is where it belongs, maybe by another name. In a closed folder it is out of sight.
+        let landed = entries.lines.first {
+            $0.key == line.key || ($0.anchor.tabId != nil && line.entries.map(\.tabId).contains($0.anchor.tabId))
+        }
+        if let landed, let target = source.indexPath(for: Item(landed)) { coordinator.drop(item, toRowAt: target) }
     }
 }
 
@@ -238,7 +305,7 @@ private final class NameCell: SidebarCell {
 }
 
 /// The line between what stays and what does not.
-private final class LineCell: SidebarCell {
+private final class BorderCell: SidebarCell {
     private let line = UIView()
     private let clear = UIButton(type: .system)
     private var onClear: (() -> Void)?
@@ -281,39 +348,181 @@ private final class NewTabCell: SidebarCell {
     }
 }
 
-private final class EntryCell: SidebarCell {
-    private let card = UIView()
-    private let icon = FaviconImageView(frame: .zero)
-    private let back = IconButton(
-        .icon(StandardImageIdentifiers.Large.appendUpLeft, size: 16), label: Words.pinReturn.text, size: 26
-    )
+/// A folder. A tap opens and closes it.
+private final class FolderCell: SidebarCell {
+    private let icon = UIImageView(image: .icon(StandardImageIdentifiers.Large.folder, size: 20))
     private lazy var title = label(.hinagiRow)
-    private let close = IconButton(.icon(StandardImageIdentifiers.Large.cross, size: 16), label: "", size: Sizes.row)
+    private lazy var count = label(.hinagiLabel)
+    private let arrow = UIImageView(image: .icon(StandardImageIdentifiers.Large.chevronDown, size: 18))
+    private let card = UIView()
     private var pressed = UIColor.clear
-    private var resting = UIColor.clear
-    private var iconUrl: String?
 
     override func setUp() {
         card.layer.cornerRadius = Sizes.rowCorner
         card.layer.cornerCurve = .continuous
-        card.layer.shadowRadius = 2
-        card.layer.shadowOffset = CGSize(width: 0, height: 1)
         contentView.fill(with: card, insets: UIEdgeInsets(top: 1, left: 0, bottom: 1, right: 0))
+        [icon, count, arrow].forEach { $0.setContentHuggingPriority(.required, for: .horizontal) }
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let row = row([icon, title, count, arrow], insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 12))
+        row.spacing = 6
+        row.setCustomSpacing(10, after: icon)
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+    }
+
+    func show(_ entries: FolderEntries, scheme: Scheme) {
+        let isOpen = entries.folder.isOpen
+        icon.tintColor = UIColor(scheme.ink)
+        title.text = entries.folder.name
+        title.textColor = UIColor(scheme.ink)
+        count.text = String(entries.count)
+        count.textColor = UIColor(scheme.inkMuted)
+        count.isHidden = isOpen || entries.count == 0
+        arrow.tintColor = UIColor(scheme.inkMuted)
+        pressed = UIColor(scheme.pebble)
+        // Closed, it points to where the text goes.
+        let turn: CGFloat = effectiveUserInterfaceLayoutDirection == .rightToLeft ? .pi / 2 : -.pi / 2
+        let change = { self.arrow.transform = isOpen ? .identity : CGAffineTransform(rotationAngle: turn) }
+        window == nil ? change() : UIView.animate(withDuration: 0.2, animations: change)
+        accessibilityLabel = entries.folder.name
+        accessibilityValue = (isOpen ? Words.folderOpen : .folderClosed).text
+    }
+
+    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        card.backgroundColor = highlighted ? pressed : .clear
+    }
+}
+
+/// One entry, or two that share the screen. Those lie in one frame.
+private final class EntriesCell: SidebarCell {
+    private static let space: CGFloat = 3
+    private static let inset: CGFloat = 3
+    static let pairHeight = 2 * (Sizes.row + space + inset)
+    /// How far the sites in a folder are from the edge.
+    private static let indent: CGFloat = 16
+
+    private let frameView = UIView()
+    private let halves = [EntryView(), EntryView()]
+    private lazy var stack = UIStackView(arrangedSubviews: halves)
+    private var start: NSLayoutConstraint?
+    private var outside: [NSLayoutConstraint] = []
+    private var inside: [NSLayoutConstraint] = []
+    private var line: Line?
+    private var touch = CGPoint.zero
+
+    /// The entry that the finger was on last.
+    var touched: Entry? { entry(at: touch) }
+
+    override func setUp() {
+        frameView.layer.cornerRadius = Sizes.rowCorner + Self.inset
+        frameView.layer.cornerCurve = .continuous
+        frameView.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(frameView)
+        stack.axis = .vertical
+        stack.distribution = .fillEqually
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        frameView.addSubview(stack)
+        let start = frameView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor)
+        self.start = start
+        outside = [
+            frameView.topAnchor.constraint(equalTo: contentView.topAnchor),
+            contentView.bottomAnchor.constraint(equalTo: frameView.bottomAnchor),
+        ]
+        inside = [
+            stack.topAnchor.constraint(equalTo: frameView.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: frameView.leadingAnchor),
+            frameView.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
+            frameView.bottomAnchor.constraint(equalTo: stack.bottomAnchor),
+        ]
+        NSLayoutConstraint.activate(
+            [start, frameView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor)] + outside + inside
+        )
+    }
+
+    func show(_ line: Line, scheme: Scheme, sidebar: SidebarController) {
+        self.line = line
+        start?.constant = line.anchor.folderId == nil ? 0 : Self.indent
+        outside.forEach { $0.constant = line.isPair ? Self.space : 1 }
+        inside.forEach { $0.constant = line.isPair ? Self.inset : 0 }
+        // The pair on screen stands out a little more.
+        let border = line.anchor.isOnScreen ? scheme.inkFaint : scheme.hairline
+        frameView.layer.borderColor = UIColor(border).cgColor
+        frameView.layer.borderWidth = line.isPair ? 1 : 0
+        frameView.backgroundColor = line.isPair ? UIColor(scheme.pebble) : .clear
+        for (index, half) in halves.enumerated() {
+            half.isHidden = !line.entries.indices.contains(index)
+            if !half.isHidden { half.show(line.entries[index], isPaired: line.isPair, scheme: scheme, sidebar: sidebar) }
+        }
+        accessibilityElements = halves.filter { !$0.isHidden }
+    }
+
+    func entry(at point: CGPoint) -> Entry? {
+        guard let line else { return nil }
+        return line.isPair && point.y > bounds.midY ? line.entries[1] : line.entries[0]
+    }
+
+    /// Shows the entry with this key, if it is one of a pair.
+    func half(_ key: String) -> UIView? {
+        guard let line, line.isPair, let index = line.entries.firstIndex(where: { $0.key == key }) else { return nil }
+        return halves[index]
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let point = touches.first?.location(in: self) { touch = point }
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        let pressed = line?.entries.firstIndex { $0.key == touched?.key }
+        for (index, half) in halves.enumerated() { half.isPressed = highlighted && index == pressed }
+    }
+}
+
+private final class EntryView: UIView {
+    private let icon = FaviconImageView(frame: .zero)
+    private let back = IconButton(
+        .icon(StandardImageIdentifiers.Large.appendUpLeft, size: 16), label: Words.pinReturn.text, size: 26
+    )
+    private let title = UILabel()
+    private let partner = PartnerSign(hasSymbol: true)
+    private let close = IconButton(.icon(StandardImageIdentifiers.Large.cross, size: 16), label: "", size: Sizes.row)
+    private var pressed = UIColor.clear
+    private var resting = UIColor.clear
+    private var iconUrl: String?
+    private var onOpen: (() -> Void)?
+
+    var isPressed = false { didSet { backgroundColor = isPressed ? pressed : resting } }
+
+    init() {
+        super.init(frame: .zero)
+        layer.cornerRadius = Sizes.rowCorner
+        layer.cornerCurve = .continuous
+        layer.shadowRadius = 2
+        layer.shadowOffset = CGSize(width: 0, height: 1)
 
         icon.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             icon.widthAnchor.constraint(equalToConstant: 20),
             icon.heightAnchor.constraint(equalToConstant: 20),
         ])
+        title.font = .hinagiRow
+        title.adjustsFontForContentSizeCategory = true
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         title.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [icon, back, title, close])
+        let row = UIStackView(arrangedSubviews: [icon, back, title, partner, close])
         row.alignment = .center
-        card.fill(with: row, insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 0))
+        fill(with: row, insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 0))
         row.setCustomSpacing(10, after: icon)
+        row.setCustomSpacing(6, after: title)
     }
 
-    func show(_ entry: Entry, scheme: Scheme, sidebar: SidebarController) {
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// - Parameter isPaired: Whether the page it shares the screen with is right above or below.
+    func show(_ entry: Entry, isPaired: Bool, scheme: Scheme, sidebar: SidebarController) {
         if iconUrl != entry.iconUrl {
             iconUrl = entry.iconUrl
             icon.setFavicon(FaviconImageViewModel(siteURLString: entry.iconUrl, faviconCornerRadius: 5))
@@ -324,19 +533,24 @@ private final class EntryCell: SidebarCell {
         back.wear(scheme.inkMuted)
         title.text = entry.title
         title.textColor = UIColor(entry.isAsleep && !entry.isSelected ? scheme.inkMuted : scheme.ink)
+        partner.show(isPaired ? nil : entry.partner, scheme: scheme)
         close.isHidden = entry.tabId == nil
         close.accessibilityLabel = Words.closeEntry.text(entry.title)
         close.onTap = { [weak sidebar] in sidebar?.close(entry) }
         close.wear(entry.isSelected ? scheme.inkMuted : scheme.inkFaint)
 
-        resting = entry.isSelected ? UIColor(scheme.pebbleSelected) : entry.isBeside ? UIColor(scheme.pebble) : .clear
-        pressed = entry.isSelected ? resting : UIColor(entry.isBeside ? scheme.pebblePressed : scheme.pebble)
-        card.backgroundColor = resting
-        card.layer.shadowColor = UIColor(scheme.shadow).cgColor
-        card.layer.shadowOpacity = entry.isSelected && !scheme.isDark ? 0.5 : 0
+        // The frame of a pair already says that the other page is on screen.
+        let isBeside = entry.isBeside && !isPaired
+        resting = entry.isSelected ? UIColor(scheme.pebbleSelected) : isBeside ? UIColor(scheme.pebble) : .clear
+        pressed = entry.isSelected ? resting : UIColor(isBeside ? scheme.pebblePressed : scheme.pebble)
+        backgroundColor = isPressed ? pressed : resting
+        layer.shadowColor = UIColor(scheme.shadow).cgColor
+        layer.shadowOpacity = entry.isSelected && !scheme.isDark ? 0.5 : 0
 
+        onOpen = { [weak sidebar] in sidebar?.open(entry) }
         isAccessibilityElement = true
         accessibilityLabel = entry.title
+        accessibilityValue = entry.partner.map { Words.splitWith.text($0.title) }
         accessibilityTraits = entry.isSelected ? [.button, .selected] : .button
         accessibilityCustomActions = entry.tabId == nil ? [] : [
             UIAccessibilityCustomAction(name: Words.close.text) { [weak sidebar] _ in
@@ -346,8 +560,8 @@ private final class EntryCell: SidebarCell {
         ]
     }
 
-    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
-        super.setHighlighted(highlighted, animated: animated)
-        card.backgroundColor = highlighted ? pressed : resting
+    override func accessibilityActivate() -> Bool {
+        onOpen?()
+        return onOpen != nil
     }
 }

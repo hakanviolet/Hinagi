@@ -85,7 +85,81 @@ final class TabletGestureTests: XCTestCase {
         XCTAssertFalse(new.buttons["Close Example Domain"].exists)
     }
 
+    func testSitesGoIntoFoldersAndPairsStayTogether() throws {
+        try start()
+        let example = app.buttons["Example Domain"]
+        XCTAssertTrue(example.waitForExistence(timeout: 20))
+        app.buttons["Options for Personal"].firstMatch.tap()
+        app.buttons["New folder"].tap()
+        name("News")
+        let folder = app.descendants(matching: .any)["News"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        picture("folder-new")
+
+        // On the folder itself, a tab goes into it.
+        carry(example, to: folder, dy: 0.5)
+        wait { example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60 }
+        picture("folder-filled")
+        folder.tap()
+        wait { folder.value as? String == "Closed" }
+        XCTAssertTrue(example.exists, "The page on screen stays in view")
+        folder.tap()
+        wait { folder.value as? String == "Open" }
+
+        example.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Rename"].waitForExistence(timeout: 5))
+        picture("entry-menu")
+        app.buttons["Rename"].tap()
+        name("Mine")
+        let mine = app.buttons["Mine"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 5))
+
+        // The other page is in another part of the sidebar at first.
+        openLink("Open in split view")
+        XCTAssertTrue(handle.waitForExistence(timeout: 20))
+        let isOther = NSPredicate(format: "label == 'Example Domains' OR label BEGINSWITH 'https://iana.org'")
+        let other = app.buttons.matching(isOther).firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 20))
+        wait { other.value as? String == "In split view with Mine" }
+        picture("pair-apart")
+
+        carry(other, to: mine, dy: 0.9)
+        wait { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
+        picture("pair-in-folder")
+
+        // Whichever of them is picked up, both of them leave.
+        let newTab = app.descendants(matching: .any)["New tab"].firstMatch
+        carry(other, to: newTab, dy: 1.6)
+        wait { mine.exists == false && example.exists && example.frame.minY > newTab.frame.midY }
+        wait { abs(other.frame.midY - example.frame.midY - example.frame.height) < 3 }
+        picture("pair-of-tabs")
+        example.tap()
+        XCTAssertTrue(app.buttons["example.com"].waitForExistence(timeout: 5))
+        other.tap()
+        XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 5))
+    }
+
     // MARK: - Steps
+
+    /// Answers the question for a name. The old one is selected, so typing replaces it.
+    private func name(_ name: String) {
+        XCTAssertTrue(app.alerts.textFields.firstMatch.waitForExistence(timeout: 5))
+        wait { self.app.keyboards.firstMatch.exists || self.app.alerts.textFields.firstMatch.isHittable }
+        picture("name-\(name)")
+        app.alerts.textFields.firstMatch.typeText(name)
+        app.alerts.buttons["Done"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    /// Picks up a row and lets it go at another one, `dy` of its height below its top.
+    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
+            forDuration: 0.8,
+            thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.8
+        )
+    }
 
     private func start() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "This is about the iPad")

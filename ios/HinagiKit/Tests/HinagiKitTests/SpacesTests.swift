@@ -40,8 +40,10 @@ final class SpacesTests {
             $0.updatingSpace("home") { $0 = Space("Gezi", symbol: "🧳", field: field, ownLogins: true) }
                 .adopting("a")
                 .visiting("a")
-                .pinning("a", url: "https://a.example", title: "A", essential: true)
+                .pinning("a", url: "https://a.example", title: "A", essential: false)
+                .adding(PinFolder("News", spaceId: "home", isOpen: false, id: "news"))
         }
+        before.edit { $0.puttingPin($0.pins[0].id, inside: "news").updatingPin($0.pins[0].id) { $0.name = "Post" } }
         before.flush()
 
         #expect(before.layout != first)
@@ -71,6 +73,12 @@ final class SpacesTests {
 
         #expect(spaces().layout.active.name == "Home")
         #expect(spaces().layout.active.field == ColorField([Tint(52, 0.92)]))
+        #expect(spaces().layout.folders.isEmpty)
+
+        try write(#"{"spaces":[{"name":"Home","symbol":"SUN","id":"home"}],"activeId":"home","folders":[{"name":"News","spaceId":"home","id":"news"}],"pins":[{"url":"u","title":"t","spaceId":"home","id":"p","name":"Mine","folderId":"news"}]}"#)
+
+        #expect(spaces().layout.folders == [PinFolder("News", spaceId: "home", id: "news")])
+        #expect(spaces().layout.pins(inside: PinFolder("News", spaceId: "home", id: "news")).map(\.name) == ["Mine"])
     }
 
     @Test func observersHearOfChangesOnly() {

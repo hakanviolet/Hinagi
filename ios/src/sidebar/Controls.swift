@@ -4,6 +4,7 @@
 
 import Common
 import HinagiKit
+import SiteImageView
 import UIKit
 
 enum Sizes {
@@ -109,6 +110,40 @@ final class IconButton: UIButton {
     private func update() {
         tintColor = isEnabled ? tint : tint.withAlphaComponent(tint.cgColor.alpha * 0.35)
         backgroundColor = isHighlighted ? tint.withAlphaComponent(0.1) : .clear
+    }
+}
+
+/// Stands for the other page of a split view, where that is in another part of the sidebar.
+final class PartnerSign: UIStackView {
+    private let symbol = UIImageView(image: UIImage(systemName: "rectangle.split.2x1"))
+    private let icon = FaviconImageView(frame: .zero)
+    private var iconUrl: String?
+
+    init(hasSymbol: Bool) {
+        super.init(frame: .zero)
+        spacing = 4
+        alignment = .center
+        isUserInteractionEnabled = false
+        symbol.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12, weight: .medium)
+        symbol.setContentHuggingPriority(.required, for: .horizontal)
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 14),
+            icon.heightAnchor.constraint(equalToConstant: 14),
+        ])
+        if hasSymbol { addArrangedSubview(symbol) }
+        addArrangedSubview(icon)
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func show(_ partner: Partner?, scheme: Scheme) {
+        isHidden = partner == nil
+        symbol.tintColor = UIColor(scheme.inkMuted)
+        guard let partner, partner.iconUrl != iconUrl else { return }
+        iconUrl = partner.iconUrl
+        icon.setFavicon(FaviconImageViewModel(siteURLString: partner.iconUrl, faviconCornerRadius: 3.5))
     }
 }
 

@@ -16,6 +16,8 @@ public struct OpenTab: Hashable, Sendable {
         self.url = url
         self.isAsleep = isAsleep
     }
+
+    fileprivate var label: String { title.isEmpty ? siteLabel(url) : title }
 }
 
 /// What can be done with an entry about having two pages on screen.
@@ -24,11 +26,22 @@ public enum SplitChoice: Hashable, Sendable {
     case close
 }
 
-/// A line in the sidebar: an open tab, a pinned site, or both at once.
+/// What an entry has to know about the other page of a split view.
+public struct Partner: Hashable, Sendable {
+    /// The key of its entry, wherever that is.
+    public let key: String
+    public let title: String
+    public let iconUrl: String
+    /// Whether it is the page at the top, or at the start of a window that is wider than it is high.
+    public let isFirst: Bool
+    public let isSelected: Bool
+}
+
+/// An open tab, a pinned site, or both at once.
 public struct Entry: Hashable, Sendable {
     /// The tab behind it, nil for a pinned site that is not open.
-    public let tabId: String?
-    public let pinId: String?
+    public private(set) var tabId: String?
+    public private(set) var pinId: String?
     public let title: String
     public let url: String
     /// The address whose icon it shows. A pinned site keeps its own, wherever it was navigated to.
@@ -42,17 +55,30 @@ public struct Entry: Hashable, Sendable {
     public let isAway: Bool
     /// Nil if there is nothing to choose, as for the page that is alone on screen.
     public let split: SplitChoice?
+    /// The folder a pinned site is in, if any.
+    public let folderId: String?
+    /// The page it shares the screen with whenever one of them is opened.
+    public let partner: Partner?
 
     /// Whether it is on screen next to the selected tab.
-    public var isBeside: Bool { split == .close && !isSelected }
+    public var isBeside: Bool { partner?.isSelected == true }
+
+    public var isOnScreen: Bool { isSelected || isBeside }
 
     /// Tells entries apart, also when a pinned site is opened or closed.
     public var key: String { pinId ?? tabId ?? "" }
 
-    fileprivate init(_ tab: OpenTab, selectedId: String?, split: SplitChoice?) {
+    /// The same entry once it has become a pinned site or an ordinary tab.
+    public func moved(tabId: String?, pinId: String?) -> Entry {
+        var copy = self
+        (copy.tabId, copy.pinId) = (tabId, pinId)
+        return copy
+    }
+
+    fileprivate init(_ tab: OpenTab, selectedId: String?, split: SplitChoice?, partner: Partner?) {
         tabId = tab.id
         pinId = nil
-        title = tab.title.isEmpty ? siteLabel(tab.url) : tab.title
+        title = tab.label
         url = tab.url
         iconUrl = tab.url
         isEssential = false
@@ -60,13 +86,14 @@ public struct Entry: Hashable, Sendable {
         isAsleep = tab.isAsleep
         isAway = false
         self.split = split
+        folderId = nil
+        self.partner = partner
     }
 
-    fileprivate init(_ pin: Pin, tab: OpenTab?, selectedId: String?, split: SplitChoice?) {
-        let title = tab?.title ?? pin.title
+    fileprivate init(_ pin: Pin, tab: OpenTab?, selectedId: String?, split: SplitChoice?, partner: Partner?) {
         tabId = tab?.id
         pinId = pin.id
-        self.title = title.isEmpty ? siteLabel(tab?.url ?? pin.url) : title
+        title = pin.name ?? tab?.label ?? (pin.title.isEmpty ? siteLabel(pin.url) : pin.title)
         url = tab?.url ?? pin.url
         iconUrl = pin.url
         isEssential = pin.isEssential
@@ -74,13 +101,66 @@ public struct Entry: Hashable, Sendable {
         isAsleep = tab?.isAsleep ?? true
         isAway = tab.map { !isSamePage($0.url, pin.url) } ?? false
         self.split = split
+        folderId = pin.folderId
+        self.partner = partner
     }
 }
 
-/// Where an entry that was picked up can be let go.
+/// What stands together in a list: one entry, or two that share the screen.
+public struct Line: Hashable, Sendable {
+    /// From top to bottom, the way the pages are.
+    public let entries: [Entry]
+    /// The one of them that comes first in the list. It decides where both of them are.
+    public let anchor: Entry
+
+    public var isPair: Bool { entries.count > 1 }
+
+    public var key: String { anchor.key }
+
+    public init(_ entry: Entry) {
+        entries = [entry]
+        anchor = entry
+    }
+
+    private init(_ entry: Entry, with partner: Entry, isFirst: Bool) {
+        entries = isFirst ? [entry, partner] : [partner, entry]
+        anchor = entry
+    }
+
+    /// Brings those together that share the screen, as far as both are in this list.
+    static func of(_ entries: [Entry]) -> [Line] {
+        let byKey = Dictionary(entries.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        var done: Set<String> = []
+        return entries.compactMap { entry in
+            if done.contains(entry.key) { return nil }
+            guard let partner = entry.partner, let other = byKey[partner.key] else { return Line(entry) }
+            done.insert(partner.key)
+            return Line(entry, with: other, isFirst: !partner.isFirst)
+        }
+    }
+}
+
+/// A folder and the sites in it.
+public struct FolderEntries: Hashable, Sendable {
+    public let folder: PinFolder
+    /// How many sites are in it, whether they show or not.
+    public let count: Int
+    /// What it shows. A closed folder only keeps the pages on screen in view.
+    public let lines: [Line]
+
+    init(_ folder: PinFolder, _ entries: [Entry]) {
+        self.folder = folder
+        count = entries.count
+        lines = Line.of(folder.isOpen ? entries : entries.filter(\.isOnScreen))
+    }
+}
+
+/// Where a line that was picked up can be let go.
 public enum Slot: Hashable, Sendable {
     case beside(Entry, below: Bool)
-    /// After the last pinned site, also when there is none yet.
+    /// In a folder, as the first site there or as the last.
+    case inside(folderId: String, first: Bool)
+    /// After the last pinned site that is in no folder, also when there is none yet.
     case pinned
     /// Before the first tab, also when there is none.
     case tabs
@@ -97,46 +177,98 @@ public struct SpaceEntries: Hashable, Sendable {
         case tabs
     }
 
+    /// A row of the pinned section.
+    public enum Row: Hashable, Sendable {
+        case folder(FolderEntries)
+        /// A line in the folder above it, or in none.
+        case line(Line, folderId: String?)
+
+        /// Tells rows apart, also those of a Space and its folders.
+        public var key: String {
+            switch self {
+            case .folder(let entries): entries.folder.id
+            case .line(let line, _): line.key
+            }
+        }
+
+        fileprivate var line: Line? {
+            if case .line(let line, _) = self { line } else { nil }
+        }
+    }
+
     public let space: Space
-    public let pinned: [Entry]
-    public let tabs: [Entry]
+    public let folders: [FolderEntries]
+    /// What is pinned and in no folder.
+    public let pinned: [Line]
+    public let tabs: [Line]
+    /// The folders with what they show, and then everything else that is pinned.
+    public let rows: [Row]
 
-    public init(space: Space, pinned: [Entry] = [], tabs: [Entry]) {
+    public init(space: Space, folders: [FolderEntries] = [], pinned: [Entry] = [], tabs: [Entry]) {
         self.space = space
-        self.pinned = pinned
-        self.tabs = tabs
+        self.folders = folders
+        self.pinned = Line.of(pinned)
+        self.tabs = Line.of(tabs)
+        rows = folders.flatMap { entries in
+            [.folder(entries)] + entries.lines.map { .line($0, folderId: entries.folder.id) }
+        } + self.pinned.map { .line($0, folderId: nil) }
     }
 
-    public func count(in section: Section) -> Int {
+    /// Everything that can be picked up, apart from folders.
+    public var lines: [Line] { rows.compactMap(\.line) + tabs }
+
+    /// The slot that `line` lands in when it becomes the given row of a section. Rows are counted without it.
+    public func slot(for line: Line, in section: Section, at row: Int) -> Slot {
         switch section {
-        case .name: 1
-        case .pinned: pinned.count
-        case .middle: 2
-        case .tabs: tabs.count
-        }
-    }
-
-    public func entry(in section: Section, at row: Int) -> Entry? {
-        let entries = section == .pinned ? pinned : section == .tabs ? tabs : []
-        return entries.indices.contains(row) ? entries[row] : nil
-    }
-
-    /// The slot that `entry` lands in when it becomes the given row of a section. Rows are counted without it.
-    public func slot(for entry: Entry, in section: Section, at row: Int) -> Slot {
-        switch section {
-        case .name: slot(for: entry, among: pinned, at: 0, otherwise: .pinned)
-        case .pinned: slot(for: entry, among: pinned, at: row, otherwise: .pinned)
+        case .name: slot(for: line, amongRowsAt: 0)
+        case .pinned: slot(for: line, amongRowsAt: row)
         // Only what is let go below the button for a new tab becomes one.
-        case .middle where row < 2: slot(for: entry, among: pinned, at: pinned.count, otherwise: .pinned)
-        case .middle: slot(for: entry, among: tabs, at: 0, otherwise: .tabs)
-        case .tabs: slot(for: entry, among: tabs, at: row, otherwise: .tabs)
+        case .middle where row < 2: slot(for: line, among: pinned, at: pinned.count, otherwise: .pinned)
+        case .middle: slot(for: line, among: tabs, at: 0, otherwise: .tabs)
+        case .tabs: slot(for: line, among: tabs, at: row, otherwise: .tabs)
         }
     }
 
-    private func slot(for entry: Entry, among entries: [Entry], at row: Int, otherwise empty: Slot) -> Slot {
-        let others = entries.filter { $0.key != entry.key }
-        if others.indices.contains(row) { return .beside(others[row], below: false) }
-        return others.last.map { .beside($0, below: true) } ?? empty
+    private func slot(for line: Line, among lines: [Line], at row: Int, otherwise empty: Slot) -> Slot {
+        let others = lines.filter { $0.key != line.key }
+        if others.indices.contains(row) { return .beside(others[row].anchor, below: false) }
+        return others.last.map { .beside($0.anchor, below: true) } ?? empty
+    }
+
+    private func slot(for line: Line, amongRowsAt row: Int) -> Slot {
+        let others = rows.filter { $0.key != line.key }
+        let row = min(max(row, 0), others.count)
+        switch row > 0 ? others[row - 1] : nil {
+        case .folder(let entries) where entries.folder.isOpen:
+            return .inside(folderId: entries.folder.id, first: true)
+        // Below the last site of a folder is still inside of it.
+        case .line(let above, _?):
+            return .beside(above.anchor, below: true)
+        case .line(let above, nil) where row == others.count:
+            return .beside(above.anchor, below: true)
+        case .line, .folder, nil:
+            // No site can be between folders, so it goes to the first place below all of them.
+            let below = others[row...].lazy.compactMap { row in
+                if case .line(let line, nil) = row { line } else { nil }
+            }.first
+            return below.map { .beside($0.anchor, below: false) } ?? .pinned
+        }
+    }
+
+    /// The folder that a folder lands next to when it becomes the given row of a section. Rows are counted without it.
+    /// Nil if it is the only one.
+    public func place(forFolder folderId: String, in section: Section, at row: Int) -> (targetId: String, below: Bool)? {
+        let others = rows.filter { $0.key != folderId }
+        let row = switch section {
+        case .name: 0
+        case .pinned: min(max(row, 0), others.count)
+        case .middle, .tabs: others.count
+        }
+        func folder(_ row: Row) -> String? {
+            if case .folder(let entries) = row { entries.folder.id } else { nil }
+        }
+        if let next = others[row...].lazy.compactMap(folder).first { return (next, false) }
+        return others.compactMap(folder).last.map { ($0, true) }
     }
 }
 
@@ -155,26 +287,42 @@ public struct SidebarModel: Hashable, Sendable {
     ///   - selectedId: The tab on screen, or nil if there is no page on it.
     public init(layout: Layout, tabs: [OpenTab], privateTabs: [OpenTab], selectedId: String?, isPrivate: Bool) {
         let open = Dictionary(tabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let hidden = Dictionary(privateTabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let pinnedIds = Set(layout.pins.compactMap(\.tabId))
-        let onScreen = (isPrivate ? privateTabs : tabs).map(\.id)
-        let split = layout.split(of: selectedId).flatMap { split in
-            onScreen.contains(split.first) && onScreen.contains(split.second) ? split : nil
+        func partner(of tabId: String?) -> Partner? {
+            guard let tabId, let split = layout.split(of: tabId),
+                  let tab = (hidden[tabId] == nil ? open : hidden)[split.partner(of: tabId)]
+            else { return nil }
+            let pin = layout.pin(of: tab.id)
+            return Partner(
+                key: pin?.id ?? tab.id,
+                title: pin?.name ?? tab.label,
+                iconUrl: pin?.url ?? tab.url,
+                isFirst: tab.id == split.first,
+                isSelected: tab.id == selectedId
+            )
         }
-        func choice(_ tabId: String?) -> SplitChoice? {
-            guard let selectedId else { return nil }
-            if let tabId, split?.contains(tabId) == true { return .close }
-            return tabId == selectedId ? nil : .open
+        func choice(_ tabId: String?, _ partner: Partner?) -> SplitChoice? {
+            if partner != nil { return .close }
+            return selectedId == nil || tabId == selectedId ? nil : .open
         }
-        func entry(_ tab: OpenTab) -> Entry { Entry(tab, selectedId: selectedId, split: choice(tab.id)) }
+        func entry(_ tab: OpenTab) -> Entry {
+            let partner = partner(of: tab.id)
+            return Entry(tab, selectedId: selectedId, split: choice(tab.id, partner), partner: partner)
+        }
         func entry(_ pin: Pin) -> Entry {
             let tab = pin.tabId.flatMap { open[$0] }
-            return Entry(pin, tab: tab, selectedId: selectedId, split: choice(tab?.id))
+            let partner = partner(of: tab?.id)
+            return Entry(pin, tab: tab, selectedId: selectedId, split: choice(tab?.id, partner), partner: partner)
         }
 
         spaces = layout.spaces.map { space in
             SpaceEntries(
                 space: space,
-                pinned: layout.pins(in: space.id).map { entry($0) },
+                folders: layout.folders(in: space.id).map { folder in
+                    FolderEntries(folder, layout.pins(inside: folder).map { entry($0) })
+                },
+                pinned: layout.loosePins(in: space.id).map { entry($0) },
                 // The tab opened last is on top, right below the button that opened it.
                 tabs: tabs.reversed()
                     .filter { !pinnedIds.contains($0.id) && layout.homes[$0.id] == space.id }

@@ -15,7 +15,24 @@ concurrency:
   group: testflight
 
 jobs:
+  # Building takes a while. It would be a pity to hear only afterwards that Apple does not want the key.
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ask Apple about the key
+        env:
+          KEY: ${{ secrets.APPSTORE_KEY }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: ios/scripts/appstore.py check
+
   build:
+    needs: key
     runs-on: xcode-27
     timeout-minutes: 120
     env:
@@ -80,6 +97,6 @@ jobs:
           KEY_FILE: ${{ runner.temp }}/key.p8
         run: |
           tar -xzf ios/build/archive.tar.gz -C ios/build
-          (umask 077; printf '%s\n' "$KEY" > "$KEY_FILE")
+          (umask 077; ios/scripts/appstore.py key > "$KEY_FILE")
           trap 'rm -f "$KEY_FILE"' EXIT
           ios/scripts/testflight.sh send

@@ -35,6 +35,9 @@ elif [ "${1:-}" != send ]; then
 fi
 
 : "${KEY_FILE:?}" "${KEY_ID:?}" "${ISSUER_ID:?}"
+# Copying them easily adds a space.
+KEY_ID=${KEY_ID//[[:space:]]/}
+ISSUER_ID=${ISSUER_ID//[[:space:]]/}
 cat >build/export.plist <<END
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

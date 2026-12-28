@@ -35,6 +35,9 @@ elif [ "${1:-}" != send ]; then
 fi
 
 : "${KEY_FILE:?}" "${KEY_ID:?}" "${ISSUER_ID:?}"
+# Copying them easily adds a space.
+KEY_ID=${KEY_ID//[[:space:]]/}
+ISSUER_ID=${ISSUER_ID//[[:space:]]/}
 cat >build/export.plist <<END
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -54,7 +57,7 @@ cat >build/export.plist <<END
 </plist>
 END
 rm -rf build/signed
-xcodebuild -exportArchive \
+if ! xcodebuild -exportArchive \
     -archivePath "$archive" \
     -exportOptionsPlist build/export.plist \
     -exportPath build/signed \
@@ -62,6 +65,12 @@ xcodebuild -exportArchive \
     -authenticationKeyPath "$(cd "$(dirname "$KEY_FILE")" && pwd)/$(basename "$KEY_FILE")" \
     -authenticationKeyID "$KEY_ID" \
     -authenticationKeyIssuerID "$ISSUER_ID"
+then
+    # What Xcode says about this leads astray.
+    echo "If it says \"Authentication failed\" although appstore.py accepts the key, one of the identifiers is not in the" \
+        "App Group yet, see appstore.py." >&2
+    exit 1
+fi
 
 # Xcode leaves out what the profile does not allow. Better to hear about that here than to find passwords missing later.
 rm -rf build/unpacked
@@ -73,7 +82,9 @@ for bundle in "$signed"/PlugIns/*.appex "$signed"; do
     allowed "$bundle" >build/signed.plist
     python3 - "$(basename "$bundle")" <<'END'
 import plistlib, sys
-wanted, signed = (plistlib.load(open(f"build/{name}.plist", "rb")) for name in ("wanted", "signed"))
+wanted, signed = (
+    plistlib.loads(open(f"build/{name}.plist", "rb").read() or plistlib.dumps({})) for name in ("wanted", "signed")
+)
 missing = [key for key, value in wanted.items() if signed.get(key) != value]
 if missing:
     sys.exit(f"{sys.argv[1]} was signed without {', '.join(missing)}")

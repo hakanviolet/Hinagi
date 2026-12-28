@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "engine/firefox-ios"
 FORK = json.loads((ROOT / "fork.json").read_text())
 
-# By the end of the bundle's identifier. The other extensions share one file.
+# By the end of the bundle's identifier. The other extensions share one file. ActionExtension only hands an address to the
+# app, so it gets to see nothing of what the app keeps.
 FILES = {
     "": "Client/Entitlements/FirefoxApplication.entitlements",
     ".CredentialProvider": "CredentialProvider/CredentialProviderFirefox.entitlements",
@@ -32,8 +33,10 @@ def main():
     identifier = plistlib.loads((Path(bundle) / "Info.plist").read_bytes())["CFBundleIdentifier"]
     if not (identifier + ".").startswith(FORK["bundleId"] + "."):
         sys.exit(f"entitlements.py: {identifier} is not a part of {FORK['bundleId']}")
-    file = APP / FILES.get(identifier.removeprefix(FORK["bundleId"]), SHARED)
-    wanted = {key: filled(value, team) for key, value in plistlib.loads(file.read_bytes()).items()}
+    part = identifier.removeprefix(FORK["bundleId"])
+    file = APP / FILES.get(part, SHARED)
+    allowed = {} if part == ".ActionExtension" else plistlib.loads(file.read_bytes())
+    wanted = {key: filled(value, team) for key, value in allowed.items()}
     # Apple has to agree to this one first, and without its consent the app could not be signed at all.
     if not FORK["mayBeDefaultBrowser"]:
         wanted.pop("com.apple.developer.web-browser", None)

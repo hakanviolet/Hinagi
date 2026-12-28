@@ -18,7 +18,6 @@ import json
 import re
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,8 +29,10 @@ NIMBUS = "https://raw.githubusercontent.com/mozilla/application-services/{}/comp
 
 
 def read(url):
-    with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read()
+    """GitHub is too busy now and then, so this tries for about a minute."""
+    command = ["curl", "--fail", "--location", "--silent", "--show-error", "--retry", "6", "--connect-timeout", "20", url]
+    result = subprocess.run(command, stdout=subprocess.PIPE)
+    return result.stdout if result.returncode == 0 else sys.exit(f"error: cannot download {url}")
 
 
 def checked(version):

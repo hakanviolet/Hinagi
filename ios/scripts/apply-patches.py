@@ -16,7 +16,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,8 +34,12 @@ def firefox_of_patches():
 def download(firefox):
     path = ROOT / "downloads" / f"firefox-ios-{firefox['version']}.tar.gz"
     if not path.exists():
-        with urllib.request.urlopen(firefox["source"], timeout=60) as response:
-            path.write_bytes(response.read())
+        part = path.with_name(path.name + ".part")
+        subprocess.run(
+            ["curl", "--fail", "--location", "--silent", "--show-error", "--retry", "6", "--output", part, firefox["source"]],
+            check=True,
+        )
+        part.rename(path)
     if hashlib.sha256(path.read_bytes()).hexdigest() != firefox["sha256"]:
         sys.exit(f"{path} is not what fork.json says")
     return path

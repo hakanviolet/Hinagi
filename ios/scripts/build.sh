@@ -24,14 +24,23 @@ elif [ "${1:-build}" = gestures ]; then
 else
     action=(build)
 fi
+project=(
+    -project engine/firefox-ios/Client.xcodeproj
+    -scheme Fennec
+    -derivedDataPath build/derived
+    -skipMacroValidation
+    -skipPackagePluginValidation
+)
+# Downloads break off now and then. What is there already is not fetched again.
+for attempt in 1 2 3; do
+    ! xcodebuild -resolvePackageDependencies "${project[@]}" >build/packages.log 2>&1 || break
+    tail -5 build/packages.log
+    [ "$attempt" != 3 ] || exit 1
+done
 xcodebuild "${action[@]}" \
-    -project engine/firefox-ios/Client.xcodeproj \
-    -scheme Fennec \
+    "${project[@]}" \
     -configuration Debug \
     -destination "${DESTINATION:-generic/platform=iOS Simulator}" \
-    -derivedDataPath build/derived \
-    -skipMacroValidation \
-    -skipPackagePluginValidation \
     ARCHS=arm64 \
     COMPILER_INDEX_STORE_ENABLE=NO \
     CODE_SIGN_STYLE=Manual \

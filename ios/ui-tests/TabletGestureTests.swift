@@ -73,13 +73,16 @@ final class TabletGestureTests: XCTestCase {
     func testWindowsHaveTheirOwnTabs() throws {
         try start()
         openLink("Open in new window")
-        // The home page lists visited sites by name too, so this goes by what only a tab has.
-        // Until the page is there its tab goes by the address.
-        let names = ["Example Domains", "https://iana.org/help/example-domains", "https://iana.org/domains/example"]
-        wait(for: 60) { self.app.buttons["iana.org"].exists && names.contains { self.isInFront("Close \($0)") } }
+        // The home page lists visited sites by name too, so this goes by what only a tab has. Until the page is there its
+        // tab goes by the address.
+        let hasLink = NSPredicate(format: "label == 'Close Example Domains' OR label BEGINSWITH 'Close https://iana.org'")
+        let new = app.windows.containing(hasLink).firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: 60))
+        _ = new.links["Domains"].waitForExistence(timeout: 60)
         picture("new-window")
-        XCTAssertFalse(isInFront("Close Example Domain"))
-        XCTAssertFalse(app.buttons["example.com"].exists)
+        XCTAssertTrue(new.buttons["iana.org"].exists)
+        // The old window is still there, behind this one.
+        XCTAssertFalse(new.buttons["Close Example Domain"].exists)
     }
 
     // MARK: - Steps

@@ -2,15 +2,21 @@ name: iOS
 
 on:
   push:
-    paths: ["ios/**", "!ios/**.md", .github/workflows/ios.yml]
+    paths: ["ios/**", "!ios/**.md", .github/workflows/ios.yml, ".github/actions/prepare-ios/**"]
   workflow_dispatch:
+  # firefox-ios.yml tries new versions of Firefox with this. Its artifact "move" holds what is different then.
+  workflow_call:
+    inputs:
+      move:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
   # A new commit does not stop the build of the one before, its pictures are wanted as well.
-  group: ios-${{ github.sha }}
+  group: ios-${{ inputs.move && github.run_id || github.sha }}
 
 jobs:
   simulator:
@@ -21,8 +27,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Unpack Firefox and apply the patches
-        run: ios/scripts/bootstrap.sh
+      - uses: ./.github/actions/prepare-ios
+        with:
+          move: ${{ inputs.move }}
 
       # The first start takes minutes, which may as well pass while the app is built.
       - name: Start the simulator
@@ -68,8 +75,9 @@ jobs:
       - name: Test the colours and the Spaces
         run: swift test --package-path ios/HinagiKit
 
-      - name: Unpack Firefox and apply the patches
-        run: ios/scripts/bootstrap.sh
+      - uses: ./.github/actions/prepare-ios
+        with:
+          move: ${{ inputs.move }}
 
       - name: Test the app
         env:
@@ -93,8 +101,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Unpack Firefox and apply the patches
-        run: ios/scripts/bootstrap.sh
+      - uses: ./.github/actions/prepare-ios
+        with:
+          move: ${{ inputs.move }}
 
       # Otherwise the tests give up while the iPad is still busy with its first start.
       - name: Start the simulator
@@ -133,8 +142,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Unpack Firefox and apply the patches
-        run: ios/scripts/bootstrap.sh
+      - uses: ./.github/actions/prepare-ios
+        with:
+          move: ${{ inputs.move }}
 
       - name: Build for real devices
         env:

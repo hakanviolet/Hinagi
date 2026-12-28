@@ -78,10 +78,12 @@ def texts():
     for path in APP.rglob("*.strings"):
         if "firefox-ios-tests" in path.parts:
             continue
-        old = path.read_text()
+        # Some of Mozilla's tools save these as UTF-16, which starts with a mark of its own.
+        encoding = "utf-16" if path.read_bytes()[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8"
+        old = path.read_text(encoding)
         new = entry.sub(lambda match: match[1] + renamed(match[2]) + match[3], old)
         if new != old:
-            path.write_text(new)
+            path.write_text(new, encoding)
 
     # The English texts stand in the code. Keys and tables are left alone, the translations are found by them.
     strings = APP / "Shared/Strings.swift"

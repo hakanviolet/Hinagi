@@ -3,9 +3,9 @@ name: Tests
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", LICENSE, "docs/**", .github/workflows/release.yml, .github/workflows/firefox.yml]
+    paths-ignore: ["**.md", LICENSE, "docs/**", .github/workflows/release.yml, .github/workflows/firefox.yml, .github/workflows/firefox-ios.yml]
   pull_request:
-    paths-ignore: ["**.md", LICENSE, "docs/**", .github/workflows/release.yml, .github/workflows/firefox.yml]
+    paths-ignore: ["**.md", LICENSE, "docs/**", .github/workflows/release.yml, .github/workflows/firefox.yml, .github/workflows/firefox-ios.yml]
   workflow_dispatch:
 
 permissions:

@@ -50,10 +50,7 @@ git -C engine.part tag pristine
 mv engine.part engine
 
 echo "patching"
-find patches -name '*.patch' | sort | while read -r patch; do
-    git -C engine apply "../$patch" || { echo "does not fit: $patch" >&2; exit 1; }
-done
-git -C engine add --all --intent-to-add
+python3 scripts/apply-patches.py
 
 # The scripts that run inside of web pages are not part of the source, they are put together with Node.
 echo "building the scripts for web pages"

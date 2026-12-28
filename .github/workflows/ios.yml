@@ -151,7 +151,6 @@ jobs:
               codesign --display --entitlements - "$bundle"
           done
           du -sh "$app"
-          xcrun altool --help 2>&1 | grep -i 'upload\|apiKey\|p8' || true
 
       - name: Keep the log
         if: failure()

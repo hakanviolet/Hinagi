@@ -81,9 +81,5 @@ print(f"{sys.argv[1]} may do what it should")
 END
 done
 
-# altool looks for the key under this name.
-keys=$(mktemp -d)
-trap 'rm -rf "$keys"' EXIT
-cp "$KEY_FILE" "$keys/AuthKey_$KEY_ID.p8"
-API_PRIVATE_KEYS_DIR=$keys xcrun altool --upload-app --type ios --file build/signed/*.ipa \
-    --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+xcrun altool --upload-package build/signed/*.ipa \
+    --api-key "$KEY_ID" --api-issuer "$ISSUER_ID" --p8-file-path "$KEY_FILE"

@@ -191,7 +191,7 @@ final class TabletGestureTests: XCTestCase {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
             forDuration: delay,
             thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
-            withVelocity: 100,
+            withVelocity: XCUIGestureVelocity(rawValue: 100),
             thenHoldForDuration: 3
         )
     }

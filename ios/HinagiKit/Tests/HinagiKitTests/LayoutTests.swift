@@ -216,4 +216,71 @@ final class LayoutTests: XCTestCase {
         XCTAssertNil(Space("Home", symbol: "SUN", id: id.uuidString).jar)
         XCTAssertEqual(Space("Home", symbol: "SUN", ownLogins: true, id: id.uuidString).jar, id)
     }
+
+    // MARK: - Folders
+
+    private func pin(_ id: String, _ spaceId: String?, _ folderId: String? = nil, tabId: String? = nil) -> Pin {
+        Pin(url: id, title: id, spaceId: spaceId, tabId: tabId, folderId: folderId, id: id)
+    }
+
+    private lazy var filed = Layout(
+        spaces: [home, work, trip],
+        activeId: "home",
+        pins: [
+            pin("loose", "home"), pin("soup", "home", "food"), pin("paper", "home", "news", tabId: "tab"), pin("mail", nil),
+            pin("radio", "home", "news"), pin("lost", "home", "gone"),
+        ],
+        folders: [
+            PinFolder("News", spaceId: "home", id: "news"), PinFolder("Food", spaceId: "home", id: "food"),
+            PinFolder("Job", spaceId: "work", id: "job"),
+        ]
+    )
+
+    func testWhatIsInFoldersComesBeforeWhatIsInNone() {
+        XCTAssertEqual(filed.pins(in: "home").map(\.id), ["paper", "radio", "soup", "loose", "lost"])
+        XCTAssertEqual(filed.loosePins(in: "home").map(\.id), ["loose", "lost"])
+        XCTAssertEqual(filed.inOrder(["tab"]), ["tab"])
+    }
+
+    func testASiteGoesIntoAFolderAndOutAgain() {
+        func pinned(_ layout: Layout) -> [String] { layout.pins(in: "home").map(\.id) }
+
+        XCTAssertEqual(pinned(filed.puttingPin("loose", inside: "news")), ["paper", "radio", "loose", "soup", "lost"])
+        XCTAssertEqual(
+            pinned(filed.puttingPin("loose", inside: "news", first: true)), ["loose", "paper", "radio", "soup", "lost"]
+        )
+        XCTAssertEqual(pinned(filed.puttingPin("paper", inside: nil)), ["radio", "soup", "loose", "lost", "paper"])
+        XCTAssertEqual(filed.puttingPin("loose", inside: "gone"), filed)
+        XCTAssertEqual(pinned(filed.placingPin("loose", at: "paper", below: true)), ["paper", "loose", "radio", "soup", "lost"])
+        XCTAssertEqual(pinned(filed.placingPin("paper", at: "loose", below: true)), ["radio", "soup", "loose", "paper", "lost"])
+    }
+
+    func testASiteLeavesItsFolderWhenItLeavesTheSpace() {
+        func folder(_ layout: Layout) -> String? { layout.pins.first { $0.id == "paper" }?.folderId }
+
+        XCTAssertNil(folder(filed.filingPin("paper", in: "work")))
+        XCTAssertNil(folder(filed.filingPin("paper", in: nil)))
+        XCTAssertNil(folder(filed.movingTab("tab", to: "work")))
+        XCTAssertEqual(folder(filed.movingTab("tab", to: "home")), "news")
+    }
+
+    func testWithoutItsFolderASiteStaysPinned() {
+        let result = filed.removingFolder("news")
+
+        XCTAssertEqual(result.folders.map(\.id), ["food", "job"])
+        XCTAssertEqual(result.pins(in: "home").map(\.id), ["soup", "paper", "radio", "loose", "lost"])
+        XCTAssertEqual(result.removingFolder("news"), result)
+    }
+
+    func testFoldersTradePlacesWithinTheirSpace() {
+        XCTAssertEqual(filed.placingFolder("news", at: "food", below: true).folders.map(\.id), ["food", "news", "job"])
+        XCTAssertEqual(filed.placingFolder("food", at: "news", below: false).folders.map(\.id), ["food", "news", "job"])
+        XCTAssertEqual(filed.placingFolder("news", at: "job", below: true), filed)
+        XCTAssertEqual(filed.placingFolder("news", at: "news", below: true), filed)
+    }
+
+    func testFoldersGoWithTheirSpace() {
+        XCTAssertEqual(filed.removingSpace("work").folders.map(\.id), ["news", "food"])
+        XCTAssertEqual(filed.adding(PinFolder("Lost", spaceId: "gone")), filed)
+    }
 }

@@ -50,12 +50,12 @@ final class Essentials: UIView, UIDropInteractionDelegate {
     // MARK: - UIDropInteractionDelegate
 
     func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: any UIDropSession) -> UIDropProposal {
-        UIDropProposal(operation: session.localDragSession?.items.first?.localObject is Entry ? .move : .cancel)
+        UIDropProposal(operation: session.localDragSession?.items.first?.localObject is Line ? .move : .cancel)
     }
 
     func dropInteraction(_ interaction: UIDropInteraction, performDrop session: any UIDropSession) {
-        guard let entry = session.localDragSession?.items.first?.localObject as? Entry else { return }
-        sidebar.pin(entry, essential: true)
+        guard let line = session.localDragSession?.items.first?.localObject as? Line else { return }
+        line.entries.forEach { sidebar.pin($0, essential: true) }
     }
 }
 
@@ -88,10 +88,20 @@ private final class Tile: UIControl {
             icon.centerXAnchor.constraint(equalTo: centerXAnchor),
             icon.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
+        let partner = PartnerSign(hasSymbol: false)
+        partner.show(entry.partner, scheme: scheme)
+        partner.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(partner)
+        NSLayoutConstraint.activate([
+            partner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -5),
+            partner.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5),
+        ])
         addAction(UIAction { _ in sidebar.open(entry) }, for: .touchUpInside)
         isContextMenuInteractionEnabled = true
         isAccessibilityElement = true
         accessibilityLabel = entry.title
+        // The icon of the other page says this, but not to everyone.
+        accessibilityValue = entry.partner.map { Words.splitWith.text($0.title) }
         accessibilityTraits = entry.isSelected ? [.button, .selected] : .button
     }
 

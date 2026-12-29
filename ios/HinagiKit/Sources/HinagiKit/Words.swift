@@ -40,13 +40,24 @@ public enum Words: String, CaseIterable, Sendable {
     case essentialAdd = "entry.essential.add"
     case essentialRemove = "entry.essential.remove"
     case moveToSpace = "entry.move"
+    case rename = "entry.rename"
     case duplicate = "entry.duplicate"
     case copyLink = "entry.copy"
     case share = "entry.share"
     case split = "entry.split"
     case splitEnd = "entry.split.end"
+    /// Takes the title of the other tab.
+    case splitWith = "entry.split.with"
     case windowMove = "entry.window.move"
     case cancel
+
+    // Folders
+    case folderNew = "folder.new"
+    case folderMove = "folder.move"
+    case folderLeave = "folder.leave"
+    case folderRemove = "folder.remove"
+    case folderOpen = "folder.open"
+    case folderClosed = "folder.closed"
 
     // Spaces
     case spaceAdd = "space.add"

@@ -41,10 +41,17 @@
 "entry.essential.add" = "Add to Essentials";
 "entry.essential.remove" = "Remove from Essentials";
 "entry.move" = "Move to Space";
+"entry.rename" = "Rename";
 "entry.duplicate" = "Duplicate";
 "entry.copy" = "Copy link";
 "entry.share" = "Share";
 "cancel" = "Cancel";
+"folder.new" = "New folder";
+"folder.move" = "Move to folder";
+"folder.leave" = "Take out of folder";
+"folder.remove" = "Remove folder, keep sites";
+"folder.open" = "Open";
+"folder.closed" = "Closed";
 "space.add" = "New Space";
 "space.menu" = "Options for %@";
 "space.move.back" = "Move left";
@@ -75,6 +82,7 @@
 "peek.close" = "Close";
 "entry.split" = "Open in split view";
 "entry.split.end" = "Close split view";
+"entry.split.with" = "In split view with %@";
 "entry.window.move" = "Move to new window";
 "split.menu" = "Split view options";
 "split.swap" = "Swap pages";

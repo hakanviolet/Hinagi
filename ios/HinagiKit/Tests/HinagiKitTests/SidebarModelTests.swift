@@ -37,11 +37,11 @@ final class SidebarModelTests: XCTestCase {
         XCTAssertEqual(model.spaces[0].pinned.map(\.key), ["p-docs", "p-news"])
         XCTAssertEqual(model.spaces[0].tabs.map(\.key), ["b", "a"], "the newest tab comes first")
         XCTAssertEqual(model.active.tabs.map(\.key), ["c"])
-        XCTAssertTrue(model.active.tabs[0].isSelected)
+        XCTAssertTrue(model.active.tabs[0].anchor.isSelected)
     }
 
     func testAPinnedSiteThatIsNotOpenIsAsleep() {
-        let pinned = model(layout, []).spaces[0].pinned
+        let pinned = model(layout, []).spaces[0].pinned.map(\.anchor)
 
         XCTAssertNil(pinned[1].tabId)
         XCTAssertTrue(pinned[1].isAsleep)
@@ -70,13 +70,14 @@ final class SidebarModelTests: XCTestCase {
         let entries = model(layout, [tab("a"), tab("b"), tab("c")]).spaces[0]
         let (b, a, docs, news) = (entries.tabs[0], entries.tabs[1], entries.pinned[0], entries.pinned[1])
 
-        XCTAssertEqual(entries.slot(for: b, in: .tabs, at: 1), .beside(a, below: true))
-        XCTAssertEqual(entries.slot(for: a, in: .tabs, at: 0), .beside(b, below: false))
-        XCTAssertEqual(entries.slot(for: a, in: .pinned, at: 1), .beside(news, below: false))
-        XCTAssertEqual(entries.slot(for: a, in: .name, at: 0), .beside(docs, below: false))
-        XCTAssertEqual(entries.slot(for: a, in: .middle, at: 0), .beside(news, below: true))
-        XCTAssertEqual(entries.slot(for: a, in: .middle, at: 1), .beside(news, below: true))
-        XCTAssertEqual(entries.slot(for: docs, in: .middle, at: 2), .beside(b, below: false))
+        XCTAssertEqual(entries.slot(for: b, in: .tabs, at: 1), .beside(a.anchor, below: true))
+        XCTAssertEqual(entries.slot(for: a, in: .tabs, at: 0), .beside(b.anchor, below: false))
+        XCTAssertEqual(entries.slot(for: a, in: .pinned, at: 1), .beside(news.anchor, below: false))
+        XCTAssertEqual(entries.slot(for: a, in: .pinned, at: 2), .beside(news.anchor, below: true))
+        XCTAssertEqual(entries.slot(for: a, in: .name, at: 0), .beside(docs.anchor, below: false))
+        XCTAssertEqual(entries.slot(for: a, in: .middle, at: 0), .beside(news.anchor, below: true))
+        XCTAssertEqual(entries.slot(for: a, in: .middle, at: 1), .beside(news.anchor, below: true))
+        XCTAssertEqual(entries.slot(for: docs, in: .middle, at: 2), .beside(b.anchor, below: false))
     }
 
     func testAnEntryLandsInEmptySections() {
@@ -90,23 +91,114 @@ final class SidebarModelTests: XCTestCase {
 
     func testTheOtherPageOfASplitIsKnown() {
         let split = layout.joining("a", "b")
-        let entries = model(split, [tab("a"), tab("b")], selected: "a").spaces[0].tabs
+        func tabs(_ layout: Layout, _ tabs: [OpenTab], selected: String? = nil) -> [Entry] {
+            model(layout, tabs, selected: selected).spaces[0].tabs.flatMap(\.entries)
+        }
+        let entries = tabs(split, [tab("a"), tab("b")], selected: "a")
 
+        XCTAssertEqual(entries.map(\.key), ["a", "b"])
         XCTAssertEqual(entries.map(\.split), [.close, .close])
-        XCTAssertEqual(entries.map(\.isBeside), [true, false])
+        XCTAssertEqual(entries.map(\.isBeside), [false, true])
         // Without its partner a page is alone.
-        XCTAssertEqual(model(split, [tab("a")], selected: "a").spaces[0].tabs.map(\.split), [nil])
-        XCTAssertEqual(model(layout, [tab("a"), tab("b")], selected: "a").spaces[0].tabs.map(\.split), [.open, nil])
-        XCTAssertEqual(model(split, [tab("a"), tab("b")]).spaces[0].tabs.map(\.split), [nil, nil])
+        XCTAssertEqual(tabs(split, [tab("a")], selected: "a").map(\.split), [nil])
+        XCTAssertEqual(tabs(layout, [tab("a"), tab("b")], selected: "a").map(\.split), [.open, nil])
+        // A pair stays one while something else is on screen.
+        let away = tabs(split, [tab("a"), tab("b"), tab("c")], selected: "c")
+        XCTAssertEqual(away.map(\.split), [.close, .close])
+        XCTAssertEqual(away.map(\.isBeside), [false, false])
     }
 
-    func testRowsAreFoundBySection() {
-        let entries = model(layout, [tab("a"), tab("b")]).spaces[0]
+    func testTwoTabsThatShareTheScreenStandTogether() {
+        let layout = Layout(spaces: [home], activeId: "home", homes: ["a": "home", "b": "home", "c": "home", "d": "home"])
+        func lines(_ layout: Layout) -> [[String]] {
+            model(layout, ["a", "b", "c", "d"].map { tab($0) }).spaces[0].tabs.map { $0.entries.map(\.key) }
+        }
 
-        XCTAssertEqual(SpaceEntries.Section.allCases.map(entries.count(in:)), [1, 2, 2, 2])
-        XCTAssertEqual(entries.entry(in: .tabs, at: 1)?.key, "a")
-        XCTAssertNil(entries.entry(in: .tabs, at: 2))
-        XCTAssertNil(entries.entry(in: .middle, at: 0))
+        XCTAssertEqual(lines(layout), [["d"], ["c"], ["b"], ["a"]])
+        XCTAssertEqual(lines(layout.joining("a", "c")), [["d"], ["a", "c"], ["b"]])
+        XCTAssertEqual(lines(layout.joining("c", "a").joining("d", "b")), [["d", "b"], ["c", "a"]])
+        XCTAssertEqual(model(layout.joining("a", "c"), [tab("a"), tab("c")]).spaces[0].tabs[0].key, "c")
+    }
+
+    func testTabsInDifferentPlacesKnowEachOther() {
+        let model = model(layout.joining("mail", "a"), [tab("mail"), tab("a")])
+        let a = model.spaces[0].tabs[0]
+
+        XCTAssertFalse(a.isPair)
+        XCTAssertEqual(a.anchor.partner?.key, "p-mail")
+        XCTAssertEqual(a.anchor.partner?.iconUrl, "https://mail.example/")
+        XCTAssertEqual(model.essentials[0].partner?.key, "a")
+    }
+
+    // MARK: - Folders
+
+    private lazy var filed = Layout(
+        spaces: [home],
+        activeId: "home",
+        pins: [
+            Pin(url: "https://loose.example/", title: "", spaceId: "home", id: "loose"),
+            Pin(url: "https://paper.example/", title: "", spaceId: "home", tabId: "a", folderId: "news", id: "paper"),
+            Pin(url: "https://radio.example/", title: "", spaceId: "home", tabId: "b", folderId: "news", id: "radio"),
+            Pin(url: "https://soup.example/", title: "", spaceId: "home", folderId: "food", id: "soup"),
+        ],
+        homes: ["c": "home"],
+        folders: [PinFolder("News", spaceId: "home", id: "news"), PinFolder("Food", spaceId: "home", isOpen: false, id: "food")]
+    )
+
+    func testAFolderShowsItsSitesAndClosedOnlyThoseOnScreen() {
+        func rows(_ layout: Layout) -> [String] {
+            model(layout, [tab("a"), tab("b")], selected: "a").spaces[0].rows.map(\.key)
+        }
+        let closed = filed.updatingFolder("news") { $0.isOpen = false }
+
+        XCTAssertEqual(rows(filed), ["news", "paper", "radio", "food", "loose"])
+        XCTAssertEqual(rows(closed), ["news", "paper", "food", "loose"])
+        let pair = model(closed.joining("b", "a"), [tab("a"), tab("b")], selected: "a").spaces[0].folders[0]
+        XCTAssertEqual(pair.lines.map { $0.entries.map(\.key) }, [["radio", "paper"]])
+        XCTAssertEqual(pair.count, 2)
+        XCTAssertEqual(pair.lines[0].anchor.folderId, "news")
+    }
+
+    func testALineLandsInsideAndOutsideOfFolders() {
+        let entries = model(filed, [tab("a"), tab("b"), tab("c")]).spaces[0]
+        let c = entries.tabs[0]
+        let (paper, radio, loose) = (entries.folders[0].lines[0], entries.folders[0].lines[1], entries.pinned[0])
+
+        XCTAssertEqual((0...5).map { entries.slot(for: c, in: .pinned, at: $0) }, [
+            .beside(loose.anchor, below: false),
+            .inside(folderId: "news", first: true),
+            .beside(paper.anchor, below: true),
+            .beside(radio.anchor, below: true),
+            .beside(loose.anchor, below: false),
+            .beside(loose.anchor, below: true),
+        ])
+        XCTAssertEqual(entries.slot(for: loose, in: .pinned, at: 4), .pinned)
+        XCTAssertEqual(entries.slot(for: loose, in: .middle, at: 0), .pinned)
+        XCTAssertEqual(entries.slot(for: paper, in: .pinned, at: 2), .beside(radio.anchor, below: true))
+        XCTAssertEqual(entries.slot(for: paper, in: .middle, at: 0), .beside(loose.anchor, below: true))
+    }
+
+    func testAFolderLandsNextToAnotherOne() {
+        let entries = model(filed, []).spaces[0]
+        func place(_ id: String, _ section: SpaceEntries.Section, _ row: Int) -> String? {
+            entries.place(forFolder: id, in: section, at: row).map { "\($0.below ? "below" : "above") \($0.targetId)" }
+        }
+
+        XCTAssertEqual(place("food", .name, 0), "above news")
+        XCTAssertEqual(place("food", .pinned, 0), "above news")
+        XCTAssertEqual(place("food", .pinned, 2), "below news")
+        XCTAssertEqual(place("news", .pinned, 1), "above food")
+        XCTAssertEqual(place("news", .pinned, 3), "below food")
+        XCTAssertEqual(place("news", .tabs, 0), "below food")
+        XCTAssertNil(model(filed.removingFolder("food"), []).spaces[0].place(forFolder: "news", in: .tabs, at: 0))
+    }
+
+    func testAPinnedSiteGoesByTheNameItWasGiven() {
+        let named = layout.updatingPin("p-mail") { $0.name = "Post" }
+
+        XCTAssertEqual(model(named, []).essentials[0].title, "Post")
+        XCTAssertEqual(model(named, [tab("mail", title: "Inbox")]).essentials[0].title, "Post")
+        XCTAssertEqual(model(named.joining("a", "mail"), [tab("mail"), tab("a")]).spaces[0].tabs[0].anchor.partner?.title, "Post")
     }
 
     func testOnlyTheHostNamesASite() {

@@ -73,19 +73,99 @@ final class TabletGestureTests: XCTestCase {
     func testWindowsHaveTheirOwnTabs() throws {
         try start()
         openLink("Open in new window")
-        // The home page lists visited sites by name too, so this goes by what only a tab has. Until the page is there its
+        // The home page lists visited sites by name too, so this only looks at the sidebar. Until the page is there its
         // tab goes by the address.
-        let hasLink = NSPredicate(format: "label == 'Close Example Domains' OR label BEGINSWITH 'Close https://iana.org'")
-        let new = app.windows.containing(hasLink).firstMatch
+        let hasLink = "identifier == 'Hinagi.entry' AND (label == 'Example Domains' OR label BEGINSWITH 'https://iana.org')"
+        let hasOther = "identifier == 'Hinagi.entry' AND label == 'Example Domain'"
+        let new = app.windows.containing(NSPredicate(format: hasLink)).firstMatch
         XCTAssertTrue(new.waitForExistence(timeout: 60))
         _ = new.links["Domains"].waitForExistence(timeout: 60)
         picture("new-window")
         XCTAssertTrue(new.buttons["iana.org"].exists)
         // The old window is still there, behind this one.
-        XCTAssertFalse(new.buttons["Close Example Domain"].exists)
+        XCTAssertFalse(new.buttons.matching(NSPredicate(format: hasOther)).firstMatch.exists)
+    }
+
+    func testSitesGoIntoFoldersAndPairsStayTogether() throws {
+        try start()
+        let example = app.buttons["Example Domain"]
+        XCTAssertTrue(example.waitForExistence(timeout: 20))
+        app.buttons["Options for Personal"].firstMatch.tap()
+        app.buttons["New folder"].tap()
+        name("News")
+        let folder = app.descendants(matching: .any)["News"].firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        picture("folder-new")
+
+        // On the folder itself, a tab goes into it.
+        carry(example, to: folder, dy: 0.5)
+        wait { example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60 }
+        picture("folder-filled")
+        folder.tap()
+        wait { folder.value as? String == "Closed" }
+        XCTAssertTrue(example.exists, "The page on screen stays in view")
+        folder.tap()
+        wait { folder.value as? String == "Open" }
+
+        example.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Rename"].waitForExistence(timeout: 5))
+        picture("entry-menu")
+        app.buttons["Rename"].tap()
+        name("Mine")
+        let mine = app.buttons["Mine"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 5))
+
+        // The other page is in another part of the sidebar at first.
+        openLink("Open in split view")
+        XCTAssertTrue(handle.waitForExistence(timeout: 20))
+        let isOther = NSPredicate(format: "label == 'Example Domains' OR label BEGINSWITH 'https://iana.org'")
+        let other = app.buttons.matching(isOther).firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 20))
+        wait { other.value as? String == "In split view with Mine" }
+        picture("pair-apart")
+
+        carry(other, to: mine, dy: 0.9)
+        wait { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
+        picture("pair-in-folder")
+
+        // Whichever of them is picked up, both of them leave.
+        let newTab = app.descendants(matching: .any)["New tab"].firstMatch
+        // Downwards the finger has to be on its way before the menu opens there, or it picks something from that. When
+        // that is depends on how busy the machine is.
+        for delay in [0.5, 0.6, 0.7] where mine.exists {
+            carry(other, to: newTab, dy: 1.6, after: delay)
+            _ = mine.waitForNonExistence(timeout: 3)
+        }
+        wait { mine.exists == false && example.exists && example.frame.minY > newTab.frame.midY }
+        wait { abs(other.frame.midY - example.frame.midY - example.frame.height) < 3 }
+        picture("pair-of-tabs")
+        example.tap()
+        XCTAssertTrue(app.buttons["example.com"].waitForExistence(timeout: 5))
+        other.tap()
+        XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Steps
+
+    /// Answers the question for a name. The old one is selected, so typing replaces it.
+    private func name(_ name: String) {
+        XCTAssertTrue(app.alerts.textFields.firstMatch.waitForExistence(timeout: 5))
+        wait { self.app.keyboards.firstMatch.exists || self.app.alerts.textFields.firstMatch.isHittable }
+        picture("name-\(name)")
+        app.alerts.textFields.firstMatch.typeText(name)
+        app.alerts.buttons["Done"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    /// Picks up a row and lets it go at another one, `dy` of its height below its top.
+    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval = 0.8) {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
+            forDuration: delay,
+            thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
+            withVelocity: .slow,
+            thenHoldForDuration: 1.2
+        )
+    }
 
     private func start() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "This is about the iPad")
@@ -102,8 +182,16 @@ final class TabletGestureTests: XCTestCase {
     }
 
     private func openLink(_ choice: String) {
-        app.links["Learn more"].press(forDuration: 1.5)
-        XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 10))
+        let link = app.links["Learn more"]
+        // On a busy machine the page may answer too late, and WebKit selects the text of the link instead of opening its
+        // menu. A tap below the link takes the selection away.
+        for _ in 1...3 {
+            link.press(forDuration: 1.5)
+            if app.buttons[choice].waitForExistence(timeout: 10) { break }
+            link.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: 0, dy: 200)).tap()
+        }
+        XCTAssertTrue(app.buttons[choice].exists)
         picture("link-menu")
         app.buttons[choice].tap()
     }
@@ -125,7 +213,9 @@ final class TabletGestureTests: XCTestCase {
     private func wait(for seconds: TimeInterval = 10, line: UInt = #line, _ condition: () -> Bool) {
         let end = Date(timeIntervalSinceNow: seconds)
         while !condition(), Date() < end { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2)) }
-        XCTAssertTrue(condition(), line: line)
+        let isMet = condition()
+        if !isMet { picture("line-\(line)") }
+        XCTAssertTrue(isMet, line: line)
     }
 
     private func picture(_ name: String) {

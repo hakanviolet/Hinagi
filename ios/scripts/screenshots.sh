@@ -76,13 +76,21 @@ sleep 15
 xcrun simctl terminate "$device" "$bundle"
 
 change "
-def pin(name, url, space): return {'id': name, 'title': name, 'url': url} | ({'spaceId': space} if space else {})
+def pin(name, url, space, folder=None):
+    places = {'spaceId': space, 'folderId': folder}
+    return {'id': name, 'title': name, 'url': url} | {key: value for key, value in places.items() if value}
+layout['folders'] = [
+    {'id': 'reading', 'name': 'Reading', 'spaceId': home},
+    {'id': 'holidays', 'name': 'Holidays', 'spaceId': home, 'isOpen': False},
+]
 layout['pins'] = [
     pin('GitHub', 'https://github.com', None),
     pin('Mozilla', 'https://www.mozilla.org', None),
     pin('MDN', 'https://developer.mozilla.org', None),
     pin('Apple', 'https://www.apple.com', home),
-    pin('Swift', 'https://www.swift.org', home),
+    pin('Swift', 'https://www.swift.org', home, 'reading'),
+    pin('WebKit', 'https://webkit.org', home, 'reading'),
+    pin('OpenStreetMap', 'https://www.openstreetmap.org', home, 'holidays'),
 ]"
 
 if [[ $device == iPad* ]]; then
@@ -121,6 +129,8 @@ again
 visit space-editor space-editor
 again
 visit split-view split-view
+again
+visit sidebar sidebar-pair
 xcrun simctl terminate "$device" "$bundle"
 
 change "layout |= {'activeId': other, 'homes': {}, 'recent': {}, 'windows': {}, 'splits': []}"

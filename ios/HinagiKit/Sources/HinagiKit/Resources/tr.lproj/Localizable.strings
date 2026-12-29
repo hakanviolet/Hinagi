@@ -41,10 +41,17 @@
 "entry.essential.add" = "Essentials'a ekle";
 "entry.essential.remove" = "Essentials'tan çıkar";
 "entry.move" = "Alana taşı";
+"entry.rename" = "Yeniden adlandır";
 "entry.duplicate" = "Çoğalt";
 "entry.copy" = "Bağlantıyı kopyala";
 "entry.share" = "Paylaş";
 "cancel" = "Vazgeç";
+"folder.new" = "Yeni klasör";
+"folder.move" = "Klasöre taşı";
+"folder.leave" = "Klasörden çıkar";
+"folder.remove" = "Klasörü kaldır, siteler kalsın";
+"folder.open" = "Açık";
+"folder.closed" = "Kapalı";
 "space.add" = "Yeni alan";
 "space.menu" = "%@ seçenekleri";
 "space.move.back" = "Sola taşı";
@@ -75,6 +82,7 @@
 "peek.close" = "Kapat";
 "entry.split" = "Bölünmüş görünümde aç";
 "entry.split.end" = "Bölünmüş görünümü kapat";
+"entry.split.with" = "%@ ile bölünmüş görünümde";
 "entry.window.move" = "Yeni pencereye taşı";
 "split.menu" = "Bölünmüş görünüm seçenekleri";
 "split.swap" = "Sayfaların yerini değiştir";

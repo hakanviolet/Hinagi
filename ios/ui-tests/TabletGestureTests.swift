@@ -135,8 +135,8 @@ final class TabletGestureTests: XCTestCase {
         wait { other.value as? String == "In split view with Mine" }
         picture("pair-apart")
 
-        // The machine is busy as long as the page loads.
-        _ = app.buttons["Example Domains"].waitForExistence(timeout: 60)
+        // The sidebar has to notice what the page is called, although it is not the selected one.
+        XCTAssertTrue(app.buttons["Example Domains"].waitForExistence(timeout: 30))
         carry(other, to: mine, dy: 0.9) { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
         picture("pair-in-folder")
 
@@ -185,18 +185,18 @@ final class TabletGestureTests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
     }
 
-    /// Picks up a row and lets it go at another one, `dy` of its height below its top.
+    /// Picks up a row and lets it go at another one, `dy` of its height below its top. A busy machine needs a moment
+    /// until the row has caught up with the finger.
     private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval = 0.8) {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
             forDuration: delay,
             thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
-            withVelocity: .slow,
-            thenHoldForDuration: 1.2
+            withVelocity: 100,
+            thenHoldForDuration: 3
         )
     }
 
-    /// The same until it has worked. A busy machine may notice too late that the finger moves. Then it opens the menu
-    /// of the row, or the finger is gone before the row has caught up with it.
+    /// The same until it has worked. If the machine notices too late that the finger moves, the menu of the row opens.
     private func carry(
         _ row: XCUIElement, to target: XCUIElement, dy: CGFloat, line: UInt = #line, until hasWorked: () -> Bool
     ) {
@@ -231,8 +231,8 @@ final class TabletGestureTests: XCTestCase {
 
     private func openLink(_ choice: String) {
         let link = app.links["Learn more"]
-        // On a busy machine the page may answer too late, and WebKit selects the text of the link instead of opening its
-        // menu. A tap below the link takes the selection away.
+        // On a busy machine the page may answer too late, and WebKit selects the text of the link instead of opening
+        // its menu. A tap below the link takes the selection away.
         for _ in 1...3 {
             link.press(forDuration: 1.5)
             if app.buttons[choice].waitForExistence(timeout: 10) { break }

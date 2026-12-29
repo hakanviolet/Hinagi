@@ -5,6 +5,7 @@
 import Common
 import HinagiKit
 import UIKit
+import WebKit
 
 /// Shows the sidebar and carries out what is asked of it.
 @MainActor
@@ -24,6 +25,7 @@ final class SidebarController: TabManagerDelegate {
     private var view: SidebarViewController?
     private var observations: [NSKeyValueObservation] = []
     private weak var observedTab: Tab?
+    private let names = NSMapTable<WKWebView, NSArray>.weakToStrongObjects()
     private var closed: Closed?
     private var forgetting: Task<Void, Never>?
     private var isRefreshing = false
@@ -116,6 +118,7 @@ final class SidebarController: TabManagerDelegate {
         view = nil
         observations = []
         observedTab = nil
+        names.removeAllObjects()
     }
 
     /// Brings the sidebar up to date a moment later, once for everything that changes now.
@@ -131,6 +134,7 @@ final class SidebarController: TabManagerDelegate {
     private func refresh() {
         guard let view else { return }
         observePage()
+        observeNames()
         view.show(model(), page: page(), isDark: isDark, canUndo: closed != nil)
     }
 
@@ -169,13 +173,24 @@ final class SidebarController: TabManagerDelegate {
         observedTab = tab
         let refresh: @Sendable () -> Void = { [weak self] in ensureMainThread { self?.refreshSoon() } }
         observations = [
-            page.observe(\.title) { _, _ in refresh() },
-            page.observe(\.url) { _, _ in refresh() },
             page.observe(\.isLoading) { _, _ in refresh() },
             page.observe(\.estimatedProgress) { _, _ in refresh() },
             page.observe(\.canGoBack) { _, _ in refresh() },
             page.observe(\.canGoForward) { _, _ in refresh() },
         ]
+    }
+
+    /// Follows what the pages of all tabs are called. The browser only tells about the one that is selected, and others
+    /// load as well: next to it, or in the background.
+    private func observeNames() {
+        let refresh: @Sendable () -> Void = { [weak self] in ensureMainThread { self?.refreshSoon() } }
+        for page in tabManager.tabs.compactMap({ $0.webView }) where names.object(forKey: page) == nil {
+            let observations = [
+                page.observe(\.title) { _, _ in refresh() },
+                page.observe(\.url) { _, _ in refresh() },
+            ]
+            names.setObject(observations as NSArray, forKey: page)
+        }
     }
 
     // MARK: - TabManagerDelegate

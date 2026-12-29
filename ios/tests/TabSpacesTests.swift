@@ -351,12 +351,13 @@ final class TabSpacesTests: TabManagerTestsBase {
     }
 
     func testTabsNobodyLooksAtAreArchived() async {
+        // Otherwise Firefox closes them whenever a normal tab is selected.
+        mockProfile.prefs.setBool(false, forKey: PrefsKeys.Settings.closePrivateTabs)
         let spaces = makeSpaces()
         let manager = makeManager(spaces)
         let old = open(manager)
         let new = open(manager)
         let selected = open(manager)
-        // Private tabs are closed as soon as another one is selected, so this one stays in the background.
         let hidden = manager.addTab(URLRequest(url: URL(string: "https://example.org")!), zombie: true, isPrivate: true)
         [old, hidden, selected].forEach { age($0, hours: 30) }
         age(new, hours: 2)

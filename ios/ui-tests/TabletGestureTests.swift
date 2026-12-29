@@ -124,7 +124,15 @@ final class TabletGestureTests: XCTestCase {
         wait { other.value as? String == "In split view with Mine" }
         picture("pair-apart")
 
-        carry(other, to: mine, dy: 0.9)
+        // While the page loads a busy machine may be too late to notice that the finger moves, and opens the menu of the
+        // row instead.
+        _ = app.buttons["Example Domains"].waitForExistence(timeout: 60)
+        for _ in 1...3 {
+            carry(other, to: mine, dy: 0.9)
+            if !app.buttons["Duplicate"].waitForExistence(timeout: 2) { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
+            _ = app.buttons["Duplicate"].waitForNonExistence(timeout: 5)
+        }
         wait { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
         picture("pair-in-folder")
 

@@ -14,7 +14,7 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 
 ## What it does
 
-- **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. On a tablet it stays next to the page, unless compact mode hides it.
+- **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. On a tablet it stays next to the page, unless compact mode hides it. The address and its buttons can move below the tabs, within reach of your thumb.
 - **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.
 - **Essentials.** Sites that show up in every Space.
 - **Folders.** They keep pinned sites together. A closed folder still shows the page that is on screen.

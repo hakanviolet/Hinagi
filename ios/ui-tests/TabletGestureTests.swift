@@ -142,11 +142,11 @@ final class TabletGestureTests: XCTestCase {
 
         // Whichever of them is picked up, both of them leave.
         let newTab = app.descendants(matching: .any)["New tab"].firstMatch
-        // Downwards the finger has to be on its way before the menu opens there, or it picks something from that. When
-        // that is depends on how busy the machine is.
-        for delay in [0.5, 0.6, 0.7] where mine.exists {
-            carry(other, to: newTab, dy: 1.6, after: delay)
-            _ = mine.waitForNonExistence(timeout: 3)
+        // Downwards the finger has to be on its way before the menu opens there. When that is depends on how busy the
+        // machine is. It stops next to where the menu would be, so that it never picks something from that.
+        for delay in [0.6, 0.7, 0.8] where mine.exists {
+            carry(other, to: newTab, dx: 0.97, dy: 1.6, after: delay, speed: 500)
+            if !mine.waitForNonExistence(timeout: 5) { closeMenu() }
         }
         wait { mine.exists == false && example.exists && example.frame.minY > newTab.frame.midY }
         wait { abs(other.frame.midY - example.frame.midY - example.frame.height) < 3 }
@@ -187,11 +187,14 @@ final class TabletGestureTests: XCTestCase {
 
     /// Picks up a row and lets it go at another one, `dy` of its height below its top. A busy machine needs a moment
     /// until the row has caught up with the finger.
-    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval = 0.8) {
+    private func carry(
+        _ row: XCUIElement, to target: XCUIElement, dx: CGFloat = 0.4, dy: CGFloat,
+        after delay: TimeInterval = 0.8, speed: CGFloat = 100
+    ) {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
             forDuration: delay,
-            thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
-            withVelocity: XCUIGestureVelocity(rawValue: 100),
+            thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy)),
+            withVelocity: XCUIGestureVelocity(rawValue: speed),
             thenHoldForDuration: 3
         )
     }
@@ -203,12 +206,17 @@ final class TabletGestureTests: XCTestCase {
         for _ in 1...2 {
             carry(row, to: target, dy: dy)
             if becomes(for: 5, hasWorked) { return }
-            guard app.buttons["Duplicate"].exists else { continue }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
-            _ = app.buttons["Duplicate"].waitForNonExistence(timeout: 5)
+            closeMenu()
         }
         carry(row, to: target, dy: dy)
         wait(line: line, hasWorked)
+    }
+
+    /// Closes the menu of a row if it is open.
+    private func closeMenu() {
+        guard app.buttons["Duplicate"].exists else { return }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
+        _ = app.buttons["Duplicate"].waitForNonExistence(timeout: 5)
     }
 
     private func start() throws {

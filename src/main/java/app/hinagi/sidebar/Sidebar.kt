@@ -80,6 +80,7 @@ import org.mozilla.fenix.R
  *
  * @param canUndo Whether to offer bringing back what was closed last.
  * @param newVersion A version of the app that is newer than this one.
+ * @param isToolbarBelow Whether the address and its buttons come after the tabs, where a thumb gets to them.
  */
 @Composable
 fun Sidebar(
@@ -88,10 +89,10 @@ fun Sidebar(
     canUndo: Boolean,
     modifier: Modifier = Modifier,
     newVersion: String? = null,
+    isToolbarBelow: Boolean = false,
 ) {
     Column(modifier.fillMaxSize().padding(horizontal = 10.dp)) {
-        Controls(model.page, actions)
-        Address(model.page, actions)
+        if (!isToolbarBelow) Toolbar(model.page, actions)
         if (!model.isPrivate) Essentials(model.essentials, actions)
         Spacer(Modifier.height(8.dp))
 
@@ -144,6 +145,7 @@ fun Sidebar(
         ) {
             UndoOffer(actions::undoClose)
         }
+        if (isToolbarBelow) Toolbar(model.page, actions)
         SpaceBar(
             spaces = model.spaces.map { it.space },
             position = { if (model.isPrivate) null else pager.position },
@@ -159,6 +161,14 @@ private val PagerState.position: Float
 
 private val PagerState.isBetweenPages: Boolean
     get() = isScrollInProgress || currentPageOffsetFraction != 0f
+
+@Composable
+private fun Toolbar(page: PageState?, actions: SidebarActions) {
+    Column {
+        Controls(page, actions)
+        Address(page, actions)
+    }
+}
 
 @Composable
 private fun Controls(page: PageState?, actions: SidebarActions) {

@@ -1,5 +1,10 @@
 # What is new in Hinagi
 
+## 0.1.10
+
+- The address and its buttons can sit at the bottom of the sidebar, within reach of your thumb. Turn on *Settings → Customize → Toolbar at the bottom*.
+- The switch for compact mode in the settings now follows the button in the sidebar.
+
 ## 0.1.9
 
 - Tabs you have not opened for a while can be put away by themselves. Choose after how long under *Archived tabs*, in the menu at the bottom left of the sidebar: 12 hours, 1 day, 7 days or 30 days. It is off until you do.

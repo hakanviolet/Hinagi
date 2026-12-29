@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +54,7 @@ internal fun Shell.PinnedSidebar(model: SidebarModel, metrics: Metrics) {
             .width(Sizes.pinnedSidebar)
             .fillMaxHeight()
     ) {
-        Sidebar(model, actions, canUndo(), newVersion = newVersion())
+        Sidebar(model, actions, canUndo(), newVersion = newVersion(), isToolbarBelow = isToolbarBelow())
     }
 }
 
@@ -79,7 +80,7 @@ internal fun Shell.FloatingSidebar(
                 .padding(start = metrics.bars.start, top = metrics.bars.top, bottom = metrics.bars.bottom)
                 .width(width),
     ) {
-        Sidebar(model(), actions, canUndo(), newVersion = newVersion())
+        Sidebar(model(), actions, canUndo(), newVersion = newVersion(), isToolbarBelow = isToolbarBelow())
     }
 }
 
@@ -124,6 +125,13 @@ private fun canUndo(): Boolean {
 }
 
 @Composable private fun newVersion() = LocalContext.current.components.updates.newVersion.collectAsState().value
+
+/** Read again whenever the sidebar comes up. It is never there together with the settings. */
+@Composable
+private fun isToolbarBelow(): Boolean {
+    val settings = LocalContext.current.components.settings
+    return remember { settings.hinagiToolbarBelow }
+}
 
 private val GAP = 6.dp
 private const val SCRIM = 0.32f

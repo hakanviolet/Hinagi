@@ -194,16 +194,27 @@ class ScreensTest {
     @Test fun `private browsing`() = empty("space-private", null, Look.Private)
 
     @Composable
-    private fun BoxScope.OpenSidebar(backdrop: Backdrop, model: SidebarModel, newVersion: String? = null) {
+    private fun BoxScope.OpenSidebar(
+        backdrop: Backdrop,
+        model: SidebarModel,
+        newVersion: String? = null,
+        isToolbarBelow: Boolean = false,
+    ) {
         Page(backdrop)
         Scrim({ 1f }, onTap = {})
         SidebarCard(backdrop, Modifier.padding(top = STATUS_BAR, bottom = GESTURE_BAR).width(Sizes.floatingSidebar)) {
-            Sidebar(model, actions, canUndo = newVersion != null, newVersion = newVersion)
+            Sidebar(model, actions, canUndo = newVersion != null, newVersion = newVersion, isToolbarBelow = isToolbarBelow)
         }
     }
 
-    private fun sidebar(name: String, look: Look, model: SidebarModel, newVersion: String? = null) {
-        compose.stage(look) { OpenSidebar(it, model, newVersion) }
+    private fun sidebar(
+        name: String,
+        look: Look,
+        model: SidebarModel,
+        newVersion: String? = null,
+        isToolbarBelow: Boolean = false,
+    ) {
+        compose.stage(look) { OpenSidebar(it, model, newVersion, isToolbarBelow) }
         compose.shoot(name)
     }
 
@@ -214,6 +225,15 @@ class ScreensTest {
     @Test
     @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
     fun `a newer version by night`() = sidebar("update-dark", Look(work.field, isDark = true), model(1), "0.2.0")
+
+    @Test
+    fun `toolbar below the tabs by day`() =
+        sidebar("sidebar-below-light", Look(personal.field, isDark = false), model(), isToolbarBelow = true)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
+    fun `toolbar below the tabs with news by night`() =
+        sidebar("sidebar-below-dark", Look(work.field, isDark = true), foldersAndPairs(), "0.2.0", isToolbarBelow = true)
 
     /** Folders, and pairs that share the screen: in a folder, among the tabs, and with one half somewhere else. */
     private fun foldersAndPairs(): SidebarModel {

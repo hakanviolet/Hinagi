@@ -355,8 +355,9 @@ final class TabSpacesTests: TabManagerTestsBase {
         let manager = makeManager(spaces)
         let old = open(manager)
         let new = open(manager)
-        let hidden = open(manager, isPrivate: true)
         let selected = open(manager)
+        // Private tabs are closed as soon as another one is selected, so this one stays in the background.
+        let hidden = manager.addTab(URLRequest(url: URL(string: "https://example.org")!), zombie: true, isPrivate: true)
         [old, hidden, selected].forEach { age($0, hours: 30) }
         age(new, hours: 2)
         await manager.tidy()
@@ -368,6 +369,7 @@ final class TabSpacesTests: TabManagerTestsBase {
 
         XCTAssertFalse(manager.tabs.contains { $0 === old })
         XCTAssertEqual(manager.tabs.count, 3)
+        XCTAssertTrue(manager.tabs.contains { $0 === hidden })
         XCTAssertTrue(manager.selectedTab === selected)
         XCTAssertEqual(spaces.layout.archive.compactMap { siteOf($0.url) }, ["example.com"])
         XCTAssertEqual(spaces.layout.archive.map(\.spaceId), [homeId])

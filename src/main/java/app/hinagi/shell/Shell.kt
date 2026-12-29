@@ -44,6 +44,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.FloatingWindow
 import androidx.navigation.NavController
+import app.hinagi.archive.ArchivePanel
+import app.hinagi.archive.tidy
 import app.hinagi.color.ColorField
 import app.hinagi.color.Tone
 import app.hinagi.editor.NameEditor
@@ -67,8 +69,10 @@ import app.hinagi.window.WindowActivity
 import app.hinagi.window.Windows
 import kotlin.math.floor
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -131,6 +135,8 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
 
     /** Id of the pinned site or folder that is getting a name. */
     private var renamed by mutableStateOf(savedState?.getBundle(STATE)?.getString(RENAMED))
+
+    private var isArchiveOpen by mutableStateOf(savedState?.getBundle(STATE)?.getBoolean(ARCHIVE) ?: false)
 
     private var peek by mutableStateOf<Peek?>(null)
 
@@ -200,7 +206,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         snapshotFlow { isSidebarPinned to metrics.bars.start }.onEach { layOut() }.launchIn(scope)
         snapshotFlow {
                 val isSidebarVisible = isSidebarPinned || !floating.isIdle || floating.currentState
-                isSidebarVisible || sheet != null || editedSpace != null || peek != null
+                isSidebarVisible || sheet != null || editedSpace != null || peek != null || isArchiveOpen
             }
             .onEach { overlay.isVisible = it }
             .launchIn(scope)
@@ -221,6 +227,21 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 }
             }
         }
+        scope.launch {
+            activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                store.stateFlow.first { it.restoreComplete }
+                // At once, so that nothing moves under a finger later on, and so that a choice shows what it does.
+                spaces.state
+                    .map { it.archiveAfter }
+                    .distinctUntilChanged()
+                    .collectLatest {
+                        while (true) {
+                            tidy(store, spaces, components.windows, System.currentTimeMillis())
+                            delay(LOOK_INTERVAL)
+                        }
+                    }
+            }
+        }
     }
 
     fun save(state: Bundle) =
@@ -230,6 +251,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 putBoolean(IS_SHOWN, floating.targetState)
                 putString(EDITED_SPACE, editedSpace)
                 putString(RENAMED, renamed)
+                putBoolean(ARCHIVE, isArchiveOpen)
                 putStringArrayList(SPLITS, splits.save())
             },
         )
@@ -244,6 +266,11 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     /** Asks for the name of a pinned site or a folder. */
     fun rename(id: String) {
         renamed = id
+    }
+
+    /** Shows the tabs that were put away. */
+    fun showArchive() {
+        isArchiveOpen = true
     }
 
     /** Shows a tab next to the selected one. */
@@ -350,6 +377,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         hideSidebar()
         closePeek()
         editedSpace = null
+        isArchiveOpen = false
     }
 
     /** Whether the sidebar stays out of the way even where there is room to pin it. */
@@ -457,6 +485,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 sheet?.invoke()
                 editedSpace?.let { Editor(it) }
                 renamed?.let { Renaming(it) }
+                if (isArchiveOpen) Archive()
             }
         }
     }
@@ -510,6 +539,28 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     }
 
     @Composable
+    private fun Archive() {
+        val layout by spaces.state.collectAsState()
+        val close = { isArchiveOpen = false }
+        BackHandler(onBack = close)
+        FloatingPanel(metrics.padding, close, scrim = 0.1f) {
+            ArchivePanel(
+                tabs = layout.archive,
+                spaces = layout.spaces,
+                after = layout.archiveAfter,
+                onChoose = { hours -> spaces.edit { copy(archiveAfter = hours) } },
+                onOpen = {
+                    close()
+                    actions.reopen(it)
+                },
+                onRemove = { spaces.edit { takeOut(it.id) } },
+                onClear = { spaces.edit { copy(archive = emptyList()) } },
+                onDone = close,
+            )
+        }
+    }
+
+    @Composable
     private fun rememberModel(): SidebarModel {
         val isPageVisible = screen == Screen.PAGE
         val initial =
@@ -534,6 +585,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         const val EDITED_SPACE = "editedSpace"
         const val RENAMED = "renamed"
         const val SPLITS = "splits"
+        const val ARCHIVE = "archive"
         const val FADE = 320L
     }
 }

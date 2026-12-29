@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.hinagi.archive.ArchivePanel
 import app.hinagi.color.Preset
 import app.hinagi.editor.NameEditor
 import app.hinagi.editor.SpaceEditor
@@ -61,6 +62,7 @@ import app.hinagi.sidebar.Sidebar
 import app.hinagi.sidebar.SidebarActions
 import app.hinagi.sidebar.SidebarModel
 import app.hinagi.sidebar.SpaceEntries
+import app.hinagi.space.ArchivedTab
 import app.hinagi.space.Folder
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
@@ -268,6 +270,37 @@ class ScreensTest {
         }
         compose.shoot("name-light")
     }
+
+    private fun archive(name: String, look: Look, tabs: List<ArchivedTab>, after: Int) {
+        compose.stage(look) {
+            OpenSidebar(it, model())
+            FloatingPanel(PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR), {}, scrim = 0.1f) {
+                ArchivePanel(tabs, listOf(personal, work, trip), after, {}, {}, {}, {}, {})
+            }
+        }
+        compose.shoot(name)
+    }
+
+    /** Pages last seen some hours ago. */
+    private fun archived(): List<ArchivedTab> {
+        fun tab(title: String, url: String, space: Space, hours: Int) =
+            ArchivedTab(url, title, space.id, System.currentTimeMillis() - hours * 3_600_000L)
+        return listOf(
+            tab("Where to buy second-hand records?", "https://vinyl.example/where", personal, 14),
+            tab("Meeting notes", "https://documents.example/12", work, 26),
+            tab(pier.title, "https://harbour.example/pier", trip, 50),
+            tab("A very long title of a page that says more than there is room for", "https://news.example/a", personal, 75),
+            tab("Lentil soup", "https://kitchen.example/lentil-soup", personal, 24 * 20),
+        )
+    }
+
+    @Test fun `archive by day`() = archive("archive-light", Look(personal.field, isDark = false), archived(), after = 12)
+
+    @Test
+    @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
+    fun `archive by night`() = archive("archive-dark", Look(work.field, isDark = true), archived(), after = 7 * 24)
+
+    @Test fun `empty archive`() = archive("archive-empty", Look(trip.field, isDark = false), emptyList(), after = 0)
 
     @Test fun `sidebar of an empty Space`() =
         sidebar("sidebar-trip-light", Look(trip.field, isDark = false), model(2, isPageVisible = false))

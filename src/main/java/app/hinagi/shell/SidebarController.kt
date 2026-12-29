@@ -15,6 +15,7 @@ import app.hinagi.sidebar.Place
 import app.hinagi.sidebar.SidebarActions
 import app.hinagi.sidebar.Slot
 import app.hinagi.sidebar.displayTitle
+import app.hinagi.space.ArchivedTab
 import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
@@ -386,6 +387,7 @@ class SidebarController(
         shell.hideSidebar()
         navController.navigate(
             when (place) {
+                Place.ARCHIVE -> return shell.showArchive()
                 Place.BOOKMARKS -> NavGraphDirections.actionGlobalBookmarkFragment(BookmarkRoot.Mobile.id)
                 Place.HISTORY -> NavGraphDirections.actionGlobalHistoryFragment()
                 Place.DOWNLOADS -> NavGraphDirections.actionGlobalDownloadsFragment()
@@ -395,6 +397,16 @@ class SidebarController(
                 Place.SETTINGS -> NavGraphDirections.actionGlobalSettingsFragment()
             }
         )
+    }
+
+    /** Opens a tab from the archive again, in the Space it was in. */
+    fun reopen(archived: ArchivedTab) {
+        spaces.edit { takeOut(archived.id).activate(archived.spaceId) }
+        if (shell.isPrivate) activity.browsingModeManager.mode = BrowsingMode.Normal
+        val contextId = spaces.current.space(archived.spaceId)?.contextId
+        tabs.addTab(url = archived.url, title = archived.title, selectTab = true, contextId = contextId)
+        shell.showPage()
+        shell.hideSidebar()
     }
 
     override fun showNewVersion() {

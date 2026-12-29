@@ -288,4 +288,33 @@ class LayoutTest {
 
         assertEquals(Folder("Papers", "home", id = "news"), result.folder("news"))
     }
+
+    private fun archived(id: String, seenAt: Long, url: String = "https://$id.example", spaceId: String = "home") =
+        ArchivedTab(url, id, spaceId, seenAt, id)
+
+    @Test
+    fun `the archive starts with what was seen last and keeps a page once in each Space`() {
+        val layout =
+            layout
+                .putAway(listOf(archived("a", 1), archived("b", 3)))
+                .putAway(listOf(archived("c", 2, url = "https://a.example"), archived("d", 1, "https://b.example", "work")))
+
+        assertEquals(listOf("b", "c", "d"), layout.archive.map { it.id })
+        assertEquals(listOf("b", "d"), layout.takeOut("c").archive.map { it.id })
+    }
+
+    @Test
+    fun `the archive does not grow without end`() {
+        val layout = layout.putAway(List(Layout.MAX_ARCHIVED + 5) { archived("$it", it.toLong()) })
+
+        assertEquals(Layout.MAX_ARCHIVED, layout.archive.size)
+        assertEquals("5", layout.archive.last().id)
+    }
+
+    @Test
+    fun `archived tabs go with their Space`() {
+        val layout = layout.putAway(listOf(archived("a", 1), archived("b", 2, spaceId = "work")))
+
+        assertEquals(listOf("a"), layout.removeSpace("work").archive.map { it.id })
+    }
 }

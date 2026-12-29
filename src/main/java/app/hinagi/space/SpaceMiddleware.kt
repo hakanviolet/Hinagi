@@ -5,6 +5,7 @@
 package app.hinagi.space
 
 import mozilla.components.browser.state.action.BrowserAction
+import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.action.RestoreCompleteAction
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.selector.normalTabs
@@ -50,6 +51,15 @@ class SpaceMiddleware(private val spaces: Spaces) : Middleware<BrowserState, Bro
                 next(action)
                 val open = store.state.normalTabs.mapTo(HashSet()) { it.id }
                 spaces.edit { prune(open) }
+            }
+            // Whoever deletes the history or all tabs does not want to find them in the archive.
+            is RecentlyClosedAction.RemoveAllClosedTabAction -> {
+                next(action)
+                spaces.edit { copy(archive = emptyList()) }
+            }
+            is TabListAction.RemoveAllTabsAction -> {
+                next(action)
+                if (!action.recoverable) spaces.edit { copy(archive = emptyList()) }
             }
             else -> next(action)
         }

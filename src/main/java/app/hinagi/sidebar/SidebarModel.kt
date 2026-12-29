@@ -241,7 +241,7 @@ data class SidebarModel(
 private val TabSessionState.isAsleep: Boolean
     get() = engineState.engineSession == null
 
-private val TabSessionState.isPlaying: Boolean
+internal val TabSessionState.isPlaying: Boolean
     get() = mediaSessionState?.playbackState == PlaybackState.PLAYING
 
 private fun TabSessionState.toEntry(selected: TabSessionState?, split: SplitChoice?, partner: Partner?) =

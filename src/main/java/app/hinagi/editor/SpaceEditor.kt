@@ -6,7 +6,6 @@ package app.hinagi.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +59,7 @@ import app.hinagi.color.Tint
 import app.hinagi.color.harmonize
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
+import app.hinagi.ui.DoneButton
 import app.hinagi.ui.IconPebble
 import app.hinagi.ui.LocalLook
 import app.hinagi.ui.SpaceSymbol
@@ -84,16 +84,7 @@ fun SpaceEditor(space: Space, onChange: (Space) -> Unit, onDone: () -> Unit, mod
             SpaceSymbol(space.symbol, size = 24.dp, tint = look.onPanel)
             Spacer(Modifier.width(12.dp))
             NameField(space.name, { onChange(space.copy(name = it)) }, onDone, Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.hinagi_editor_done),
-                modifier =
-                    Modifier.clip(RoundedCornerShape(12.dp))
-                        .background(look.accent)
-                        .clickable(role = Role.Button, onClick = onDone)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                color = look.onAccent,
-                style = Type.heading,
-            )
+            DoneButton(onDone)
         }
         Column(
             modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = 14.dp),

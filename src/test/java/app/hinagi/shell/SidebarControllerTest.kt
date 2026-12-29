@@ -7,12 +7,14 @@ package app.hinagi.shell
 import android.os.Looper
 import app.hinagi.sidebar.Entry
 import app.hinagi.sidebar.Line
+import app.hinagi.sidebar.Place
 import app.hinagi.sidebar.Slot
+import app.hinagi.space.ArchivedTab
 import app.hinagi.space.Folder
 import app.hinagi.space.Layout
+import app.hinagi.space.SavedSpaces
 import app.hinagi.space.Space
 import app.hinagi.space.SpaceMiddleware
-import app.hinagi.space.SavedSpaces
 import app.hinagi.space.Spaces
 import app.hinagi.update.Updates
 import io.mockk.every
@@ -251,5 +253,28 @@ class SidebarControllerTest {
 
         val repinned = spaces.current.pins.single()
         assertEquals(listOf("Mine", "a", "https://a.example"), listOf(repinned.name, repinned.title, repinned.url))
+    }
+
+    @Test
+    fun `an archived tab goes back to its Space and gets its logins`() {
+        val archived = ArchivedTab("https://a.example/page", "a", "work", seenAt = 1)
+        spaces.edit { putAway(listOf(archived)) }
+        open("b")
+        controller.reopen(archived)
+
+        val tab = store.state.selectedTab!!
+        assertEquals("https://a.example/page", tab.content.url)
+        assertEquals("hinagi-work", tab.contextId)
+        assertEquals("work", spaces.current.homeOf(tab.id))
+        assertEquals("work", spaces.current.activeId)
+        assertTrue(spaces.current.archive.isEmpty())
+        verify { shell.showPage() }
+    }
+
+    @Test
+    fun `the archive opens on top of the page`() {
+        controller.visit(Place.ARCHIVE)
+
+        verify(exactly = 1) { shell.showArchive() }
     }
 }

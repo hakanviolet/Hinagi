@@ -404,6 +404,7 @@ private val Place.label: Int
             Place.PASSWORDS -> R.string.hinagi_passwords
             Place.EXTENSIONS -> R.string.hinagi_extensions
             Place.SYNCED_TABS -> R.string.hinagi_synced_tabs
+            Place.ARCHIVE -> R.string.hinagi_archive
             Place.SETTINGS -> R.string.settings_title
         }
 
@@ -416,6 +417,7 @@ private val Place.icon: Int
             Place.PASSWORDS -> iconsR.drawable.mozac_ic_login_24
             Place.EXTENSIONS -> iconsR.drawable.mozac_ic_extension_24
             Place.SYNCED_TABS -> iconsR.drawable.mozac_ic_sync_tabs_24
+            Place.ARCHIVE -> R.drawable.hinagi_ic_archive_24
             Place.SETTINGS -> iconsR.drawable.mozac_ic_settings_24
         }
 

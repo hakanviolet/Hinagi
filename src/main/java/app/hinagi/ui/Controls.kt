@@ -10,9 +10,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.hinagi.space.Symbol
+import org.mozilla.fenix.R
 import org.mozilla.fenix.compose.Favicon
 
 /** Measurements shared by the parts of the shell, so that they line up. */
@@ -103,6 +107,22 @@ fun IconPebble(
             tint = if (enabled) tint else tint.copy(alpha = tint.alpha * 0.35f),
         )
     }
+}
+
+/** Closes the panel it is on. There is nothing to confirm, whatever was chosen there already counts. */
+@Composable
+fun DoneButton(onClick: () -> Unit) {
+    val look = LocalLook.current
+    Text(
+        text = stringResource(R.string.hinagi_editor_done),
+        modifier =
+            Modifier.clip(RoundedCornerShape(12.dp))
+                .background(look.accent)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        color = look.onAccent,
+        style = Type.heading,
+    )
 }
 
 /** A switch the size of the text next to it. It only shows a state: what gets touched is the row it stands in. */

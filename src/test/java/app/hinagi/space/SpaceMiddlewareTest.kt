@@ -8,7 +8,9 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.action.RestoreCompleteAction
+import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.TabListAction.AddMultipleTabsAction
 import mozilla.components.browser.state.action.TabListAction.AddTabAction
 import mozilla.components.browser.state.action.TabListAction.RemoveTabAction
@@ -214,5 +216,20 @@ class SpaceMiddlewareTest {
         )
 
         assertNull(store.state.findTab("a")!!.contextId)
+    }
+
+    @Test
+    fun `deleting the history or all tabs empties the archive, closing them does not`() {
+        val archived = listOf(ArchivedTab("https://a.example", "a", "home", seenAt = 1))
+        spaces.edit { putAway(archived) }
+        store.dispatch(TabListAction.RemoveAllTabsAction(recoverable = true))
+        assertEquals(archived, spaces.current.archive)
+
+        store.dispatch(TabListAction.RemoveAllTabsAction(recoverable = false))
+        assertTrue(spaces.current.archive.isEmpty())
+
+        spaces.edit { putAway(archived) }
+        store.dispatch(RecentlyClosedAction.RemoveAllClosedTabAction)
+        assertTrue(spaces.current.archive.isEmpty())
     }
 }

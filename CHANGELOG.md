@@ -1,5 +1,11 @@
 # What is new in Hinagi
 
+## 0.1.9
+
+- Tabs you have not opened for a while can be put away by themselves. Choose after how long under *Archived tabs*, in the menu at the bottom left of the sidebar: 12 hours, 1 day, 7 days or 30 days. It is off until you do.
+- Archived tabs wait in the same place. Tap one to open it again in the Space it was in. The archive keeps up to 300 pages, and deleting the history or all tabs empties it.
+- Pinned sites, Essentials, private tabs, pages on screen and tabs that play sound always stay. Two tabs in split view go together or not at all.
+
 ## 0.1.8
 
 - Pinned sites can go into folders. Drag them there or choose *Move to folder* in the menu of a tab, and tap a folder to open or close it. A closed folder still shows the page that is on screen.

@@ -107,6 +107,25 @@
     <string name="hinagi_preset_mist">Mist</string>
     <string name="hinagi_preset_ink">Ink</string>
 
+    <!-- Tabs that were put away because nobody opened them for a while -->
+    <string name="hinagi_archive">Archived tabs</string>
+    <!-- Above a choice of times such as "12 hours", and "Off". -->
+    <string name="hinagi_archive_after">Archive tabs I have not opened for</string>
+    <string name="hinagi_archive_note">Pinned sites and Essentials always stay.</string>
+    <string name="hinagi_archive_off">Off</string>
+    <plurals name="hinagi_archive_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="hinagi_archive_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="hinagi_archive_empty">Nothing in the archive</string>
+    <string name="hinagi_archive_clear">Delete all archived tabs</string>
+    <!-- %1$s is the title of a tab. -->
+    <string name="hinagi_archive_remove">Remove %1$s from the archive</string>
+
     <!-- Peek: a page shown on top of another one for a quick look. -->
     <string name="hinagi_peek">Peek</string>
     <string name="hinagi_peek_open">Open as a tab</string>

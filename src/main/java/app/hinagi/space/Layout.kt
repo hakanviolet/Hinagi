@@ -63,10 +63,27 @@ data class Pin(
 }
 
 /**
+ * A tab that was put away because nobody opened it for a while.
+ *
+ * @property spaceId The Space it was in, and goes back to.
+ * @property seenAt When it was last on screen, in milliseconds since 1970.
+ */
+@Serializable
+data class ArchivedTab(
+    val url: String,
+    val title: String,
+    val spaceId: String,
+    val seenAt: Long,
+    val id: String = UUID.randomUUID().toString(),
+)
+
+/**
  * Which tab belongs where. Holds ids only; the tabs themselves live in the BrowserStore.
  *
  * @property homes Tab id to Space id.
  * @property recent Space id to the tab last looked at there.
+ * @property archive What was put away, starting with the tab that was seen last.
+ * @property archiveAfter How many hours a tab may go unopened before it is put away. With 0, all of them stay.
  */
 @Serializable
 data class Layout(
@@ -76,6 +93,8 @@ data class Layout(
     val homes: Map<String, String> = emptyMap(),
     val recent: Map<String, String> = emptyMap(),
     val folders: List<Folder> = emptyList(),
+    val archive: List<ArchivedTab> = emptyList(),
+    val archiveAfter: Int = 0,
 ) {
     val active: Space
         get() = space(activeId) ?: spaces.first()
@@ -253,8 +272,21 @@ data class Layout(
             folders = folders.filter { it.spaceId != spaceId },
             homes = homes.filterValues { it != spaceId },
             recent = recent - spaceId,
+            archive = archive.filter { it.spaceId != spaceId },
         )
     }
+
+    /** Remembers tabs that are put away. A page that was already there is not kept twice, and the oldest ones go. */
+    fun putAway(tabs: List<ArchivedTab>) =
+        copy(
+            archive =
+                (tabs + archive)
+                    .sortedByDescending { it.seenAt }
+                    .distinctBy { it.url to it.spaceId }
+                    .take(MAX_ARCHIVED)
+        )
+
+    fun takeOut(archivedId: String) = copy(archive = archive.filter { it.id != archivedId })
 
     /**
      * Drops ids of tabs that no longer exist. Only safe once the previous session is restored, and pointless more
@@ -267,4 +299,9 @@ data class Layout(
         )
 
     private fun Pin.isInside(folder: Folder) = folderId == folder.id && spaceId == folder.spaceId
+
+    companion object {
+        /** All of it is written with every change, so there has to be an end. */
+        const val MAX_ARCHIVED = 300
+    }
 }

@@ -167,6 +167,16 @@ class Windows(
     /** Whether a tab is on screen anywhere. */
     fun isShown(tabId: String) = open.any { tabId in shownIn(it) }
 
+    /** Every tab that is on screen in a window, or would be if there were no settings or the like in front of it. */
+    fun inUse(): Set<String> =
+        open.flatMapTo(HashSet()) { window ->
+            val selected = if (window == front) store.state.selectedTabId else window.tabId
+            shownIn(window) + listOfNotNull(selected, selected?.let(window.partnerOf))
+        }
+
+    /** The tabs that this one shares the screen with, in whatever window. */
+    fun partnersOf(tabId: String): List<String> = open.mapNotNull { it.partnerOf(tabId) }
+
     private fun shownIn(window: BrowserWindow) =
         listOfNotNull(window.page, window.partner?.takeIf { canBePartner(it, window) })
 

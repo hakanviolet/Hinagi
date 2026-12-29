@@ -12,6 +12,7 @@ enum class Place {
     PASSWORDS,
     EXTENSIONS,
     SYNCED_TABS,
+    ARCHIVE,
     SETTINGS,
 }
 

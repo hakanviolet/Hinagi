@@ -98,8 +98,9 @@ final class TabletGestureTests: XCTestCase {
         picture("folder-new")
 
         // On the folder itself, a tab goes into it.
-        carry(example, to: folder, dy: 0.5)
-        wait { example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60 }
+        carry(example, to: folder, dy: 0.5) {
+            example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60
+        }
         picture("folder-filled")
         folder.tap()
         wait { folder.value as? String == "Closed" }
@@ -124,16 +125,9 @@ final class TabletGestureTests: XCTestCase {
         wait { other.value as? String == "In split view with Mine" }
         picture("pair-apart")
 
-        // While the page loads a busy machine may be too late to notice that the finger moves, and opens the menu of the
-        // row instead.
+        // The machine is busy as long as the page loads.
         _ = app.buttons["Example Domains"].waitForExistence(timeout: 60)
-        for _ in 1...3 {
-            carry(other, to: mine, dy: 0.9)
-            if !app.buttons["Duplicate"].waitForExistence(timeout: 2) { break }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
-            _ = app.buttons["Duplicate"].waitForNonExistence(timeout: 5)
-        }
-        wait { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
+        carry(other, to: mine, dy: 0.9) { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
         picture("pair-in-folder")
 
         // Whichever of them is picked up, both of them leave.
@@ -191,6 +185,22 @@ final class TabletGestureTests: XCTestCase {
         )
     }
 
+    /// The same until it has worked. A busy machine may notice too late that the finger moves. Then it opens the menu
+    /// of the row, or the finger is gone before the row has caught up with it.
+    private func carry(
+        _ row: XCUIElement, to target: XCUIElement, dy: CGFloat, line: UInt = #line, until hasWorked: () -> Bool
+    ) {
+        for _ in 1...2 {
+            carry(row, to: target, dy: dy)
+            if becomes(for: 5, hasWorked) { return }
+            guard app.buttons["Duplicate"].exists else { continue }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
+            _ = app.buttons["Duplicate"].waitForNonExistence(timeout: 5)
+        }
+        carry(row, to: target, dy: dy)
+        wait(line: line, hasWorked)
+    }
+
     private func start() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "This is about the iPad")
         continueAfterFailure = false
@@ -235,11 +245,15 @@ final class TabletGestureTests: XCTestCase {
     }
 
     private func wait(for seconds: TimeInterval = 10, line: UInt = #line, _ condition: () -> Bool) {
-        let end = Date(timeIntervalSinceNow: seconds)
-        while !condition(), Date() < end { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2)) }
-        let isMet = condition()
+        let isMet = becomes(for: seconds, condition)
         if !isMet { picture("line-\(line)") }
         XCTAssertTrue(isMet, line: line)
+    }
+
+    private func becomes(for seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while !condition(), Date() < end { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2)) }
+        return condition()
     }
 
     private func picture(_ name: String) {

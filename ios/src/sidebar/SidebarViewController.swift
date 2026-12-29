@@ -350,6 +350,10 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
     // MARK: - UIScrollViewDelegate
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // UIKit turns the page when a row is carried to its edge. The row belongs to its Space, so the page stays.
+        if shownIndex >= 0, pages.contains(where: { $0.isRowCarried }), pager.contentOffset.x != offset(of: shownIndex) {
+            pager.contentOffset.x = offset(of: shownIndex)
+        }
         dress()
     }
 

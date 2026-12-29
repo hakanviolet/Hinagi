@@ -144,6 +144,7 @@ final class TabletGestureTests: XCTestCase {
         let newTab = app.descendants(matching: .any)["New tab"].firstMatch
         // Downwards the finger has to be on its way before the menu opens there. When that is depends on how busy the
         // machine is. It stops next to where the menu would be, so that it never picks something from that.
+        // That is at the edge of the page too, which must not turn to the next Space.
         for delay in [0.6, 0.7, 0.8] where mine.exists {
             carry(other, to: newTab, dx: 0.97, dy: 1.6, after: delay, speed: 500)
             if !mine.waitForNonExistence(timeout: 5) { closeMenu() }

@@ -175,6 +175,8 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
 
     // MARK: - Picking rows up
 
+    var isRowCarried: Bool { table.hasActiveDrag }
+
     func tableView(
         _ tableView: UITableView, itemsForBeginning session: any UIDragSession, at indexPath: IndexPath
     ) -> [UIDragItem] {
@@ -195,11 +197,18 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         withDestinationIndexPath destinationIndexPath: IndexPath?
     ) -> UITableViewDropProposal {
         let lifted = session.localDragSession?.items.first?.localObject
-        guard lifted is Line || lifted is PinFolder else { return UITableViewDropProposal(operation: .cancel) }
+        guard isFromHere(lifted) else { return UITableViewDropProposal(operation: .cancel) }
         let isInside = lifted is Line && destinationIndexPath.flatMap { folder(at: $0, below: session) } != nil
         return UITableViewDropProposal(
             operation: .move, intent: isInside ? .insertIntoDestinationIndexPath : .insertAtDestinationIndexPath
         )
+    }
+
+    /// Whether something carried is from this Space. A row only gets another place in its own one.
+    private func isFromHere(_ lifted: Any?) -> Bool {
+        if let line = lifted as? Line { return entries.lines.contains { $0.key == line.key } }
+        if let folder = lifted as? PinFolder { return entries.folders.contains { $0.folder.id == folder.id } }
+        return false
     }
 
     func tableView(_ tableView: UITableView, dragPreviewParametersForRowAt indexPath: IndexPath) -> UIDragPreviewParameters? {

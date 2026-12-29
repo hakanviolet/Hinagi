@@ -16,7 +16,7 @@ class FloatingCard: UIViewController, UIGestureRecognizerDelegate {
     private let scrim = UIControl()
     private let card = UIView()
     private let paper = UIView()
-    private let scroll = UIScrollView()
+    let scroll = UIScrollView()
     private let darkness: CGFloat
     private var isOpen = false
     private var isLeaving = false
@@ -84,6 +84,24 @@ class FloatingCard: UIViewController, UIGestureRecognizerDelegate {
     func wear(_ scheme: Scheme) {
         paper.backgroundColor = UIColor(scheme.panel)
         card.layer.shadowColor = UIColor(scheme.shadow).cgColor
+    }
+
+    /// Things next to each other, which can be pushed aside if there are too many.
+    func strip(_ views: [UIView], spacing: CGFloat) -> UIView {
+        let row = UIStackView(arrangedSubviews: views)
+        row.spacing = spacing
+        let strip = UIScrollView()
+        strip.showsHorizontalScrollIndicator = false
+        strip.contentInset = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
+        strip.fill(with: row)
+        strip.frameLayoutGuide.heightAnchor.constraint(equalTo: strip.contentLayoutGuide.heightAnchor).isActive = true
+        return strip
+    }
+
+    func padded(_ view: UIView) -> UIView {
+        let box = UIView()
+        box.fill(with: view, insets: UIEdgeInsets(top: 0, left: 18, bottom: 0, right: 18))
+        return box
     }
 
     /// What happens when the card is not needed anymore.

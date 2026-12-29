@@ -1,0 +1,21 @@
+diff --git a/firefox-ios/Client/Utils/HistoryDeletionUtility.swift b/firefox-ios/Client/Utils/HistoryDeletionUtility.swift
+index b06947f..64564a3 100644
+--- a/firefox-ios/Client/Utils/HistoryDeletionUtility.swift
++++ b/firefox-ios/Client/Utils/HistoryDeletionUtility.swift
+@@ -3,6 +3,7 @@
+ // file, You can obtain one at http://mozilla.org/MPL/2.0/
+ 
+ import Foundation
++import HinagiKit
+ import WebKit
+ import Shared
+ import Glean
+@@ -47,6 +48,8 @@ final class HistoryDeletionUtility: HistoryDeletionProtocol, Sendable {
+         }
+ 
+         deleteProfileMetadataSince(dateOption)
++        let start = dateOption == .allTime ? Int64.min : deletionReferenceValue(for: dateOption)
++        Spaces.shared.edit { $0.emptyingArchive(since: start) }
+ 
+         HistoryDeletionUtilityTelemetry().clearedHistory(dateOption)
+     }

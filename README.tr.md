@@ -47,7 +47,7 @@ Hinagi'yi daha önce Releases sayfasından kurduysanız da aynı şekilde ekleye
 
 ## iPhone ve iPad
 
-iOS sürümü, Firefox for iOS'in bir fork'udur. Kenar çubuğu, alanlar, Essentials, klasörler, Göz at, bölünmüş görünüm, alan düzenleyici ve sayfa menüsü onda da vardır, iPad'de birden fazla pencere de açılır. Şimdilik TestFlight ile deneniyor, herkese açık bir indirme henüz yok.
+iOS sürümü, Firefox for iOS'in bir fork'udur. Kenar çubuğu, alanlar, Essentials, klasörler, arşiv, Göz at, bölünmüş görünüm, alan düzenleyici ve sayfa menüsü onda da vardır, iPad'de birden fazla pencere de açılır. Şimdilik TestFlight ile deneniyor, herkese açık bir indirme henüz yok.
 
 Android'den ayrıldığı yerler:
 

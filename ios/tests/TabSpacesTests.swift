@@ -4,6 +4,7 @@
 
 import Common
 import HinagiKit
+import Shared
 import WebKit
 import XCTest
 @testable import Client
@@ -339,5 +340,73 @@ final class TabSpacesTests: TabManagerTestsBase {
         XCTAssertTrue(left.tabs.contains { $0 === kept })
         XCTAssertEqual(right.spaces.layout.activeId, homeId)
         XCTAssertEqual(right.selectedTab.flatMap { spaces.layout.home(of: $0.tabUUID) }, homeId)
+    }
+
+    // MARK: - The archive
+
+    /// Makes it look as if nobody had seen a tab for so many hours.
+    private func age(_ tab: Tab, hours: Timestamp) {
+        tab.lastExecutedTime = Date.now() - hours * 60 * 60 * 1000
+        tab.firstCreatedTime = tab.lastExecutedTime
+    }
+
+    func testTabsNobodyLooksAtAreArchived() async {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let old = open(manager)
+        let new = open(manager)
+        let hidden = open(manager, isPrivate: true)
+        let selected = open(manager)
+        [old, hidden, selected].forEach { age($0, hours: 30) }
+        age(new, hours: 2)
+        await manager.tidy()
+        XCTAssertEqual(manager.tabs.count, 4, "It is off at first")
+
+        age(selected, hours: 30)
+        spaces.edit { $0.archiving(after: 24) }
+        await manager.tidy()
+
+        XCTAssertFalse(manager.tabs.contains { $0 === old })
+        XCTAssertEqual(manager.tabs.count, 3)
+        XCTAssertTrue(manager.selectedTab === selected)
+        XCTAssertEqual(spaces.layout.archive.compactMap { siteOf($0.url) }, ["example.com"])
+        XCTAssertEqual(spaces.layout.archive.map(\.spaceId), [homeId])
+    }
+
+    func testWhatIsPinnedOrOnScreenIsNotArchived() async {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let pinned = open(manager)
+        let side = open(manager)
+        let selected = open(manager)
+        spaces.edit {
+            $0.pinning(pinned.tabUUID, url: "https://example.com", title: "", essential: false)
+                .joining(side.tabUUID, selected.tabUUID)
+                .archiving(after: 12)
+        }
+        [pinned, side, selected].forEach { age($0, hours: 99) }
+        await manager.tidy()
+
+        XCTAssertEqual(manager.tabs.count, 3)
+        XCTAssertTrue(spaces.layout.archive.isEmpty)
+        // The other page was on screen until now, so it is not forgotten as soon as it leaves.
+        spaces.edit { $0.endingSplit(of: side.tabUUID) }
+        await manager.tidy()
+        XCTAssertEqual(manager.tabs.count, 3)
+    }
+
+    func testAnArchivedPageReturnsToItsSpace() throws {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        _ = open(manager)
+        let page = ArchivedTab(url: "https://example.com/", title: "Example", spaceId: workId, seenAt: 1)
+        spaces.edit { $0.puttingAway([page]) }
+        manager.reopen(page)
+
+        let tab = try XCTUnwrap(manager.selectedTab)
+        XCTAssertEqual(tab.url?.absoluteString, "https://example.com/")
+        XCTAssertEqual(spaces.layout.home(of: tab.tabUUID), workId)
+        XCTAssertEqual(spaces.layout.activeId, workId)
+        XCTAssertTrue(spaces.layout.archive.isEmpty)
     }
 }

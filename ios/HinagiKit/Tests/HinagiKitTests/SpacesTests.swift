@@ -74,11 +74,27 @@ final class SpacesTests {
         #expect(spaces().layout.active.name == "Home")
         #expect(spaces().layout.active.field == ColorField([Tint(52, 0.92)]))
         #expect(spaces().layout.folders.isEmpty)
+        #expect(spaces().layout.archive.isEmpty)
+        #expect(spaces().layout.archiveAfter == 0)
 
         try write(#"{"spaces":[{"name":"Home","symbol":"SUN","id":"home"}],"activeId":"home","folders":[{"name":"News","spaceId":"home","id":"news"}],"pins":[{"url":"u","title":"t","spaceId":"home","id":"p","name":"Mine","folderId":"news"}]}"#)
 
         #expect(spaces().layout.folders == [PinFolder("News", spaceId: "home", id: "news")])
         #expect(spaces().layout.pins(inside: PinFolder("News", spaceId: "home", id: "news")).map(\.name) == ["Mine"])
+    }
+
+    @Test func theArchiveIsTheSameInAllWindowsAndAfterARestart() throws {
+        let page = ArchivedTab(url: "https://a.example", title: "A", spaceId: "home", seenAt: 1_798_530_000_000, id: "a")
+        let before = spaces()
+        before.window("left").edit { $0.archiving(after: 24).puttingAway([page]) }
+        #expect(before.window("right").layout.archive == [page])
+        before.flush()
+        #expect(spaces().layout.archive == [page])
+        #expect(spaces().layout.archiveAfter == 24)
+
+        try write(#"{"spaces":[{"name":"Home","symbol":"SUN","id":"home"}],"activeId":"home","archive":[{"url":"https://a.example","title":"A","spaceId":"home","seenAt":1798530000000,"id":"a"}],"archiveAfter":168}"#)
+        #expect(spaces().layout.archive == [page])
+        #expect(spaces().layout.archiveAfter == 168)
     }
 
     @Test func observersHearOfChangesOnly() {

@@ -133,6 +133,22 @@ again
 visit sidebar sidebar-pair
 xcrun simctl terminate "$device" "$bundle"
 
+change "
+import time
+def archived(title, url, space, hours):
+    seen = round((time.time() - hours * 3600) * 1000)
+    return {'id': title, 'title': title, 'url': url, 'spaceId': space, 'seenAt': seen}
+layout['archiveAfter'] = 24
+layout['archive'] = [
+    archived('Swift.org - Welcome to Swift.org', 'https://www.swift.org', home, 26),
+    archived('OpenStreetMap', 'https://www.openstreetmap.org', home, 50),
+    archived('WebKit', 'https://webkit.org', other, 75),
+    archived('MDN Web Docs', 'https://developer.mozilla.org', other, 200),
+]"
+xcrun simctl launch "$device" "$bundle"
+visit archive archive
+xcrun simctl terminate "$device" "$bundle"
+
 change "layout |= {'activeId': other, 'homes': {}, 'recent': {}, 'windows': {}, 'splits': []}"
 xcrun simctl launch "$device" "$bundle"
 sleep 10
@@ -148,6 +164,8 @@ opened
 visit sidebar sidebar-dark-turkish
 again "${turkish[@]}"
 visit space-editor space-editor-dark-turkish
+again "${turkish[@]}"
+visit archive archive-dark-turkish
 again "${turkish[@]}"
 sleep 5
 xcrun simctl openurl "$device" "$scheme://open-url?url=https%3A%2F%2Fexample.com"

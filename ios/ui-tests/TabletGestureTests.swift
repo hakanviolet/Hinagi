@@ -145,6 +145,22 @@ final class TabletGestureTests: XCTestCase {
         XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 5))
     }
 
+    func testTheArchiveIsInTheMenu() throws {
+        try start()
+        app.buttons["Bookmarks, history and more"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Archived tabs"].waitForExistence(timeout: 5))
+        picture("places")
+        app.buttons["Archived tabs"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing in the archive"].waitForExistence(timeout: 5))
+        app.buttons["7 days"].tap()
+        wait { self.app.buttons["7 days"].isSelected && !self.app.buttons["Off"].isSelected }
+        picture("archive-empty")
+        app.buttons["Off"].tap()
+        wait { self.app.buttons["Off"].isSelected }
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing in the archive"].waitForNonExistence(timeout: 5))
+    }
+
     // MARK: - Steps
 
     /// Answers the question for a name. The old one is selected, so typing replaces it.

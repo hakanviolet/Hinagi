@@ -31,6 +31,7 @@
 "places.downloads" = "İndirilenler";
 "places.passwords" = "Parolalar";
 "places.synced" = "Diğer cihazlardaki sekmeler";
+"places.archive" = "Arşivlenen sekmeler";
 "places.settings" = "Ayarlar";
 "entry.close" = "Kapat";
 "entry.close.named" = "%@ sekmesini kapat";
@@ -52,6 +53,12 @@
 "folder.remove" = "Klasörü kaldır, siteler kalsın";
 "folder.open" = "Açık";
 "folder.closed" = "Kapalı";
+"archive.after" = "Şu kadar süre açmadığım sekmeleri arşivle";
+"archive.note" = "Sabitlenmiş siteler ve Essentials hep yerinde kalır.";
+"archive.off" = "Kapalı";
+"archive.empty" = "Arşivde bir şey yok";
+"archive.clear" = "Arşivlenen tüm sekmeleri sil";
+"archive.remove" = "%@: arşivden çıkar";
 "space.add" = "Yeni alan";
 "space.menu" = "%@ seçenekleri";
 "space.move.back" = "Sola taşı";

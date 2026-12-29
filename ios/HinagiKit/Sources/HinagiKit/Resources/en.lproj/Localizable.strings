@@ -31,6 +31,7 @@
 "places.downloads" = "Downloads";
 "places.passwords" = "Passwords";
 "places.synced" = "Tabs from other devices";
+"places.archive" = "Archived tabs";
 "places.settings" = "Settings";
 "entry.close" = "Close";
 "entry.close.named" = "Close %@";
@@ -52,6 +53,12 @@
 "folder.remove" = "Remove folder, keep sites";
 "folder.open" = "Open";
 "folder.closed" = "Closed";
+"archive.after" = "Archive tabs I have not opened for";
+"archive.note" = "Pinned sites and Essentials always stay.";
+"archive.off" = "Off";
+"archive.empty" = "Nothing in the archive";
+"archive.clear" = "Delete all archived tabs";
+"archive.remove" = "Remove %@ from the archive";
 "space.add" = "New Space";
 "space.menu" = "Options for %@";
 "space.move.back" = "Move left";

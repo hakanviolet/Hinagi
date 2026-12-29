@@ -39,6 +39,9 @@ final class SidebarController: TabManagerDelegate {
         spaces = browser.tabManager.spaces
         tabManager.addDelegate(self)
         spaces.observe { [weak self] _, _ in self?.refreshSoon() }
+        AppEventQueue.wait(for: .tabRestoration(tabManager.windowUUID)) { [weak tabManager] in
+            Task { @MainActor in await tabManager?.tidy() }
+        }
     }
 
     // MARK: - Showing it
@@ -503,10 +506,18 @@ final class SidebarController: TabManagerDelegate {
         if tabManager.selectedTab?.isPrivate == true || spaceId != spaces.layout.active.id {
             tabManager.showSpace(spaceId)
         }
+        present { SpaceEditor($0.spaces.layout.active, of: $0.spaces, isDark: $0.isDark) }
+    }
+
+    /// Opens the pages that were put away.
+    func showArchive() { present { ArchiveCard($0.tabManager, isDark: $0.isDark) } }
+
+    /// Opens a card above the page.
+    private func present(_ card: @escaping (SidebarController) -> FloatingCard) {
         hide { [self] in
             guard let browser, browser.presentedViewController == nil else { return }
             browser.view.endEditing(true)
-            browser.present(SpaceEditor(spaces.layout.active, of: spaces, isDark: isDark), animated: false)
+            browser.present(card(self), animated: false)
         }
     }
 
@@ -672,6 +683,7 @@ final class SidebarController: TabManagerDelegate {
             place(.downloads, Icons.download) { $0.showLibrary(panel: .downloads) },
             place(.passwords, Icons.login) { $0.navigationHandler?.show(settings: .password, onDismiss: nil) },
             place(.syncedTabs, Icons.syncTabs) { $0.navigationHandler?.showTabTray(selectedPanel: .syncedTabs) },
+            item(.archive, systemIcon: "archivebox") { $0.showArchive() },
             place(.settings, Icons.settings) { $0.navigationHandler?.show(settings: .general, onDismiss: nil) },
         ])
     }

@@ -102,6 +102,10 @@ public struct Layout: Hashable, Sendable {
     public private(set) var recent: [String: String]
     public private(set) var splits: [Split]
     public private(set) var folders: [PinFolder]
+    /// The tab seen last comes first.
+    public private(set) var archive: [ArchivedTab]
+    /// After how many hours tabs that nobody looks at are put away, or 0 if they stay.
+    public private(set) var archiveAfter: Int
 
     public init(
         spaces: [Space],
@@ -110,7 +114,9 @@ public struct Layout: Hashable, Sendable {
         homes: [String: String] = [:],
         recent: [String: String] = [:],
         splits: [Split] = [],
-        folders: [PinFolder] = []
+        folders: [PinFolder] = [],
+        archive: [ArchivedTab] = [],
+        archiveAfter: Int = 0
     ) {
         precondition(!spaces.isEmpty, "There is always a Space")
         self.spaces = spaces
@@ -120,6 +126,8 @@ public struct Layout: Hashable, Sendable {
         self.recent = recent
         self.splits = splits
         self.folders = folders
+        self.archive = archive
+        self.archiveAfter = archiveAfter
     }
 
     /// What a new installation starts with. Two Spaces, because with only one there is nothing to discover.
@@ -392,10 +400,16 @@ public struct Layout: Hashable, Sendable {
             if $0.activeId == spaceId { $0.activeId = $0.spaces[min(index, $0.spaces.count - 1)].id }
             $0.pins.removeAll { $0.spaceId == spaceId }
             $0.folders.removeAll { $0.spaceId == spaceId }
+            $0.archive.removeAll { $0.spaceId == spaceId }
             $0.homes = $0.homes.filter { $0.value != spaceId }
             $0.recent[spaceId] = nil
         }
     }
+
+    func withArchive(_ archive: [ArchivedTab]) -> Layout { changed { $0.archive = archive } }
+
+    /// Puts tabs away from now on that nobody has looked at for so many hours, or none if that is 0.
+    public func archiving(after hours: Int) -> Layout { changed { $0.archiveAfter = max(hours, 0) } }
 
     private func changed(_ change: (inout Layout) -> Void) -> Layout {
         var copy = self
@@ -447,7 +461,7 @@ extension PinFolder: Codable {
 
 extension Layout: Codable {
     private enum Key: String, CodingKey {
-        case spaces, activeId, pins, homes, recent, splits, folders
+        case spaces, activeId, pins, homes, recent, splits, folders, archive, archiveAfter
     }
 
     public init(from decoder: any Decoder) throws {
@@ -463,7 +477,9 @@ extension Layout: Codable {
             homes: try values.decodeIfPresent([String: String].self, forKey: .homes) ?? [:],
             recent: try values.decodeIfPresent([String: String].self, forKey: .recent) ?? [:],
             splits: try values.decodeIfPresent([Split].self, forKey: .splits) ?? [],
-            folders: try values.decodeIfPresent([PinFolder].self, forKey: .folders) ?? []
+            folders: try values.decodeIfPresent([PinFolder].self, forKey: .folders) ?? [],
+            archive: try values.decodeIfPresent([ArchivedTab].self, forKey: .archive) ?? [],
+            archiveAfter: try values.decodeIfPresent(Int.self, forKey: .archiveAfter) ?? 0
         )
     }
 }

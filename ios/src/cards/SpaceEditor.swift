@@ -163,24 +163,6 @@ final class SpaceEditor: FloatingCard, UITextFieldDelegate {
         return section
     }
 
-    /// Things next to each other, which can be pushed aside if there are too many.
-    private func strip(_ views: [UIView], spacing: CGFloat) -> UIView {
-        let row = UIStackView(arrangedSubviews: views)
-        row.spacing = spacing
-        let strip = UIScrollView()
-        strip.showsHorizontalScrollIndicator = false
-        strip.contentInset = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
-        strip.fill(with: row)
-        strip.frameLayoutGuide.heightAnchor.constraint(equalTo: strip.contentLayoutGuide.heightAnchor).isActive = true
-        return strip
-    }
-
-    private func padded(_ view: UIView) -> UIView {
-        let box = UIView()
-        box.fill(with: view, insets: UIEdgeInsets(top: 0, left: 18, bottom: 0, right: 18))
-        return box
-    }
-
     private func title(_ word: Words) -> UILabel {
         let label = UILabel()
         label.text = word.text
@@ -274,37 +256,6 @@ private func with(_ field: ColorField, _ change: (inout ColorField) -> Void) -> 
     return field
 }
 
-/// Something to choose from a row of others.
-private class Option: UIControl {
-    var onTap: (() -> Void)?
-
-    init(label: String) {
-        super.init(frame: .zero)
-        isAccessibilityElement = true
-        accessibilityLabel = label
-        accessibilityTraits = .button
-        addAction(UIAction { [weak self] _ in self?.onTap?() }, for: .touchUpInside)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-
-    func wear(_ scheme: Scheme, isSelected: Bool) {
-        accessibilityTraits = isSelected ? [.button, .selected] : .button
-    }
-
-    fileprivate func ground(_ scheme: Scheme, isSelected: Bool) -> UIColor {
-        UIColor(isSelected ? scheme.accent.with(alpha: 0.16) : scheme.panelRaised)
-    }
-
-    fileprivate func setSize(_ size: CGFloat) {
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: size),
-            heightAnchor.constraint(equalToConstant: size),
-        ])
-    }
-}
-
 private final class Tile: Option {
     private let picture = UIImageView()
 
@@ -345,25 +296,6 @@ private final class Swatch: Option {
         super.wear(scheme, isSelected: isSelected)
         subviews.first?.layer.borderWidth = isSelected ? 2.5 : 1
         subviews.first?.layer.borderColor = UIColor(isSelected ? scheme.accent : scheme.panelHairline).cgColor
-    }
-}
-
-private final class Choice: Option {
-    private let text = UILabel()
-
-    init(_ word: String) {
-        super.init(label: word)
-        text.text = word
-        text.font = .hinagiRow
-        fill(with: text, insets: UIEdgeInsets(top: 10, left: 14, bottom: 10, right: 14))
-        layer.cornerRadius = 11
-        layer.cornerCurve = .continuous
-    }
-
-    override func wear(_ scheme: Scheme, isSelected: Bool) {
-        super.wear(scheme, isSelected: isSelected)
-        text.textColor = UIColor(isSelected ? scheme.accent : scheme.onPanel)
-        backgroundColor = ground(scheme, isSelected: isSelected)
     }
 }
 

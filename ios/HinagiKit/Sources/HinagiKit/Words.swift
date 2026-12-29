@@ -21,6 +21,7 @@ public enum Words: String, CaseIterable, Sendable {
     case downloads = "places.downloads"
     case passwords = "places.passwords"
     case syncedTabs = "places.synced"
+    case archive = "places.archive"
     case settings = "places.settings"
     case closed = "tab.closed"
     case undo = "tab.undo"
@@ -58,6 +59,15 @@ public enum Words: String, CaseIterable, Sendable {
     case folderRemove = "folder.remove"
     case folderOpen = "folder.open"
     case folderClosed = "folder.closed"
+
+    // The archive
+    case archiveAfter = "archive.after"
+    case archiveNote = "archive.note"
+    case archiveOff = "archive.off"
+    case archiveEmpty = "archive.empty"
+    case archiveClear = "archive.clear"
+    /// Takes the title of a page.
+    case archiveRemove = "archive.remove"
 
     // Spaces
     case spaceAdd = "space.add"
@@ -101,6 +111,9 @@ public enum Words: String, CaseIterable, Sendable {
     case windowOpen = "window.open"
 
     public var text: String { localized(rawValue) }
+
+    /// The language of these words, for whatever is put together with them.
+    public static var locale: Locale { Locale(identifier: Bundle.module.preferredLocalizations.first ?? "en") }
 
     public func text(_ name: String) -> String { String(format: text, name) }
 }

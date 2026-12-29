@@ -9,13 +9,26 @@ import XCTest
 @MainActor
 final class TabletGestureTests: XCTestCase {
     private let app = XCUIApplication()
+    private var pages: PageServer?
     private var handle: XCUIElement { app.buttons["Split view options"] }
+    /// Finds the tab of the page behind the link. Until the page is there its tab goes by the address.
+    private var isOther: NSPredicate {
+        NSPredicate(
+            format: "identifier == 'Hinagi.entry' AND (label == 'Example Domains' OR label CONTAINS %@)",
+            PageServer.otherSite
+        )
+    }
+
+    override func tearDown() async throws {
+        pages?.stop()
+        try await super.tearDown()
+    }
 
     func testTwoPagesShareTheScreen() throws {
         try start()
         openLink("Open in split view")
         XCTAssertTrue(handle.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons["example.com"].exists)
+        XCTAssertTrue(app.buttons[PageServer.site].exists)
         XCTAssertGreaterThan(handle.frame.width, handle.frame.height)
 
         let before = handle.frame.midY
@@ -27,7 +40,7 @@ final class TabletGestureTests: XCTestCase {
         // The address is the one of the page that was touched last.
         handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .withOffset(CGVector(dx: 250, dy: 150)).tap()
-        XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons[PageServer.otherSite].waitForExistence(timeout: 10))
         picture("split-other-page")
 
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -49,7 +62,7 @@ final class TabletGestureTests: XCTestCase {
 
     func testTheSidebarCanBePutAway() throws {
         try start()
-        XCTAssertTrue(app.buttons["example.com"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons[PageServer.site].waitForExistence(timeout: 10))
         app.buttons["Hide the sidebar"].tap()
         XCTAssertTrue(app.buttons["Options for Personal"].waitForNonExistence(timeout: 5))
         picture("compact")
@@ -73,15 +86,13 @@ final class TabletGestureTests: XCTestCase {
     func testWindowsHaveTheirOwnTabs() throws {
         try start()
         openLink("Open in new window")
-        // The home page lists visited sites by name too, so this only looks at the sidebar. Until the page is there its
-        // tab goes by the address.
-        let hasLink = "identifier == 'Hinagi.entry' AND (label == 'Example Domains' OR label BEGINSWITH 'https://iana.org')"
+        // The home page lists visited sites by name too, so this only looks at the sidebar.
         let hasOther = "identifier == 'Hinagi.entry' AND label == 'Example Domain'"
-        let new = app.windows.containing(NSPredicate(format: hasLink)).firstMatch
+        let new = app.windows.containing(isOther).firstMatch
         XCTAssertTrue(new.waitForExistence(timeout: 60))
         _ = new.links["Domains"].waitForExistence(timeout: 60)
         picture("new-window")
-        XCTAssertTrue(new.buttons["iana.org"].exists)
+        XCTAssertTrue(new.buttons[PageServer.otherSite].exists)
         // The old window is still there, behind this one.
         XCTAssertFalse(new.buttons.matching(NSPredicate(format: hasOther)).firstMatch.exists)
     }
@@ -119,7 +130,6 @@ final class TabletGestureTests: XCTestCase {
         // The other page is in another part of the sidebar at first.
         openLink("Open in split view")
         XCTAssertTrue(handle.waitForExistence(timeout: 20))
-        let isOther = NSPredicate(format: "label == 'Example Domains' OR label BEGINSWITH 'https://iana.org'")
         let other = app.buttons.matching(isOther).firstMatch
         XCTAssertTrue(other.waitForExistence(timeout: 20))
         wait { other.value as? String == "In split view with Mine" }
@@ -142,9 +152,9 @@ final class TabletGestureTests: XCTestCase {
         wait { abs(other.frame.midY - example.frame.midY - example.frame.height) < 3 }
         picture("pair-of-tabs")
         example.tap()
-        XCTAssertTrue(app.buttons["example.com"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[PageServer.site].waitForExistence(timeout: 5))
         other.tap()
-        XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[PageServer.otherSite].waitForExistence(timeout: 5))
     }
 
     func testTheArchiveIsInTheMenu() throws {
@@ -204,6 +214,10 @@ final class TabletGestureTests: XCTestCase {
     private func start() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "This is about the iPad")
         continueAfterFailure = false
+        // As long as a menu is open, every step waits a minute for the app to come to rest.
+        executionTimeAllowance = 20 * 60
+        let pages = try PageServer()
+        self.pages = pages
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = [
             "FIREFOX_TEST", "FIREFOX_CLEAR_PROFILE", "FIREFOX_SKIP_INTRO", "FIREFOX_SKIP_WHATS_NEW",
@@ -211,7 +225,7 @@ final class TabletGestureTests: XCTestCase {
         ]
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["New tab"].firstMatch.waitForExistence(timeout: 60))
-        app.open(URL(string: "hinagi-debug://open-url?url=https%3A%2F%2Fexample.com")!)
+        app.open(URL(string: "hinagi-debug://open-url?url=http%3A%2F%2F\(PageServer.site)%3A\(pages.port)")!)
         XCTAssertTrue(app.links["Learn more"].waitForExistence(timeout: 60))
     }
 

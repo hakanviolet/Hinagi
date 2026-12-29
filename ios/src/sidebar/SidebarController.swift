@@ -39,8 +39,8 @@ final class SidebarController: TabManagerDelegate {
         spaces = browser.tabManager.spaces
         tabManager.addDelegate(self)
         spaces.observe { [weak self] _, _ in self?.refreshSoon() }
-        AppEventQueue.wait(for: .tabRestoration(tabManager.windowUUID)) { [weak tabManager] in
-            Task { @MainActor in await tabManager?.tidy() }
+        AppEventQueue.wait(for: .tabRestoration(tabManager.windowUUID)) { [weak self] in
+            Task { @MainActor [weak self] in await self?.tabManager.tidy() }
         }
     }
 

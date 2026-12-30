@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import Common
 import HinagiKit
 import WebKit
 import XCTest
@@ -28,7 +29,7 @@ final class TabMediaTests: XCTestCase {
         let configuration = WKWebViewConfiguration()
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.allowsInlineMediaPlayback = true
-        tab = Tab(profile: MockProfile(), windowUUID: .XCTestDefaultUUID)
+        tab = Tab(profile: makeProfile(), windowUUID: .XCTestDefaultUUID)
         tab.createWebview(configuration: configuration)
         media = TabMedia(tab: tab) {}
         tab.addContentScriptToCustomWorld(media, name: TabMedia.name())

@@ -12,6 +12,9 @@
     <string name="hinagi_paste">Paste</string>
     <string name="hinagi_paste_and_go">Paste and go</string>
     <string name="hinagi_new_tab">New tab</string>
+    <string name="hinagi_new_tab_reopen">Reopen closed tab</string>
+    <string name="hinagi_new_tab_private">New private tab</string>
+    <string name="hinagi_new_tab_copied">Open copied link</string>
     <string name="hinagi_clear">Clear</string>
     <string name="hinagi_private_tabs">Private tabs</string>
     <string name="hinagi_places">Bookmarks, history and more</string>
@@ -25,6 +28,13 @@
     <string name="hinagi_update_note">See what is new</string>
     <string name="hinagi_update_dismiss">Not this version</string>
 
+    <!-- What plays in another tab -->
+    <string name="hinagi_media_play">Play</string>
+    <string name="hinagi_media_pause">Pause</string>
+    <string name="hinagi_media_previous">Previous track</string>
+    <string name="hinagi_media_next">Next track</string>
+    <string name="hinagi_media_stop">Stop playing</string>
+
     <!-- Page menu. Leads from the extensions in the menu to the screen where they are switched off or removed. -->
     <string name="hinagi_menu_manage">Manage</string>
 
@@ -32,7 +42,8 @@
     <string name="hinagi_entry_menu">Show options</string>
     <!-- %1$s is the title of a tab. -->
     <string name="hinagi_close_entry">Close %1$s</string>
-    <string name="hinagi_playing">Playing sound</string>
+    <string name="hinagi_mute">Mute</string>
+    <string name="hinagi_unmute">Unmute</string>
     <string name="hinagi_pin">Pin</string>
     <string name="hinagi_unpin">Unpin</string>
     <string name="hinagi_pin_return">Back to the pinned page</string>
@@ -143,7 +154,9 @@
     <string name="hinagi_settings_compact">Compact mode</string>
     <string name="hinagi_settings_compact_note">The sidebar stays out of the way on large screens, too.</string>
     <string name="hinagi_settings_toolbar_below">Toolbar at the bottom</string>
-    <string name="hinagi_settings_toolbar_below_note">The address and its buttons sit below the tabs, within reach of your thumb.</string>
+    <string name="hinagi_settings_toolbar_below_note">The address, its buttons and Essentials sit below the tabs, within reach of your thumb.</string>
+    <string name="hinagi_settings_right">Sidebar on the right</string>
+    <string name="hinagi_settings_right_note">It opens from the right, and so its button is there as well.</string>
     <string name="hinagi_settings_updates">Tell me about new versions</string>
     <string name="hinagi_settings_updates_note">Asks GitHub once a day. You install them yourself.</string>
 </resources>

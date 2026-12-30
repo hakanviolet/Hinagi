@@ -52,6 +52,15 @@ class SpaceMiddleware(private val spaces: Spaces) : Middleware<BrowserState, Bro
                 val open = store.state.normalTabs.mapTo(HashSet()) { it.id }
                 spaces.edit { prune(open) }
             }
+            // Firefox puts them in the order they were last looked at in. The last one closed has to come first, though.
+            is RecentlyClosedAction.AddClosedTabsAction -> {
+                val now = System.currentTimeMillis()
+                next(
+                    action.copy(
+                        tabs = action.tabs.mapIndexed { i, tab -> tab.copy(state = tab.state.copy(lastAccess = now + i)) }
+                    )
+                )
+            }
             // Whoever deletes the history or all tabs does not want to find them in the archive.
             is RecentlyClosedAction.RemoveAllClosedTabAction -> {
                 next(action)

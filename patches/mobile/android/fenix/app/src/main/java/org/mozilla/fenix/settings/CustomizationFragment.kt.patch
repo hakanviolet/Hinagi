@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
-index b1eec0ca..02cdb880 100644
+index b1eec0ca..4f330243 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/CustomizationFragment.kt
 @@ -19,6 +19,7 @@ import androidx.preference.Preference
@@ -18,7 +18,7 @@ index b1eec0ca..02cdb880 100644
          bindHomepageSearchPosition()
          setupToolbarCategory()
          updateHomepageSearchPositionVisibility()
-@@ -142,6 +144,25 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+@@ -142,6 +144,29 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
          )
      }
  
@@ -27,6 +27,10 @@ index b1eec0ca..02cdb880 100644
 +        val settings = requireComponents.settings
 +        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_hinagi_toolbar_below).apply {
 +            isChecked = settings.hinagiToolbarBelow
++            onPreferenceChangeListener = SharedPreferenceUpdater()
++        }
++        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_hinagi_sidebar_at_end).apply {
++            isChecked = settings.hinagiSidebarAtEnd
 +            onPreferenceChangeListener = SharedPreferenceUpdater()
 +        }
 +        requirePreference<SwitchPreferenceCompat>(R.string.pref_key_hinagi_compact_mode).apply {
@@ -44,7 +48,7 @@ index b1eec0ca..02cdb880 100644
      private fun updateToolbarShortcut() {
          val category = requirePreference<PreferenceCategory>(R.string.pref_key_customization_category_toolbar_shortcut)
          val settings = requireComponents.settings
-@@ -378,7 +399,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+@@ -378,7 +403,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
  
      private fun setupToolbarLayout() {
          (requirePreference(R.string.pref_key_customization_category_toolbar_layout) as PreferenceCategory).apply {
@@ -53,7 +57,7 @@ index b1eec0ca..02cdb880 100644
          }
  
          val layoutToggle = requirePreference<ToggleRadioButtonPreference>(R.string.pref_key_toolbar_expanded)
-@@ -460,6 +481,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
+@@ -460,6 +485,7 @@ class CustomizationFragment : PreferenceFragmentCompat(), SystemInsetsPaddedFrag
  
      override fun onConfigurationChanged(newConfig: Configuration) {
          super.onConfigurationChanged(newConfig)

@@ -57,6 +57,19 @@ interface SidebarActions {
 
     fun undoClose()
 
+    /** Silences the tab of [entry], or lets it be heard again. */
+    fun toggleMute(entry: Entry)
+
+    /** Pauses what plays in the tab of [entry], or goes on with it. */
+    fun togglePlaying(entry: Entry)
+
+    fun playPrevious(entry: Entry)
+
+    fun playNext(entry: Entry)
+
+    /** Ends what plays in the tab of [entry]. The tab stays. */
+    fun stopPlaying(entry: Entry)
+
     fun pin(entry: Entry, essential: Boolean)
 
     fun unpin(entry: Entry)

@@ -14,7 +14,8 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 
 ## Neler var
 
-- **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler. Adres ve düğmeler istenirse sekmelerin altına, başparmağın yetiştiği yere iner.
+- **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler. Adres, düğmeler ve Essentials istenirse sekmelerin altına, başparmağın yetiştiği yere iner, çubuğun kendisi de sağa geçer.
+- **Medya.** Başka bir sekmede çalan şey, kenar çubuğunda düğmeleriyle birlikte bir kartta durur. Sekmenin yanındaki hoparlöre dokununca sesi kapanır.
 - **Alanlar (Spaces).** Her alanın kendi sekmeleri, sabitlenmiş siteleri, simgesi ve renkleri vardır. İstenirse oturumları da ayrıdır.
 - **Essentials.** Her alanda görünen siteler.
 - **Klasörler.** Sabitlenmiş siteleri bir arada tutar. Kapalı bir klasör, ekrandaki sayfayı yine de gösterir.

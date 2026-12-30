@@ -66,6 +66,7 @@ import app.hinagi.ui.SpaceSymbol
 import app.hinagi.ui.Type
 import app.hinagi.ui.beside
 import app.hinagi.ui.halo
+import app.hinagi.ui.sidebarIcon
 import kotlin.math.abs
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -80,7 +81,9 @@ import org.mozilla.fenix.R
  *
  * @param canUndo Whether to offer bringing back what was closed last.
  * @param newVersion A version of the app that is newer than this one.
- * @param isToolbarBelow Whether the address and its buttons come after the tabs, where a thumb gets to them.
+ * @param isToolbarBelow Whether the address, its buttons and the Essentials come after the tabs, where a thumb gets to
+ *   them.
+ * @param isAtEnd Whether it is on the far side of the window. The button that hides it is in the outer corner.
  */
 @Composable
 fun Sidebar(
@@ -90,10 +93,13 @@ fun Sidebar(
     modifier: Modifier = Modifier,
     newVersion: String? = null,
     isToolbarBelow: Boolean = false,
+    isAtEnd: Boolean = false,
 ) {
     Column(modifier.fillMaxSize().padding(horizontal = 10.dp)) {
-        if (!isToolbarBelow) Toolbar(model.page, actions)
-        if (!model.isPrivate) Essentials(model.essentials, actions)
+        if (!isToolbarBelow) {
+            Toolbar(model.page, actions, isAtEnd)
+            if (!model.isPrivate) Essentials(model.essentials, actions)
+        }
         Spacer(Modifier.height(8.dp))
 
         val pager = rememberPagerState(model.activeIndex) { model.spaces.size }
@@ -135,6 +141,9 @@ fun Sidebar(
             }
         }
 
+        AnimatedContent(model.media, contentKey = { it?.entry?.tabId }, label = "media") { media ->
+            if (media != null) MediaCard(media, model.isPrivate, actions)
+        }
         AnimatedContent(newVersion, label = "new version") { version ->
             if (version != null) NewVersion(version, actions)
         }
@@ -145,7 +154,10 @@ fun Sidebar(
         ) {
             UndoOffer(actions::undoClose)
         }
-        if (isToolbarBelow) Toolbar(model.page, actions)
+        if (isToolbarBelow) {
+            if (!model.isPrivate) Essentials(model.essentials, actions)
+            Toolbar(model.page, actions, isAtEnd)
+        }
         SpaceBar(
             spaces = model.spaces.map { it.space },
             position = { if (model.isPrivate) null else pager.position },
@@ -163,18 +175,20 @@ private val PagerState.isBetweenPages: Boolean
     get() = isScrollInProgress || currentPageOffsetFraction != 0f
 
 @Composable
-private fun Toolbar(page: PageState?, actions: SidebarActions) {
+private fun Toolbar(page: PageState?, actions: SidebarActions, isAtEnd: Boolean) {
     Column {
-        Controls(page, actions)
+        Controls(page, actions, isAtEnd)
         Address(page, actions)
     }
 }
 
 @Composable
-private fun Controls(page: PageState?, actions: SidebarActions) {
+private fun Controls(page: PageState?, actions: SidebarActions, isAtEnd: Boolean) {
     Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconPebble(R.drawable.hinagi_ic_sidebar_24, stringResource(R.string.hinagi_sidebar_hide), onClick = actions::hide)
-        Spacer(Modifier.weight(1f))
+        if (!isAtEnd) {
+            HideButton(actions, isAtEnd = false)
+            Spacer(Modifier.weight(1f))
+        }
         IconPebble(
             icon = iconsR.drawable.mozac_ic_back_24,
             label = stringResource(R.string.browser_menu_back),
@@ -197,7 +211,16 @@ private fun Controls(page: PageState?, actions: SidebarActions) {
                 onClick = actions::reload,
             )
         }
+        if (isAtEnd) {
+            Spacer(Modifier.weight(1f))
+            HideButton(actions, isAtEnd = true)
+        }
     }
+}
+
+@Composable
+private fun HideButton(actions: SidebarActions, isAtEnd: Boolean) {
+    IconPebble(sidebarIcon(isAtEnd), stringResource(R.string.hinagi_sidebar_hide), onClick = actions::hide)
 }
 
 @Composable

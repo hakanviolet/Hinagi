@@ -33,7 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -50,6 +54,7 @@ import app.hinagi.menu.pretendMenu
 import app.hinagi.peek.PeekCard
 import app.hinagi.shell.DockActions
 import app.hinagi.shell.EmptySpace
+import app.hinagi.shell.NewTabChoice
 import app.hinagi.shell.PageDock
 import app.hinagi.shell.Scrim
 import app.hinagi.shell.SidebarCard
@@ -57,6 +62,7 @@ import app.hinagi.shell.SpaceDock
 import app.hinagi.sidebar.Entry
 import app.hinagi.sidebar.FolderEntries
 import app.hinagi.sidebar.PageState
+import app.hinagi.sidebar.Media
 import app.hinagi.sidebar.Partner
 import app.hinagi.sidebar.Sidebar
 import app.hinagi.sidebar.SidebarActions
@@ -162,10 +168,10 @@ class ScreensTest {
     private val actions = mockk<SidebarActions>(relaxed = true)
 
     @Composable
-    private fun Page(backdrop: Backdrop) {
+    private fun Page(backdrop: Backdrop, isSidebarAtEnd: Boolean = false) {
         PretendPage(backdrop, pageSpace.fillMaxSize().padding(bottom = GESTURE_BAR + Sizes.dock))
         Box(Modifier.fillMaxSize().padding(bottom = GESTURE_BAR), contentAlignment = Alignment.BottomCenter) {
-            PageDock(backdrop, display, dock)
+            PageDock(backdrop, display, dock, isSidebarAtEnd)
         }
     }
 
@@ -199,11 +205,19 @@ class ScreensTest {
         model: SidebarModel,
         newVersion: String? = null,
         isToolbarBelow: Boolean = false,
+        isAtEnd: Boolean = false,
     ) {
-        Page(backdrop)
+        Page(backdrop, isAtEnd)
         Scrim({ 1f }, onTap = {})
-        SidebarCard(backdrop, Modifier.padding(top = STATUS_BAR, bottom = GESTURE_BAR).width(Sizes.floatingSidebar)) {
-            Sidebar(model, actions, canUndo = newVersion != null, newVersion = newVersion, isToolbarBelow = isToolbarBelow)
+        SidebarCard(
+            backdrop,
+            Modifier.align(if (isAtEnd) Alignment.TopEnd else Alignment.TopStart)
+                .padding(top = STATUS_BAR, bottom = GESTURE_BAR)
+                .width(Sizes.floatingSidebar),
+            isAtEnd,
+        ) {
+            val canUndo = newVersion != null
+            Sidebar(model, actions, canUndo, Modifier, newVersion, isToolbarBelow, isAtEnd)
         }
     }
 
@@ -213,8 +227,9 @@ class ScreensTest {
         model: SidebarModel,
         newVersion: String? = null,
         isToolbarBelow: Boolean = false,
+        isAtEnd: Boolean = false,
     ) {
-        compose.stage(look) { OpenSidebar(it, model, newVersion, isToolbarBelow) }
+        compose.stage(look) { OpenSidebar(it, model, newVersion, isToolbarBelow, isAtEnd) }
         compose.shoot(name)
     }
 
@@ -234,6 +249,41 @@ class ScreensTest {
     @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
     fun `toolbar below the tabs with news by night`() =
         sidebar("sidebar-below-dark", Look(work.field, isDark = true), foldersAndPairs(), "0.2.0", isToolbarBelow = true)
+
+    private fun SidebarModel.playing(isPlaying: Boolean, hasTracks: Boolean): SidebarModel {
+        val radio = spaces.first().tabs[1].copy(isPlaying = isPlaying, isMuted = !isPlaying)
+        val media = Media(radio, "Lanterns over the bay", "The Night Ferry", hasPrevious = hasTracks, hasNext = hasTracks)
+        val first = spaces.first().run { copy(tabs = tabs.map { if (it.key == radio.key) radio else it }) }
+        return copy(spaces = listOf(first) + spaces.drop(1), media = media)
+    }
+
+    @Test
+    fun `music from another tab by day`() =
+        sidebar("media-light", Look(personal.field, isDark = false), model().playing(isPlaying = true, hasTracks = true))
+
+    @Test
+    @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
+    fun `a muted video from another tab by night`() =
+        sidebar(
+            "media-dark-right",
+            Look(personal.field, isDark = true),
+            model().playing(isPlaying = false, hasTracks = false),
+            isToolbarBelow = true,
+            isAtEnd = true,
+        )
+
+    @Test
+    fun `more ways to a new tab`() {
+        val actions = DockActions({}, {}, {}, {}, { NewTabChoice.entries })
+        compose.stage(Look(personal.field, isDark = false)) { backdrop ->
+            PretendPage(backdrop, pageSpace.fillMaxSize().padding(bottom = GESTURE_BAR + Sizes.dock))
+            Box(Modifier.fillMaxSize().padding(bottom = GESTURE_BAR), contentAlignment = Alignment.BottomCenter) {
+                PageDock(backdrop, display, actions)
+            }
+        }
+        compose.onNodeWithContentDescription("New tab").performTouchInput { longClick() }
+        compose.shoot("new-tab-menu", compose.onNode(isPopup()))
+    }
 
     /** Folders, and pairs that share the screen: in a folder, among the tabs, and with one half somewhere else. */
     private fun foldersAndPairs(): SidebarModel {

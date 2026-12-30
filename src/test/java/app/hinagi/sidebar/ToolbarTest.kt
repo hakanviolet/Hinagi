@@ -29,25 +29,28 @@ class ToolbarTest {
 
     private val actions = mockk<SidebarActions>(relaxed = true)
 
-    private fun show(isToolbarBelow: Boolean) {
+    private fun show(isToolbarBelow: Boolean, isAtEnd: Boolean = false) {
         val space = Space("Personal", "SUN", Preset.DAWN.field, id = "personal")
         val tab = Entry("tab", null, "Ferries", "https://coast.example/ferry", isSelected = true)
         val model =
             SidebarModel(
                 spaces = listOf(SpaceEntries(space, pinned = emptyList(), tabs = listOf(tab))),
                 activeIndex = 0,
-                essentials = emptyList(),
+                essentials = listOf(Entry(null, "pin", "Music", "https://music.example", isEssential = true)),
                 privateTabs = emptyList(),
                 isPrivate = false,
                 page = PageState("coast.example", "https://coast.example/ferry", true, true, false, null),
             )
         compose.stage(Look(space.field, isDark = false)) {
-            Sidebar(model, actions, canUndo = false, isToolbarBelow = isToolbarBelow)
+            Sidebar(model, actions, canUndo = false, isToolbarBelow = isToolbarBelow, isAtEnd = isAtEnd)
         }
     }
 
     private val tab
         get() = compose.onNodeWithText("Ferries").getBoundsInRoot()
+
+    private val essential
+        get() = compose.onNodeWithContentDescription("Music").getBoundsInRoot()
 
     private val address
         get() = compose.onNodeWithText("coast.example").getBoundsInRoot()
@@ -56,20 +59,29 @@ class ToolbarTest {
         get() = compose.onNodeWithContentDescription("Hide the sidebar").getBoundsInRoot()
 
     @Test
-    fun `the toolbar is above the tabs`() {
+    fun `the toolbar and Essentials are above the tabs`() {
         show(isToolbarBelow = false)
         assertTrue(hide.bottom <= address.top)
-        assertTrue(address.bottom <= tab.top)
+        assertTrue(address.bottom <= essential.top)
+        assertTrue(essential.bottom <= tab.top)
     }
 
     @Test
-    fun `the toolbar is between the tabs and the Spaces when it is wanted there`() {
+    fun `the toolbar and Essentials are between the tabs and the Spaces when they are wanted there`() {
         show(isToolbarBelow = true)
         val spaces = compose.onNodeWithContentDescription("New Space").getBoundsInRoot()
-        assertTrue(tab.bottom <= hide.top)
+        assertTrue(tab.bottom <= essential.top)
+        assertTrue(essential.bottom <= hide.top)
         assertTrue(hide.bottom <= address.top)
         assertTrue(address.bottom <= spaces.top)
         compose.onNodeWithText("coast.example").performClick()
         verify(exactly = 1) { actions.editAddress() }
+    }
+
+    @Test
+    fun `the button that hides the sidebar is in the outer corner`() {
+        show(isToolbarBelow = true, isAtEnd = true)
+        val reload = compose.onNodeWithContentDescription("Refresh").getBoundsInRoot()
+        assertTrue(reload.right < hide.left)
     }
 }

@@ -7,6 +7,7 @@ package app.hinagi.shell
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import app.hinagi.color.Preset
 import app.hinagi.sidebar.Entry
@@ -21,18 +22,23 @@ import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
 import app.hinagi.window.Windows
+import kotlinx.coroutines.launch
 import mozilla.appservices.places.BookmarkRoot
+import mozilla.components.browser.state.action.MediaSessionAction
+import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.action.TabListAction
 import mozilla.components.browser.state.action.UndoAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.selector.privateTabs
 import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.browser.state.state.MediaSessionState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.compose.browser.toolbar.store.BrowserEditToolbarAction.SearchQueryUpdated
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarInteraction.BrowserToolbarEvent.Source
 import mozilla.components.compose.browser.toolbar.ui.BrowserToolbarQuery
+import mozilla.components.concept.engine.mediasession.MediaSession.PlaybackState
 import mozilla.components.support.ktx.android.content.share
 import mozilla.components.support.ktx.util.URLStringUtils
 import org.mozilla.fenix.HomeActivity
@@ -116,6 +122,87 @@ class SidebarController(
     override fun undoClose() {
         tabs.undo()
     }
+
+    /** What there is besides an empty tab at the moment. */
+    fun newTabChoices(): List<NewTabChoice> = buildList {
+        if (hasUndo || lastClosed() != null) add(NewTabChoice.REOPEN)
+        // In private browsing the button itself opens one.
+        if (!shell.isPrivate) add(NewTabChoice.PRIVATE)
+        if (components.clipboardHandler.containsURL()) add(NewTabChoice.COPIED_LINK)
+    }
+
+    fun choose(choice: NewTabChoice) =
+        when (choice) {
+            NewTabChoice.REOPEN -> reopenLast()
+            NewTabChoice.PRIVATE -> newPrivateTab()
+            NewTabChoice.COPIED_LINK -> openCopiedLink()
+        }
+
+    /** Whether what was closed a moment ago belongs here. Otherwise it is of the other kind of browsing. */
+    private val hasUndo: Boolean
+        get() = store.state.undoHistory.tabs.any { it.state.private == shell.isPrivate }
+
+    /** Private tabs are not remembered for longer than they can be brought back with a tap. */
+    private fun lastClosed() = store.state.closedTabs.maxByOrNull { it.lastAccess }?.takeIf { !shell.isPrivate }
+
+    private fun reopenLast() {
+        if (hasUndo) {
+            val history = store.state.undoHistory
+            val tabId = history.selectedTabId ?: history.tabs.last().state.id
+            tabs.undo()
+            // The tab is back a moment later.
+            Handler(Looper.getMainLooper()).post { showReopened(tabId) }
+            return
+        }
+        val closed = lastClosed() ?: return
+        // What is remembered of a tab does not say which logins it had. They come with its Space.
+        val home = spaces.current.run { space(homeOf(closed.id)) ?: active }
+        activity.lifecycleScope.launch {
+            val states = components.core.recentlyClosedTabsStorage.value.engineStateStorage()
+            tabs.restore(closed.copy(contextId = home.contextId), states, updateSelection = false)
+            store.dispatch(RecentlyClosedAction.RemoveClosedTabAction(closed))
+            showReopened(closed.id)
+        }
+    }
+
+    private fun showReopened(tabId: String) {
+        if (store.state.findTab(tabId) == null) return
+        tabs.selectTab(tabId)
+        shell.showPage()
+    }
+
+    private fun newPrivateTab() {
+        // The activity is built anew for another theme, so the address has to be asked for by the screen that comes then.
+        activity.browsingModeManager.mode = BrowsingMode.Private
+        navController.navigate(NavGraphDirections.actionGlobalHome(focusOnAddressBar = true))
+    }
+
+    private fun openCopiedLink() {
+        val url = components.clipboardHandler.extractURL() ?: return
+        tabs.addTab(url = URLStringUtils.toNormalizedURL(url), selectTab = true, private = shell.isPrivate)
+        shell.showPage()
+    }
+
+    /** Lets something be done with what plays in the tab of [entry]. */
+    private inline fun withMedia(entry: Entry, block: (MediaSessionState) -> Unit) {
+        entry.tabId?.let(store.state::findTab)?.mediaSessionState?.let(block)
+    }
+
+    override fun toggleMute(entry: Entry) = withMedia(entry) {
+        it.controller.muteAudio(!it.muted)
+        // Nobody else tells, not even Firefox itself.
+        store.dispatch(MediaSessionAction.UpdateMediaMutedAction(entry.tabId.orEmpty(), !it.muted))
+    }
+
+    override fun togglePlaying(entry: Entry) = withMedia(entry) {
+        if (it.playbackState == PlaybackState.PLAYING) it.controller.pause() else it.controller.play()
+    }
+
+    override fun playPrevious(entry: Entry) = withMedia(entry) { it.controller.previousTrack() }
+
+    override fun playNext(entry: Entry) = withMedia(entry) { it.controller.nextTrack() }
+
+    override fun stopPlaying(entry: Entry) = withMedia(entry) { it.controller.stop() }
 
     override fun pin(entry: Entry, essential: Boolean) {
         val tab = entry.tabId?.let(store.state::findTab)

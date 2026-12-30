@@ -16,6 +16,7 @@ import mozilla.components.browser.state.selector.privateTabs
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.TabSessionState
+import mozilla.components.concept.engine.mediasession.MediaSession.Feature
 import mozilla.components.concept.engine.mediasession.MediaSession.PlaybackState
 
 /**
@@ -24,6 +25,7 @@ import mozilla.components.concept.engine.mediasession.MediaSession.PlaybackState
  * @property tabId The tab behind it, null for a pinned site that is not open.
  * @property isEssential Whether it shows up in every Space.
  * @property isAsleep Whether opening it means loading the page.
+ * @property isMuted Whether what plays there cannot be heard. Known for as long as the page has something to play.
  * @property isAway Whether a pinned site was navigated away from the address it is pinned at.
  * @property folderId The folder a pinned site is in, if any.
  * @property partner The page it shares the screen with whenever one of them is opened.
@@ -39,6 +41,7 @@ data class Entry(
     val isSelected: Boolean = false,
     val isAsleep: Boolean = false,
     val isPlaying: Boolean = false,
+    val isMuted: Boolean = false,
     val isAway: Boolean = false,
     val split: SplitChoice? = null,
     val folderId: String? = null,
@@ -50,6 +53,9 @@ data class Entry(
 
     val isOnScreen: Boolean
         get() = isSelected || isBeside
+
+    val hasSound: Boolean
+        get() = isPlaying || isMuted
 
     val key: String
         get() = pinId ?: tabId.orEmpty()
@@ -137,6 +143,21 @@ data class PageState(
     val isSite: Boolean = true,
 )
 
+/**
+ * What plays in a tab that is not on screen, or was playing there until it was paused.
+ *
+ * @property entry The tab it comes from.
+ * @property detail Who it is by, or the site it is on.
+ */
+@Immutable
+data class Media(
+    val entry: Entry,
+    val title: String,
+    val detail: String,
+    val hasPrevious: Boolean = false,
+    val hasNext: Boolean = false,
+)
+
 /** Everything the sidebar shows. */
 @Immutable
 data class SidebarModel(
@@ -146,6 +167,7 @@ data class SidebarModel(
     val privateTabs: List<Entry>,
     val isPrivate: Boolean,
     val page: PageState?,
+    val media: Media? = null,
 ) {
     val active: SpaceEntries
         get() = spaces[activeIndex]
@@ -203,12 +225,21 @@ data class SidebarModel(
                     isSelected = tab != null && tab.id == selected?.id,
                     isAsleep = tab?.isAsleep ?: true,
                     isPlaying = tab?.isPlaying ?: false,
+                    isMuted = tab?.isMuted ?: false,
                     isAway = tab != null && !samePage(tab.content.url, pin.url),
                     split = splitChoice(tab?.id, partner),
                     folderId = pin.folderId,
                     partner = partner,
                 )
             }
+
+            // Tabs of the other kind of browsing stay out of this one.
+            val audible = if (isPrivate) state.privateTabs else state.normalTabs
+            val media =
+                audible
+                    .filter { it.hasMedia && it.id != selected?.id && partnerOf(it.id)?.isSelected != true }
+                    // Pausing the one shown must not bring up another.
+                    .maxWithOrNull(compareBy({ it.isPlaying }, { it.lastMediaAccessState.lastMediaAccess }))
 
             return SidebarModel(
                 spaces =
@@ -233,6 +264,7 @@ data class SidebarModel(
                 privateTabs = state.privateTabs.asReversed().map { entry(it) },
                 isPrivate = isPrivate,
                 page = selected?.toPageState(),
+                media = media?.toMedia(),
             )
         }
     }
@@ -244,6 +276,25 @@ private val TabSessionState.isAsleep: Boolean
 internal val TabSessionState.isPlaying: Boolean
     get() = mediaSessionState?.playbackState == PlaybackState.PLAYING
 
+private val TabSessionState.isMuted: Boolean
+    get() = mediaSessionState?.muted == true
+
+/** Whether there is something to play or pause. */
+private val TabSessionState.hasMedia: Boolean
+    get() = !isAsleep && (isPlaying || mediaSessionState?.playbackState == PlaybackState.PAUSED)
+
+private fun TabSessionState.toMedia(): Media {
+    val metadata = mediaSessionState?.metadata
+    val features = mediaSessionState?.features ?: Feature()
+    return Media(
+        entry = toEntry(selected = null, split = null, partner = null),
+        title = metadata?.title?.ifBlank { null } ?: displayTitle(),
+        detail = metadata?.artist?.ifBlank { null } ?: siteLabel(content.url),
+        hasPrevious = features.contains(Feature.PREVIOUS_TRACK),
+        hasNext = features.contains(Feature.NEXT_TRACK),
+    )
+}
+
 private fun TabSessionState.toEntry(selected: TabSessionState?, split: SplitChoice?, partner: Partner?) =
     Entry(
         tabId = id,
@@ -253,6 +304,7 @@ private fun TabSessionState.toEntry(selected: TabSessionState?, split: SplitChoi
         isSelected = id == selected?.id,
         isAsleep = isAsleep,
         isPlaying = isPlaying,
+        isMuted = isMuted,
         split = split,
         partner = partner,
     )

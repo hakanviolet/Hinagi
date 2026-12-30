@@ -109,6 +109,10 @@ fun IconPebble(
     }
 }
 
+/** Shows the side the sidebar is on. */
+@DrawableRes
+fun sidebarIcon(isAtEnd: Boolean) = if (isAtEnd) R.drawable.hinagi_ic_sidebar_end_24 else R.drawable.hinagi_ic_sidebar_24
+
 /** Closes the panel it is on. There is nothing to confirm, whatever was chosen there already counts. */
 @Composable
 fun DoneButton(onClick: () -> Unit) {

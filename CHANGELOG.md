@@ -2,6 +2,7 @@
 
 ## 0.1.12
 
+- *Search* in the menu of selected text shows the results in Peek, over the page you are reading. Push the card up to keep them as a tab.
 - Swiping sideways on the bar at the bottom goes through private tabs in the order of the sidebar. It went the other way before.
 
 ## 0.1.11

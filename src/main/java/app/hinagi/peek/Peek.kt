@@ -46,6 +46,7 @@ interface PeekHost {
  * The page has a session of its own but no tab. It is gone when the peek is, unless it turns out to be worth keeping.
  *
  * @param parentId The tab with the link.
+ * @param query What was searched for, if [url] is the page with the results.
  */
 @Stable
 class Peek(
@@ -55,6 +56,7 @@ class Peek(
     val isPrivate: Boolean,
     val contextId: String?,
     private val host: PeekHost,
+    private val query: String = "",
 ) {
     private val session = engine.createSession(isPrivate, contextId)
 
@@ -74,6 +76,10 @@ class Peek(
 
     var canGoBack by mutableStateOf(false)
         private set
+
+    /** What was searched for, as long as the results are what is shown. */
+    val searchTerms: String
+        get() = if (canGoBack) "" else query
 
     private var view: EngineView? = null
 

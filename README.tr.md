@@ -20,7 +20,7 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 - **Essentials.** Her alanda görünen siteler.
 - **Klasörler.** Sabitlenmiş siteleri bir arada tutar. Kapalı bir klasör, ekrandaki sayfayı yine de gösterir.
 - **Arşiv.** İsterseniz bir süredir açmadığınız sekmeler listeden kalkar: 12 saat, bir gün, bir hafta ya da 30 gün sonra. Dokununca sekme kendi alanına geri döner. Sabitlenmiş siteler ve Essentials hep yerinde kalır.
-- **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür.
+- **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür. Sayfada seçtiğiniz sözcükler için *Ara*'ya dokununca sonuçlar da aynı kartta açılır.
 - **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir. Kenar çubuğunda sekmeleri tek bir çerçevede birlikte durur.
 - **Pencereler.** Telefonda ve tablette yan yana, Samsung DeX gibi masaüstü modlarında serbestçe birden fazla pencere. Her birinin kendi sekmesi ve alanı vardır. Sekmeden, bağlantıdan, alanın menüsünden ya da uygulama simgesinden açılır.
 - **Alan düzenleyici.** Renkler, derinlik, doku, ad ve simge.

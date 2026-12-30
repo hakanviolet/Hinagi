@@ -96,7 +96,7 @@ GitHub'ın makinelerinde şu iş akışları çalışır:
 - **Tests**, kod `main` dalına ulaşınca ve çekme isteklerinde Hinagi'nin kendi testlerini çalıştırır.
 - **Release**, `fork.json` içinde yazan sürümü derler, imzalar ve [Releases](../../releases) sayfasında yayımlar. Önce `version` değerini yükseltin ve `CHANGELOG.md` içinde o numarayı taşıyan bir başlığın altına yenilikleri yazın, sonra *Actions → Release → Run workflow* yolunu izleyin. Başlık yoksa sürüm notlarında commit'ler listelenir.
 - **Firefox**, her gün yeni bir Firefox sürümü olup olmadığına bakar. Varsa yamaları ona taşır, testleri çalıştırır ve bir çekme isteği açar. Bir engel çıkarsa onu adıyla bildiren bir issue açar.
-- **iOS**, `ios` içinde bir şey değişince iPhone ve iPad sürümünü derler, testlerini çalıştırır ve simülatörde ekran görüntülerini alır.
+- **iOS**, `ios` içinde bir şey değişince iPhone ve iPad sürümünü derler ve testlerini çalıştırır. Çekme isteklerinde ayrıca simülatörde ekran görüntüleri alır ve hareketleri iPad'de dener, bu da yaklaşık bir saat sürer. *Run workflow* hepsini istediğiniz dal için yapar.
 - **TestFlight**, o sürümü gerçek cihazlar için derler, imzalar ve TestFlight'a gönderir. Yalnızca siz başlatınca çalışır. İstediği gizli değerler `.github/workflows/testflight.yml` dosyasının başında yazar.
 - **Firefox for iOS**, *Firefox* iş akışının Android için yaptığını `ios` için yapar.
 

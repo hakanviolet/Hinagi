@@ -3,6 +3,11 @@
 ## 0.1.11
 
 - With *Toolbar at the bottom*, Essentials sit at the bottom of the sidebar as well, right above the address and its buttons.
+- What plays in another tab gets a card at the bottom of the sidebar, with buttons to pause it, change the track, mute it and stop it. A tap on the card takes you to the tab.
+- The speaker next to a tab mutes it, and lets you hear it again.
+- Press and hold the button for a new tab to reopen the tab you closed last, open a private one, or open the link you copied.
+- The sidebar can sit on the right. Turn on *Settings → Customize → Sidebar on the right*.
+- Recently closed tabs are listed in the order you closed them.
 
 ## 0.1.10
 

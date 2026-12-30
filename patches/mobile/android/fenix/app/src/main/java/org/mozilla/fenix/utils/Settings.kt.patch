@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
-index 9190824a..0383ceca 100644
+index 9190824a..5b15443e 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 @@ -18,6 +18,7 @@ import androidx.annotation.VisibleForTesting.Companion.PRIVATE
@@ -117,7 +117,7 @@ index 9190824a..0383ceca 100644
  
      val toolbarPosition: ToolbarPosition
          get() =
-@@ -2301,12 +2286,22 @@ class Settings(
+@@ -2301,12 +2286,29 @@ class Settings(
              default = { FxNimbus.features.searchOptimizationOption.value().showSportsCard },
          )
  
@@ -137,6 +137,13 @@ index 9190824a..0383ceca 100644
 +            default = false,
 +        )
 +
++    /** Whether the sidebar is at the end of the window, on the right that is, instead of the start. */
++    var hinagiSidebarAtEnd by
++        booleanPreference(
++            appContext.getPreferenceKey(R.string.pref_key_hinagi_sidebar_at_end),
++            default = false,
++        )
++
 +    /** Whether the address, its buttons and Essentials are below the tabs in the sidebar instead of above them. */
 +    var hinagiToolbarBelow by
 +        booleanPreference(
@@ -145,7 +152,7 @@ index 9190824a..0383ceca 100644
          )
  
      var isDynamicToolbarEnabled by
-@@ -2419,11 +2414,9 @@ class Settings(
+@@ -2419,11 +2421,9 @@ class Settings(
          )
  
      /** Indicates if the Contile functionality should be visible. */
@@ -160,7 +167,7 @@ index 9190824a..0383ceca 100644
  
      /** Blocklist used to filter items from the home screen that have previously been removed. */
      var homescreenBlocklist by
-@@ -2679,11 +2672,9 @@ class Settings(
+@@ -2679,11 +2679,9 @@ class Settings(
          )
  
      /** Indicates if the Homepage as a New Tab is enabled. */
@@ -175,7 +182,7 @@ index 9190824a..0383ceca 100644
  
      /** Indicates if the Homepage Search Bar is enabled. */
      var enableHomepageSearchBar by
-@@ -2814,12 +2805,9 @@ class Settings(
+@@ -2814,12 +2812,9 @@ class Settings(
       * computed lazily, and based on whether Firefox Suggest is enabled.
       */
      @Suppress("DEPRECATION")
@@ -191,7 +198,7 @@ index 9190824a..0383ceca 100644
  
      /**
       * Indicates if the user has chosen to show search suggestions for web content in the awesomebar. The default value
-@@ -2880,6 +2868,9 @@ class Settings(
+@@ -2880,6 +2875,9 @@ class Settings(
       *   rendered on. Don't use application's context!
       */
      fun getBrowserToolbarHeight(uiContext: Context): Int {
@@ -201,7 +208,7 @@ index 9190824a..0383ceca 100644
          val isTallWindow = uiContext.resources.configuration.screenHeightDp > TALL_SCREEN_HEIGHT_DP
          val isWideWindow = uiContext.resources.configuration.screenWidthDp > WIDE_SCREEN_WIDTH_DP
          val isBottomExpandedOnTallNarrowWindow =
-@@ -2894,11 +2885,9 @@ class Settings(
+@@ -2894,11 +2892,9 @@ class Settings(
      }
  
      /** Indicates if the microsurvey feature is enabled. */
@@ -216,7 +223,7 @@ index 9190824a..0383ceca 100644
  
      /** Nimbus controlled feature flag that Indicates if the Shake to Summarize feature should be enabled */
      var shakeToSummarizeFeatureFlagEnabled by
-@@ -3351,7 +3340,8 @@ class Settings(
+@@ -3351,7 +3347,8 @@ class Settings(
      var tabGroupsEnabled by
          booleanPreference(
              key = appContext.getPreferenceKey(R.string.pref_key_tab_groups),
@@ -226,7 +233,7 @@ index 9190824a..0383ceca 100644
          )
  
      /** Whether drag and drop is enabled for the Tab Groups feature. */
-@@ -3376,11 +3366,9 @@ class Settings(
+@@ -3376,11 +3373,9 @@ class Settings(
          )
  
      /** Whether the Tab Groups strip is shown while the active tab is in a group. */
@@ -241,7 +248,7 @@ index 9190824a..0383ceca 100644
  
      /** Whether the Tab Groups strip should be shown: its feature is enabled and the tab strip is not shown. */
      val shouldShowTabGroupsStrip: Boolean
-@@ -3451,11 +3439,9 @@ class Settings(
+@@ -3451,11 +3446,9 @@ class Settings(
          )
  
      /** Whether the current URL should be shown separate from the addressbar when tapped. */
@@ -256,7 +263,7 @@ index 9190824a..0383ceca 100644
  
      /** Whether entering the browser menu customization screen is allowed. */
      var isMenuCustomizationScreenEnabled by
-@@ -3464,43 +3450,6 @@ class Settings(
+@@ -3464,43 +3457,6 @@ class Settings(
              default = { false },
          )
  

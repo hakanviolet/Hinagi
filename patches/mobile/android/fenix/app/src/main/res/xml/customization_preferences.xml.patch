@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml b/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml
-index 9a2bca5e..4ae25250 100644
+index 9a2bca5e..3cfab44b 100644
 --- a/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml
 +++ b/mobile/android/fenix/app/src/main/res/xml/customization_preferences.xml
 @@ -10,9 +10,11 @@
@@ -16,7 +16,7 @@ index 9a2bca5e..4ae25250 100644
      </androidx.preference.PreferenceCategory>
  
      <androidx.preference.PreferenceCategory
-@@ -48,14 +50,31 @@
+@@ -48,14 +50,35 @@
              app:isPreferenceVisible="@bool/API28" />
      </androidx.preference.PreferenceCategory>
  
@@ -29,6 +29,10 @@ index 9a2bca5e..4ae25250 100644
 +            android:key="@string/pref_key_hinagi_toolbar_below"
 +            android:summary="@string/hinagi_settings_toolbar_below_note"
 +            android:title="@string/hinagi_settings_toolbar_below" />
++        <androidx.preference.SwitchPreferenceCompat
++            android:key="@string/pref_key_hinagi_sidebar_at_end"
++            android:summary="@string/hinagi_settings_right_note"
++            android:title="@string/hinagi_settings_right" />
 +        <androidx.preference.SwitchPreferenceCompat
 +            android:key="@string/pref_key_hinagi_compact_mode"
 +            android:summary="@string/hinagi_settings_compact_note"
@@ -50,7 +54,7 @@ index 9a2bca5e..4ae25250 100644
          <androidx.preference.Preference
              android:key="@string/pref_key_homepage_search_location_header"
              android:layout="@layout/preference_cat_style"
-@@ -65,49 +84,58 @@
+@@ -65,49 +88,58 @@
          <org.mozilla.fenix.settings.RadioButtonPreference
              android:key="@string/pref_key_homepage_search_location_top"
              android:title="@string/preference_homepage_search_location_top"
@@ -120,7 +124,7 @@ index 9a2bca5e..4ae25250 100644
      </androidx.preference.PreferenceCategory>
  
      <!-- Toolbar shortcut picker -->
-@@ -115,7 +143,8 @@
+@@ -115,7 +147,8 @@
          android:key="@string/pref_key_customization_category_toolbar_shortcut"
          android:layout="@layout/preference_cat_style"
          android:title="@string/preferences_toolbar_shortcut"

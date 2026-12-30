@@ -5,6 +5,8 @@
 package app.hinagi.shell
 
 import android.text.Spanned
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import app.hinagi.ui.LocalLook
 import app.hinagi.ui.MenuRow
 import app.hinagi.ui.PanelMenu
 import app.hinagi.ui.Sizes
+import app.hinagi.ui.sidebarIcon
 import mozilla.components.compose.browser.toolbar.ActionContainer
 import mozilla.components.compose.browser.toolbar.concept.Action
 import mozilla.components.compose.browser.toolbar.concept.Action.ActionButton.State
@@ -49,26 +52,44 @@ class DockActions(
     val editAddress: () -> Unit,
     val newTab: () -> Unit,
     val onEvent: (BrowserToolbarEvent) -> Unit,
+    /** Asked whenever the menu opens, because it depends on what there is. */
+    val newTabChoices: () -> List<NewTabChoice> = { emptyList() },
+    val choose: (NewTabChoice) -> Unit = {},
 )
+
+/** Other ways to get to a tab than a new and empty one. */
+enum class NewTabChoice(@StringRes val label: Int, @DrawableRes val icon: Int) {
+    REOPEN(R.string.hinagi_new_tab_reopen, iconsR.drawable.mozac_ic_history_24),
+    PRIVATE(R.string.hinagi_new_tab_private, iconsR.drawable.mozac_ic_private_mode_24),
+    COPIED_LINK(R.string.hinagi_new_tab_copied, iconsR.drawable.mozac_ic_clipboard_24),
+}
 
 @Composable
 internal fun rememberDockActions(shell: Shell, store: BrowserToolbarStore): DockActions =
     remember(shell, store) {
-        DockActions(shell::showSidebar, shell.actions::editAddress, shell.actions::newTab) { store.dispatch(it) }
+        DockActions(
+            showSidebar = shell::showSidebar,
+            editAddress = shell.actions::editAddress,
+            newTab = shell.actions::newTab,
+            onEvent = { store.dispatch(it) },
+            newTabChoices = shell.actions::newTabChoices,
+            choose = shell.actions::choose,
+        )
     }
 
 /** The bar below a page. */
 @Composable
 internal fun PageDock(shell: Shell, store: BrowserToolbarStore) {
     val state = store.observeAsComposableState { it.displayState }.value
-    PageDock(shell.backdrop, state, rememberDockActions(shell, store))
+    PageDock(shell.backdrop, state, rememberDockActions(shell, store), shell.isSidebarAtEnd)
 }
 
+/** @param isSidebarAtEnd Whether the sidebar comes from the end of the window. Its button is on the same side. */
 @Composable
-fun PageDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
+fun PageDock(backdrop: Backdrop, state: DisplayState, actions: DockActions, isSidebarAtEnd: Boolean = false) {
     var isMenuOpen by remember { mutableStateOf(false) }
     Dock(backdrop, carriesPage = true) {
-        SidebarButton(actions)
+        if (isSidebarAtEnd) NewTabButton(actions) else SidebarButton(actions, isAtEnd = false)
         Box(Modifier.weight(1f)) {
             AddressPill(
                 label = state.pageOrigin.label(),
@@ -92,7 +113,33 @@ fun PageDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
                 }
             }
         }
-        IconPebble(iconsR.drawable.mozac_ic_plus_24, stringResource(R.string.hinagi_new_tab), onClick = actions.newTab)
+        if (isSidebarAtEnd) SidebarButton(actions, isAtEnd = true) else NewTabButton(actions)
+    }
+}
+
+@Composable
+private fun NewTabButton(actions: DockActions) {
+    var isMenuOpen by remember { mutableStateOf(false) }
+    // They stay while the menu fades out.
+    var choices by remember { mutableStateOf(emptyList<NewTabChoice>()) }
+    Box {
+        IconPebble(
+            icon = iconsR.drawable.mozac_ic_plus_24,
+            label = stringResource(R.string.hinagi_new_tab),
+            onLongClick = {
+                choices = actions.newTabChoices()
+                isMenuOpen = choices.isNotEmpty()
+            },
+            onClick = actions.newTab,
+        )
+        PanelMenu(isMenuOpen, onDismiss = { isMenuOpen = false }) {
+            choices.forEach { choice ->
+                MenuRow(stringResource(choice.label), choice.icon) {
+                    isMenuOpen = false
+                    actions.choose(choice)
+                }
+            }
+        }
     }
 }
 
@@ -100,11 +147,11 @@ fun PageDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
 @Composable
 internal fun SpaceDock(shell: Shell, store: BrowserToolbarStore) {
     val state = store.observeAsComposableState { it.displayState }.value
-    SpaceDock(shell.backdrop, state, rememberDockActions(shell, store))
+    SpaceDock(shell.backdrop, state, rememberDockActions(shell, store), shell.isSidebarAtEnd)
 }
 
 @Composable
-fun SpaceDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
+fun SpaceDock(backdrop: Backdrop, state: DisplayState, actions: DockActions, isSidebarAtEnd: Boolean = false) {
     val swipeUp =
         Modifier.pointerInput(actions) {
             var travelled = 0f
@@ -115,7 +162,7 @@ fun SpaceDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
             }
         }
     Dock(backdrop, carriesPage = false, swipeUp) {
-        SidebarButton(actions)
+        if (isSidebarAtEnd) MenuButton(state, actions) else SidebarButton(actions, isAtEnd = false)
         AddressPill(
             label = null,
             hint = stringResource(R.string.hinagi_address_hint),
@@ -123,14 +170,14 @@ fun SpaceDock(backdrop: Backdrop, state: DisplayState, actions: DockActions) {
             modifier = Modifier.weight(1f),
             onClick = actions.editAddress,
         )
-        MenuButton(state, actions)
+        if (isSidebarAtEnd) SidebarButton(actions, isAtEnd = true) else MenuButton(state, actions)
     }
 }
 
 @Composable
-private fun SidebarButton(actions: DockActions) {
+private fun SidebarButton(actions: DockActions, isAtEnd: Boolean) {
     IconPebble(
-        icon = R.drawable.hinagi_ic_sidebar_24,
+        icon = sidebarIcon(isAtEnd),
         label = stringResource(R.string.hinagi_sidebar_show),
         onClick = actions.showSidebar,
     )

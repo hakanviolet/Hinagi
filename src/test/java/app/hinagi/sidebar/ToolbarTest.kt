@@ -29,7 +29,7 @@ class ToolbarTest {
 
     private val actions = mockk<SidebarActions>(relaxed = true)
 
-    private fun show(isToolbarBelow: Boolean) {
+    private fun show(isToolbarBelow: Boolean, isAtEnd: Boolean = false) {
         val space = Space("Personal", "SUN", Preset.DAWN.field, id = "personal")
         val tab = Entry("tab", null, "Ferries", "https://coast.example/ferry", isSelected = true)
         val model =
@@ -42,7 +42,7 @@ class ToolbarTest {
                 page = PageState("coast.example", "https://coast.example/ferry", true, true, false, null),
             )
         compose.stage(Look(space.field, isDark = false)) {
-            Sidebar(model, actions, canUndo = false, isToolbarBelow = isToolbarBelow)
+            Sidebar(model, actions, canUndo = false, isToolbarBelow = isToolbarBelow, isAtEnd = isAtEnd)
         }
     }
 
@@ -76,5 +76,12 @@ class ToolbarTest {
         assertTrue(address.bottom <= spaces.top)
         compose.onNodeWithText("coast.example").performClick()
         verify(exactly = 1) { actions.editAddress() }
+    }
+
+    @Test
+    fun `the button that hides the sidebar is in the outer corner`() {
+        show(isToolbarBelow = true, isAtEnd = true)
+        val reload = compose.onNodeWithContentDescription("Refresh").getBoundsInRoot()
+        assertTrue(reload.right < hide.left)
     }
 }

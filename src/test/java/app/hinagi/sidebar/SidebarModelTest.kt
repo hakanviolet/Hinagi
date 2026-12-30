@@ -8,8 +8,14 @@ import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
 import app.hinagi.split.Split
+import io.mockk.mockk
 import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.LastMediaAccessState
+import mozilla.components.browser.state.state.MediaSessionState
+import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.browser.state.state.createTab
+import mozilla.components.concept.engine.mediasession.MediaSession
+import mozilla.components.concept.engine.mediasession.MediaSession.PlaybackState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -206,5 +212,69 @@ class SidebarModelTest {
         assertNull(siteOf("about:blank#$ending"))
         assertNull(siteOf("data://www.bank.example/,$ending"))
         assertNull(siteOf("view-source:https://www.bank.example"))
+    }
+
+    private fun playing(
+        id: String,
+        state: PlaybackState,
+        started: Long,
+        isPrivate: Boolean = false,
+        metadata: MediaSession.Metadata? = null,
+        features: MediaSession.Feature = MediaSession.Feature(),
+    ): TabSessionState {
+        val tab = createTab("https://$id.example", id = id, title = id, private = isPrivate, engineSession = mockk(relaxed = true))
+        return tab.copy(
+            mediaSessionState = MediaSessionState(mockk(), metadata, playbackState = state, features = features),
+            lastMediaAccessState = LastMediaAccessState(lastMediaAccess = started),
+        )
+    }
+
+    private fun media(vararg tabs: TabSessionState, selected: String? = null, isPrivate: Boolean = false, splits: List<Split> = emptyList()) =
+        model(BrowserState(tabs = tabs.toList(), selectedTabId = selected), isPrivate = isPrivate, splits = splits).media
+
+    @Test
+    fun `what plays in another tab is on the card`() {
+        val features = MediaSession.Feature(MediaSession.Feature.NEXT_TRACK)
+        val radio =
+            playing("radio", PlaybackState.PLAYING, 1, metadata = MediaSession.Metadata("Night song", "The Lanterns", null, null), features = features)
+        val media = media(radio)
+
+        assertEquals("Night song", media?.title)
+        assertEquals("The Lanterns", media?.detail)
+        assertEquals("radio", media?.entry?.tabId)
+        assertEquals(true, media?.hasNext)
+        assertEquals(false, media?.hasPrevious)
+        assertEquals("video.example", media(playing("video", PlaybackState.PLAYING, 1))?.detail)
+    }
+
+    @Test
+    fun `the page on screen needs no card, and neither does the one next to it`() {
+        val radio = playing("radio", PlaybackState.PLAYING, 1)
+        val video = playing("video", PlaybackState.PAUSED, 2)
+
+        assertNull(media(radio, selected = "radio"))
+        assertEquals("video", media(radio, video, selected = "radio")?.entry?.tabId)
+        assertNull(media(radio, video, selected = "radio", splits = listOf(Split("radio", "video"))))
+    }
+
+    @Test
+    fun `pausing does not bring up another tab`() {
+        val video = playing("video", PlaybackState.PAUSED, 1)
+
+        assertEquals("radio", media(playing("radio", PlaybackState.PLAYING, 2), video)?.entry?.tabId)
+        assertEquals("radio", media(playing("radio", PlaybackState.PAUSED, 2), video)?.entry?.tabId)
+        // It plays, however long it has been doing so.
+        assertEquals("radio", media(playing("radio", PlaybackState.PLAYING, 0), video)?.entry?.tabId)
+        assertNull(media(playing("radio", PlaybackState.STOPPED, 2)))
+    }
+
+    @Test
+    fun `private and other tabs do not see what the others play`() {
+        val secret = playing("secret", PlaybackState.PLAYING, 2, isPrivate = true)
+        val radio = playing("radio", PlaybackState.PLAYING, 1)
+
+        assertEquals("radio", media(radio, secret)?.entry?.tabId)
+        assertEquals("secret", media(radio, secret, isPrivate = true)?.entry?.tabId)
+        assertNull(media(secret))
     }
 }

@@ -52,8 +52,8 @@ internal fun layOutCard(shell: Shell, dockHeight: Int, frame: PageFrame, vararg 
     for (view in listOf(frame, *pages)) {
         view.updateLayoutParams<MarginLayoutParams> {
             // The sidebar keeps its own distance.
-            marginStart = if (shell.isSidebarPinned) 0 else margin
-            marginEnd = margin
+            marginStart = if (shell.isSidebarPinned && !shell.isSidebarAtEnd) 0 else margin
+            marginEnd = if (shell.isSidebarPinned && shell.isSidebarAtEnd) 0 else margin
             topMargin = 0
             bottomMargin = if (shell.isSidebarPinned) maxOf(margin, dockHeight) else dockHeight
         }

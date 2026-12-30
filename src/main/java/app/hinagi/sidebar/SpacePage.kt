@@ -477,14 +477,7 @@ private fun EntryRow(
             )
             PartnerSign(entry.partner, isPrivate, Modifier.padding(start = 2.dp))
         }
-        if (entry.isPlaying) {
-            Icon(
-                painter = painterResource(iconsR.drawable.mozac_ic_audio_24),
-                contentDescription = stringResource(R.string.hinagi_playing),
-                modifier = Modifier.padding(start = 6.dp).size(16.dp),
-                tint = look.inkMuted,
-            )
-        }
+        if (entry.hasSound) MuteButton(entry, actions, size = 36.dp, iconSize = 16.dp, tint = look.inkMuted)
         if (entry.tabId != null) {
             IconPebble(
                 icon = iconsR.drawable.mozac_ic_cross_20,
@@ -669,6 +662,13 @@ internal fun EntryMenu(
             R.drawable.hinagi_ic_window_24,
             onClick = then { actions.moveToWindow(entry) },
         )
+        if (entry.hasSound) {
+            MenuRow(
+                stringResource(if (entry.isMuted) R.string.hinagi_unmute else R.string.hinagi_mute),
+                entry.soundIcon,
+                onClick = then { actions.toggleMute(entry) },
+            )
+        }
         if (entry.tabId != null) {
             MenuRow(
                 stringResource(R.string.hinagi_duplicate),

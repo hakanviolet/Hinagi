@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -48,21 +49,34 @@ import org.mozilla.fenix.ext.components
 
 /** The sidebar in its place next to the page, right on the backdrop. */
 @Composable
-internal fun Shell.PinnedSidebar(model: SidebarModel, metrics: Metrics) {
-    Box(
-        Modifier.padding(start = metrics.bars.start, top = metrics.bars.top, bottom = metrics.bars.bottom)
-            .width(Sizes.pinnedSidebar)
-            .fillMaxHeight()
-    ) {
-        Sidebar(model, actions, canUndo(), newVersion = newVersion(), isToolbarBelow = isToolbarBelow())
+internal fun Shell.PinnedSidebar(model: SidebarModel, metrics: Metrics, modifier: Modifier = Modifier) {
+    Box(modifier.padding(metrics.beside(isSidebarAtEnd)).width(Sizes.pinnedSidebar).fillMaxHeight()) {
+        Sidebar(
+            model,
+            actions,
+            canUndo(),
+            newVersion = newVersion(),
+            isToolbarBelow = isToolbarBelow(),
+            isAtEnd = isSidebarAtEnd,
+        )
     }
 }
+
+/** Room to leave for the system bars around the sidebar, which has the page on its other side. */
+private fun Metrics.beside(isAtEnd: Boolean) =
+    PaddingValues(
+        start = if (isAtEnd) 0.dp else bars.start,
+        top = bars.top,
+        end = if (isAtEnd) bars.end else 0.dp,
+        bottom = bars.bottom,
+    )
 
 /** The sidebar as a card over the page, cut from the same backdrop. */
 @Composable
 internal fun Shell.FloatingSidebar(
     visibility: MutableTransitionState<Boolean>,
     metrics: Metrics,
+    modifier: Modifier = Modifier,
     model: @Composable () -> SidebarModel,
 ) {
     if (!visibility.currentState && !visibility.targetState) return
@@ -70,17 +84,27 @@ internal fun Shell.FloatingSidebar(
     val progress by
         transition.animateFloat({ spring(stiffness = Spring.StiffnessMediumLow) }) { if (it) 1f else 0f }
     val width = Sizes.floatingSidebar.coerceAtMost(metrics.width - 52.dp)
-    val away = metrics.bars.start + width + 24.dp
+    val isAtEnd = isSidebarAtEnd
+    val away = if (isAtEnd) metrics.bars.end + width + 24.dp else -(metrics.bars.start + width + 24.dp)
 
     Scrim({ progress }, onTap = ::hideSidebar)
     SidebarCard(
         backdrop = backdrop,
         modifier =
-            Modifier.offset { IntOffset(x = (-away * (1f - progress)).roundToPx(), y = 0) }
-                .padding(start = metrics.bars.start, top = metrics.bars.top, bottom = metrics.bars.bottom)
+            modifier
+                .offset { IntOffset(x = (away * (1f - progress)).roundToPx(), y = 0) }
+                .padding(metrics.beside(isAtEnd))
                 .width(width),
+        isAtEnd = isAtEnd,
     ) {
-        Sidebar(model(), actions, canUndo(), newVersion = newVersion(), isToolbarBelow = isToolbarBelow())
+        Sidebar(
+            model(),
+            actions,
+            canUndo(),
+            newVersion = newVersion(),
+            isToolbarBelow = isToolbarBelow(),
+            isAtEnd = isAtEnd,
+        )
     }
 }
 
@@ -99,14 +123,19 @@ internal fun Scrim(progress: () -> Float, onTap: () -> Unit) {
 }
 
 @Composable
-internal fun SidebarCard(backdrop: Backdrop, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun SidebarCard(
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier,
+    isAtEnd: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val look = LocalLook.current
     val shape = RoundedCornerShape(Sizes.panelCorner)
     val radius = with(LocalDensity.current) { Sizes.panelCorner.toPx() }
     Box(
         modifier
             .fillMaxHeight()
-            .padding(start = GAP, top = GAP, bottom = GAP)
+            .padding(start = if (isAtEnd) 0.dp else GAP, top = GAP, end = if (isAtEnd) GAP else 0.dp, bottom = GAP)
             .shadow(24.dp, shape, ambientColor = look.shadow, spotColor = look.shadow)
             .backdrop(backdrop) { size, _ -> addRoundRect(RoundRect(size.toRect(), CornerRadius(radius))) }
             .clip(shape)

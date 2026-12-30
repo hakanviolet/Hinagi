@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -148,6 +149,10 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     /** Whether the sidebar has a place of its own next to the page. Otherwise it floats, and only when called. */
     val isSidebarPinned by derivedStateOf { screen != Screen.OTHER && hasRoomForSidebar && !isCompact }
 
+    /** Whether the sidebar is at the end of the window instead of the start, which is on the right for most languages. */
+    var isSidebarAtEnd by mutableStateOf(components.settings.hinagiSidebarAtEnd)
+        private set
+
     val isSidebarShown: Boolean
         get() = isSidebarPinned || floating.targetState
 
@@ -182,6 +187,8 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                         else -> Screen.OTHER
                     }
                 browserWindow.isOnPage = screen == Screen.PAGE
+                // It can only change in the settings, and whoever leaves them comes past here.
+                isSidebarAtEnd = components.settings.hinagiSidebarAtEnd
                 if (screen == Screen.OTHER) {
                     hideSidebar()
                     closePeek()
@@ -203,7 +210,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
 
     private fun observe() {
         val scope = activity.lifecycleScope
-        snapshotFlow { isSidebarPinned to metrics.bars.start }.onEach { layOut() }.launchIn(scope)
+        snapshotFlow { listOf(isSidebarPinned, isSidebarAtEnd, metrics.bars) }.onEach { layOut() }.launchIn(scope)
         snapshotFlow {
                 val isSidebarVisible = isSidebarPinned || !floating.isIdle || floating.currentState
                 isSidebarVisible || sheet != null || editedSpace != null || peek != null || isArchiveOpen
@@ -434,10 +441,10 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         val root = activity.findViewById<View>(R.id.rootContainer) ?: return
         val isCard = screen == Screen.OTHER
         val margin = if (isCard) activity.pixels(Sizes.pageMargin) else 0
+        fun besideSidebar(bar: Dp) = activity.pixels(Sizes.pinnedSidebar + bar)
         root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            marginStart =
-                if (isSidebarPinned) activity.pixels(Sizes.pinnedSidebar + metrics.bars.start) else margin
-            marginEnd = margin
+            marginStart = if (isSidebarPinned && !isSidebarAtEnd) besideSidebar(metrics.bars.start) else margin
+            marginEnd = if (isSidebarPinned && isSidebarAtEnd) besideSidebar(metrics.bars.end) else margin
             bottomMargin = margin
         }
         if (isCard) root.wearCard(look(shownField), Sizes.pageCorner) else root.shedCard()
@@ -475,11 +482,12 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     private fun Overlay() {
         FirefoxTheme {
             Box(Modifier.fillMaxSize()) {
+                val side = Modifier.align(if (isSidebarAtEnd) Alignment.TopEnd else Alignment.TopStart)
                 if (isSidebarPinned) {
-                    PinnedSidebar(rememberModel(), metrics)
+                    PinnedSidebar(rememberModel(), metrics, side)
                 } else {
                     BackHandler(enabled = floating.targetState) { hideSidebar() }
-                    FloatingSidebar(floating, metrics, ::rememberModel)
+                    FloatingSidebar(floating, metrics, side, ::rememberModel)
                 }
                 peek?.let { PeekLayer(it) }
                 sheet?.invoke()
@@ -493,8 +501,10 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     @Composable
     private fun PeekLayer(peek: Peek) {
         BackHandler { if (peek.canGoBack) peek.goBack() else closePeek() }
-        val start = metrics.bars.start + if (isSidebarPinned) Sizes.pinnedSidebar else 0.dp
-        val insets = metrics.copy(bars = metrics.bars.copy(start = start)).padding
+        val sidebar = if (isSidebarPinned) Sizes.pinnedSidebar else 0.dp
+        val bars =
+            metrics.bars.run { if (isSidebarAtEnd) copy(end = end + sidebar) else copy(start = start + sidebar) }
+        val insets = metrics.copy(bars = bars).padding
         key(peek) {
             PeekCard(peek.title, peek.url, peek.progress, insets, ::closePeek, ::keepPeek, isSecure = peek.isSecure) {
                 AndroidView(factory = { peek.createView(it).asView() }, modifier = Modifier.fillMaxSize())

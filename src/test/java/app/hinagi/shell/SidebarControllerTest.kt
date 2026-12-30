@@ -5,6 +5,9 @@
 package app.hinagi.shell
 
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import androidx.navigation.NavController
 import app.hinagi.sidebar.Entry
 import app.hinagi.sidebar.Line
 import app.hinagi.sidebar.Place
@@ -17,9 +20,11 @@ import app.hinagi.space.Space
 import app.hinagi.space.SpaceMiddleware
 import app.hinagi.space.Spaces
 import app.hinagi.update.Updates
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,14 +32,24 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import mozilla.components.browser.state.action.BrowserAction
 import mozilla.components.browser.state.action.EngineAction
+import mozilla.components.browser.state.action.MediaSessionAction
+import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.action.TabListAction.AddTabAction
+import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.selectedTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createTab
+import mozilla.components.browser.state.state.recover.RecoverableTab
+import mozilla.components.browser.state.state.recover.TabState
 import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.EngineSessionStateStorage
+import mozilla.components.concept.engine.mediasession.MediaSession
+import mozilla.components.concept.engine.mediasession.MediaSession.PlaybackState
+import mozilla.components.feature.recentlyclosed.RecentlyClosedTabsStorage
 import mozilla.components.feature.session.middleware.undo.UndoMiddleware
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.lib.state.Middleware
+import mozilla.components.support.utils.ClipboardHandler
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,6 +59,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.fenix.FenixApplication
 import org.mozilla.fenix.HomeActivity
+import org.mozilla.fenix.NavGraphDirections
+import org.mozilla.fenix.browser.browsingmode.BrowsingMode
 import org.mozilla.fenix.components.Components
 import org.mozilla.geckoview.StorageController
 import org.robolectric.RobolectricTestRunner
@@ -60,6 +77,10 @@ class SidebarControllerTest {
     private val storage = mockk<StorageController>(relaxed = true)
     private val updates = mockk<Updates>(relaxed = true)
     private val shell = mockk<Shell>(relaxed = true)
+    private val clipboard = mockk<ClipboardHandler>(relaxed = true)
+    private val closedTabs = mockk<RecentlyClosedTabsStorage>(relaxed = true)
+    private val activity = mockk<HomeActivity>(relaxed = true)
+    private val navController = mockk<NavController>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -89,15 +110,17 @@ class SidebarControllerTest {
         every { components.spaces } returns spaces
         every { components.core.store } returns store
         every { components.updates } returns updates
+        every { components.clipboardHandler } returns clipboard
+        every { components.core.recentlyClosedTabsStorage } returns lazyOf(closedTabs)
+        every { shell.isPrivate } returns false
         every { components.core.geckoRuntime.storageController } returns storage
         every { components.useCases.tabsUseCases } returns TabsUseCases(store)
         val application = mockk<FenixApplication>()
         every { application.components } returns components
-        val activity = mockk<HomeActivity>(relaxed = true)
         every { activity.applicationContext } returns application
         every { activity.browserWindow } returns null
         every { activity.getString(any()) } returns "New folder"
-        controller = SidebarController(activity, mockk(relaxed = true), shell)
+        controller = SidebarController(activity, navController, shell)
     }
 
     @After
@@ -276,5 +299,107 @@ class SidebarControllerTest {
         controller.visit(Place.ARCHIVE)
 
         verify(exactly = 1) { shell.showArchive() }
+    }
+
+    @Test
+    fun `muting tells the page as well as the sidebar`() {
+        val entry = open("a")
+        val media = mockk<MediaSession.Controller>(relaxed = true)
+        store.dispatch(MediaSessionAction.ActivatedMediaSessionAction("a", media))
+
+        controller.toggleMute(entry)
+        verify(exactly = 1) { media.muteAudio(true) }
+        assertEquals(true, store.state.findTab("a")?.mediaSessionState?.muted)
+
+        controller.toggleMute(entry)
+        verify(exactly = 1) { media.muteAudio(false) }
+        assertEquals(false, store.state.findTab("a")?.mediaSessionState?.muted)
+    }
+
+    @Test
+    fun `what plays is paused, and goes on after that`() {
+        val entry = open("a")
+        val media = mockk<MediaSession.Controller>(relaxed = true)
+        store.dispatch(MediaSessionAction.ActivatedMediaSessionAction("a", media))
+        store.dispatch(MediaSessionAction.UpdateMediaPlaybackStateAction("a", PlaybackState.PLAYING))
+        controller.togglePlaying(entry)
+        verify(exactly = 1) { media.pause() }
+        verify(exactly = 0) { media.play() }
+
+        store.dispatch(MediaSessionAction.UpdateMediaPlaybackStateAction("a", PlaybackState.PAUSED))
+        controller.togglePlaying(entry)
+        verify(exactly = 1) { media.play() }
+    }
+
+    @Test
+    fun `the menu of a new tab only offers what there is`() {
+        assertEquals(listOf(NewTabChoice.PRIVATE), controller.newTabChoices())
+
+        every { clipboard.containsURL() } returns true
+        controller.close(open("a"))
+        assertEquals(NewTabChoice.entries.toList(), controller.newTabChoices())
+
+        // The closed tab was not a private one.
+        every { shell.isPrivate } returns true
+        assertEquals(listOf(NewTabChoice.COPIED_LINK), controller.newTabChoices())
+    }
+
+    @Test
+    fun `a tab closed a moment ago comes back to the front`() {
+        open("a")
+        open("b")
+        // It was not on screen, so nothing else would select it.
+        controller.close(Entry(tabId = "a", pinId = null, title = "a", url = "https://a.example"))
+        controller.choose(NewTabChoice.REOPEN)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("a", store.state.selectedTabId)
+        verify { shell.showPage() }
+    }
+
+    @Test
+    fun `a tab closed long ago comes back with the logins of its Space`() {
+        val lifecycle = LifecycleRegistry.createUnsafe(mockk(relaxed = true))
+        every { activity.lifecycle } returns lifecycle
+        lifecycle.currentState = Lifecycle.State.RESUMED
+        spaces.edit { adopt("late").moveTab("late", "work") }
+        val states = mockk<EngineSessionStateStorage>()
+        coEvery { states.read(any()) } returns null
+        every { closedTabs.engineStateStorage() } returns states
+        val closed =
+            listOf("early", "late").mapIndexed { i, id ->
+                RecoverableTab(null, TabState(id = id, url = "https://$id.example", lastAccess = i.toLong()))
+            }
+        store.dispatch(RecentlyClosedAction.AddClosedTabsAction(closed))
+        controller.choose(NewTabChoice.REOPEN)
+        // It is read from the disk on another thread.
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (store.state.selectedTabId == null) Thread.sleep(20)
+        }
+
+        assertEquals("late", store.state.selectedTabId)
+        assertEquals("hinagi-work", store.state.selectedTab?.contextId)
+        assertEquals("work", spaces.current.active.id)
+        assertEquals(listOf("early"), store.state.closedTabs.map { it.id })
+    }
+
+    @Test
+    fun `a copied link opens in a tab of its own`() {
+        every { clipboard.extractURL() } returns "coast.example/ferry"
+        controller.choose(NewTabChoice.COPIED_LINK)
+
+        assertEquals("http://coast.example/ferry", store.state.selectedTab?.content?.url)
+        verify { shell.showPage() }
+    }
+
+    @Test
+    fun `a new private tab leaves ordinary browsing before it asks for an address`() {
+        controller.choose(NewTabChoice.PRIVATE)
+
+        verifyOrder {
+            activity.browsingModeManager.mode = BrowsingMode.Private
+            navController.navigate(NavGraphDirections.actionGlobalHome(focusOnAddressBar = true))
+        }
     }
 }

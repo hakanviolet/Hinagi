@@ -18,6 +18,8 @@ import mozilla.components.browser.state.action.TabListAction.RemoveTabsAction
 import mozilla.components.browser.state.action.TabListAction.SelectTabAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.createTab
+import mozilla.components.browser.state.state.recover.RecoverableTab
+import mozilla.components.browser.state.state.recover.TabState
 import mozilla.components.browser.state.store.BrowserStore
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -231,5 +233,15 @@ class SpaceMiddlewareTest {
         spaces.edit { putAway(archived) }
         store.dispatch(RecentlyClosedAction.RemoveAllClosedTabAction)
         assertTrue(spaces.current.archive.isEmpty())
+    }
+
+    @Test
+    fun `the tab closed last comes first, whenever it was looked at`() {
+        val old = RecoverableTab(null, TabState(id = "old", url = "https://old.example", lastAccess = 1))
+        store.dispatch(RecentlyClosedAction.AddClosedTabsAction(listOf(old)))
+
+        val closed = store.state.closedTabs.single()
+        assertEquals("old", closed.id)
+        assertTrue(closed.lastAccess > 1)
     }
 }

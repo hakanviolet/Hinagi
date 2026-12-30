@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift
-index 24f5b6f..fb6fcfe 100644
+index 24f5b6f..e485e3c 100644
 --- a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift
 +++ b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainer.swift
 @@ -65,7 +65,9 @@ final class AddressToolbarContainer: UIView,
@@ -31,3 +31,12 @@ index 24f5b6f..fb6fcfe 100644
          }
  
          // Use no extra padding in compact height, safe area insets provide spacing.
+@@ -288,7 +290,7 @@ final class AddressToolbarContainer: UIView,
+             setupSkeletonAddressBarsLayout(isBottomSearchBar: true)
+         }
+ 
+-        let tabs = selectedTab.isPrivate ? tabManager.privateTabs : tabManager.normalTabs
++        let tabs = tabManager.tabsToSwipe
+         guard let index = tabs.firstIndex(where: { $0 === selectedTab }) else { return }
+ 
+         let previousTab = tabs[safe: index-1]

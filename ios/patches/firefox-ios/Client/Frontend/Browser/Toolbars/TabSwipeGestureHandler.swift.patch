@@ -1,0 +1,22 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/TabSwipeGestureHandler.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/TabSwipeGestureHandler.swift
+index a903eca..fb7cb45 100644
+--- a/firefox-ios/Client/Frontend/Browser/Toolbars/TabSwipeGestureHandler.swift
++++ b/firefox-ios/Client/Frontend/Browser/Toolbars/TabSwipeGestureHandler.swift
+@@ -177,7 +177,7 @@ final class TabSwipeGestureHandler: NSObject, UIGestureRecognizerDelegate, Store
+         let translation = gesture.translation(in: contentContainer)
+ 
+         guard let selectedTab = tabManager.selectedTab else { return }
+-        let tabs = selectedTab.isPrivate ? tabManager.privateTabs : tabManager.normalTabs
++        let tabs = tabManager.tabsToSwipe
+         guard let index = tabs.firstIndex(where: { $0 === selectedTab }) else { return }
+ 
+         let isSwipingLeft = translation.x < 0
+@@ -186,6 +186,8 @@ final class TabSwipeGestureHandler: NSObject, UIGestureRecognizerDelegate, Store
+ 
+         switch gesture.state {
+         case .began:
++            // The sidebar may have changed what is next to the tab.
++            addressToolbarContainer.updateSkeletonAddressBarsVisibility(tabManager: tabManager)
+             webPagePreview.isHidden = false
+             screenshotHelper?.takeScreenshot(
+                 selectedTab,

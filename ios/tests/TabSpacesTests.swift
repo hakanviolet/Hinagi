@@ -211,6 +211,54 @@ final class TabSpacesTests: TabManagerTestsBase {
         XCTAssertEqual(spaces.layout.spaces.map(\.id), [homeId])
     }
 
+    func testASwipeFollowsTheSidebarAndStaysInTheSpace() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let old = open(manager)
+        spaces.edit { $0.activating(workId) }
+        _ = open(manager)
+        spaces.edit { $0.activating(homeId) }
+        let pinned = open(manager)
+        spaces.edit { $0.pinning(pinned.tabUUID, url: "https://example.com", title: "Example", essential: false) }
+        let new = open(manager)
+
+        XCTAssertEqual(manager.tabsToSwipe, [pinned, new, old])
+    }
+
+    func testTheEmptyPageComesAfterTheLastTab() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        let blank = manager.addTab()
+        let second = open(manager)
+
+        XCTAssertTrue(blank.isFxHomeTab)
+        XCTAssertEqual(manager.tabsToSwipe, [second, first, blank])
+
+        manager.selectTab(blank)
+        XCTAssertEqual(manager.tabsToSwipe, [second, first, blank])
+    }
+
+    func testASwipeGoesThroughPrivateTabsInTheOrderOfTheSidebar() {
+        let manager = makeManager(makeSpaces())
+        _ = open(manager)
+        let first = open(manager, isPrivate: true)
+        let second = open(manager, isPrivate: true)
+
+        XCTAssertEqual(manager.tabsToSwipe, [second, first])
+    }
+
+    func testASwipeSkipsThePageThatIsOnScreenAlready() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let first = open(manager)
+        let second = open(manager)
+        let third = open(manager)
+        spaces.edit { $0.joining(third.tabUUID, second.tabUUID) }
+
+        XCTAssertEqual(manager.tabsToSwipe, [third, first])
+    }
+
     func testTabsMoveNextToEachOther() {
         let spaces = makeSpaces()
         let manager = makeManager(spaces)

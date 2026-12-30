@@ -14,35 +14,29 @@ final class TabMediaTests: XCTestCase {
     private var tab: Tab!
     private var media: TabMedia!
 
-    nonisolated override func setUp() async throws {
+    override func setUp() async throws {
         try await super.setUp()
-        await DependencyHelperMock().bootstrapDependencies()
-        await start()
-    }
-
-    nonisolated override func tearDown() async throws {
-        await finish()
-        try await super.tearDown()
-    }
-
-    private func start() {
+        let profile = makeProfile()
+        DependencyHelperMock().bootstrapDependencies(injectedProfile: profile)
         let configuration = WKWebViewConfiguration()
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.allowsInlineMediaPlayback = true
-        tab = Tab(profile: makeProfile(), windowUUID: .XCTestDefaultUUID)
+        tab = Tab(profile: profile, windowUUID: .XCTestDefaultUUID)
         tab.createWebview(configuration: configuration)
         media = TabMedia(tab: tab) {}
         tab.addContentScriptToCustomWorld(media, name: TabMedia.name())
     }
 
-    private func finish() async {
+    override func tearDown() async throws {
         await tab.close()
         tab = nil
         media = nil
+        try await super.tearDown()
     }
 
     /// A page with a tone of half a minute. `play()` plays it without making it part of the document.
     private func load() async {
+        _ = await page("(window.isOld = true)")
         tab.webView?.loadHTMLString("""
         <title>Radio</title><audio id="sound"></audio><script>
         const rate = 8000, length = rate * 30, bytes = new DataView(new ArrayBuffer(44 + length));
@@ -57,7 +51,7 @@ final class TabMediaTests: XCTestCase {
         inside.src = address;
         </script>
         """, baseURL: URL(string: "https://radio.example"))
-        await wait("the page") { await self.page("typeof outside === 'object' && document.readyState === 'complete'") }
+        await wait("the page") { await page("!window.isOld && typeof outside === 'object' && document.readyState === 'complete'") }
     }
 
     private func page(_ script: String) async -> Bool {

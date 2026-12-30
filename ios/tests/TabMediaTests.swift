@@ -4,6 +4,7 @@
 
 import Common
 import HinagiKit
+import UIKit
 import WebKit
 import XCTest
 @testable import Client
@@ -13,6 +14,8 @@ import XCTest
 final class TabMediaTests: XCTestCase {
     private var tab: Tab!
     private var media: TabMedia!
+    /// Nothing plays in a page that is not on screen.
+    private var window: UIWindow!
 
     override func setUp() async throws {
         try await super.setUp()
@@ -25,9 +28,20 @@ final class TabMediaTests: XCTestCase {
         tab.createWebview(configuration: configuration)
         media = TabMedia(tab: tab) {}
         tab.addContentScriptToCustomWorld(media, name: TabMedia.name())
+
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 800))
+        let root = UIViewController()
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        let page = try XCTUnwrap(tab.webView)
+        page.frame = root.view.bounds
+        root.view.addSubview(page)
     }
 
     override func tearDown() async throws {
+        window.isHidden = true
+        window = nil
         await tab.close()
         tab = nil
         media = nil
@@ -67,7 +81,14 @@ final class TabMediaTests: XCTestCase {
             if await condition() { return }
             try? await Task.sleep(nanoseconds: 100_000_000)
         }
-        XCTFail("Waited for \(what), but there is \(String(describing: media.sound))", line: line)
+        let state = try? await tab.webView?.evaluateJavaScript("""
+        [document.visibilityState, ...[inside, outside].map((sound) => [
+            sound.paused, sound.readyState, sound.networkState, sound.duration, sound.currentTime, sound.error?.message
+        ])].join("; ")
+        """)
+        XCTFail("""
+        Waited for \(what), but there is \(String(describing: media.sound)), and in the page \(state ?? "nothing")
+        """, line: line)
     }
 
     func testWhatPlaysCanBePausedAndStopped() async {

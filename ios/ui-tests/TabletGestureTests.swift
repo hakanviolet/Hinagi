@@ -98,8 +98,9 @@ final class TabletGestureTests: XCTestCase {
         picture("folder-new")
 
         // On the folder itself, a tab goes into it.
-        carry(example, to: folder, dy: 0.5)
-        wait { example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60 }
+        carry(example, to: folder, dy: 0.5) {
+            example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60
+        }
         picture("folder-filled")
         folder.tap()
         wait { folder.value as? String == "Closed" }
@@ -124,8 +125,7 @@ final class TabletGestureTests: XCTestCase {
         wait { other.value as? String == "In split view with Mine" }
         picture("pair-apart")
 
-        carry(other, to: mine, dy: 0.9)
-        wait { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
+        carry(other, to: mine, dy: 0.9) { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
         picture("pair-in-folder")
 
         // Whichever of them is picked up, both of them leave.
@@ -155,6 +155,20 @@ final class TabletGestureTests: XCTestCase {
         app.alerts.textFields.firstMatch.typeText(name)
         app.alerts.buttons["Done"].tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    /// Carries a row until it has arrived. On a busy machine the row may only come off the table when the finger is already
+    /// there, and stays. Then it has to rest for longer first, until the menu is open.
+    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, until hasArrived: () -> Bool) {
+        for delay in [0.8, 1.5, 2.5] {
+            carry(row, to: target, dy: dy, after: delay)
+            for _ in 0..<10 {
+                if hasArrived() { return }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+        }
+        picture("not-carried")
+        XCTFail("It could not be carried there")
     }
 
     /// Picks up a row and lets it go at another one, `dy` of its height below its top.

@@ -1,5 +1,9 @@
 # What is new in Hinagi
 
+## 0.1.12
+
+- Swiping sideways on the bar at the bottom goes through private tabs in the order of the sidebar. It went the other way before.
+
 ## 0.1.11
 
 - With *Toolbar at the bottom*, Essentials sit at the bottom of the sidebar as well, right above the address and its buttons.

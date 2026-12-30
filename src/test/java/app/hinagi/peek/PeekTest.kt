@@ -20,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 class PeekTest {
     private val calls = mutableListOf<String>()
     private val observer = slot<EngineSession.Observer>()
+    private val engine = mockk<Engine>()
     private lateinit var peek: Peek
 
     private val host =
@@ -41,9 +42,22 @@ class PeekTest {
     fun setUp() {
         val session = mockk<EngineSession>(relaxed = true)
         every { session.register(capture(observer)) } answers {}
-        val engine = mockk<Engine>()
         every { engine.createSession(any(), any()) } returns session
         peek = Peek(engine, "https://a.example/", "parent", isPrivate = false, contextId = null, host = host)
+    }
+
+    @Test
+    fun `a search is known by its words until a result is opened`() {
+        val url = "https://search.example/?q=stone+pier"
+        val search = Peek(engine, url, "parent", isPrivate = false, contextId = null, host = host, query = "stone pier")
+        observer.captured.onNavigationStateChange(canGoBack = false)
+        assertEquals("stone pier", search.searchTerms)
+
+        observer.captured.onNavigationStateChange(canGoBack = true)
+        assertEquals("", search.searchTerms)
+
+        observer.captured.onNavigationStateChange(canGoBack = false)
+        assertEquals("stone pier", search.searchTerms)
     }
 
     @Test

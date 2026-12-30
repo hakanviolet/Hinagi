@@ -87,6 +87,8 @@ final class TabletGestureTests: XCTestCase {
     }
 
     func testSitesGoIntoFoldersAndPairsStayTogether() throws {
+        // Nothing goes on for a minute whenever a menu is open, and this opens many.
+        executionTimeAllowance = 25 * 60
         try start()
         let example = app.buttons["Example Domain"]
         XCTAssertTrue(example.waitForExistence(timeout: 20))
@@ -98,8 +100,9 @@ final class TabletGestureTests: XCTestCase {
         picture("folder-new")
 
         // On the folder itself, a tab goes into it.
-        carry(example, to: folder, dy: 0.5)
-        wait { example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60 }
+        carry(example, to: folder, dy: 0.5) {
+            example.frame.minX > folder.frame.minX + 10 && abs(example.frame.midY - folder.frame.midY) < 60
+        }
         picture("folder-filled")
         folder.tap()
         wait { folder.value as? String == "Closed" }
@@ -124,8 +127,7 @@ final class TabletGestureTests: XCTestCase {
         wait { other.value as? String == "In split view with Mine" }
         picture("pair-apart")
 
-        carry(other, to: mine, dy: 0.9)
-        wait { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
+        carry(other, to: mine, dy: 0.9) { abs(other.frame.midY - mine.frame.midY - mine.frame.height) < 3 }
         picture("pair-in-folder")
 
         // Whichever of them is picked up, both of them leave.
@@ -157,12 +159,32 @@ final class TabletGestureTests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
     }
 
+    /// Carries a row upwards until it has arrived. The finger rests until the menu is open. If it sets off while that still
+    /// opens, the row only comes off the table when the finger is already there, and stays behind. That is also why the
+    /// finger takes a few seconds: at the usual speed it arrives in less than half a second.
+    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, until hasArrived: () -> Bool) {
+        for delay in [1.5, 2.5, 0.8] {
+            carry(row, to: target, dy: dy, after: delay, velocity: XCUIGestureVelocity(rawValue: 40))
+            for _ in 0..<10 {
+                if hasArrived() { return }
+                Thread.sleep(forTimeInterval: 0.5)
+            }
+            picture("left-behind")
+            // The menu may still be open. There is nothing in this place but the sidebar.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.8)).tap()
+        }
+        XCTFail("It could not be carried there")
+    }
+
     /// Picks up a row and lets it go at another one, `dy` of its height below its top.
-    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval = 0.8) {
+    private func carry(
+        _ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval,
+        velocity: XCUIGestureVelocity = .slow
+    ) {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
             forDuration: delay,
             thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
-            withVelocity: .slow,
+            withVelocity: velocity,
             thenHoldForDuration: 1.2
         )
     }

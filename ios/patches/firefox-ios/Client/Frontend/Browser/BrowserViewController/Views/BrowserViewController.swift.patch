@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
-index affb7b2..82d9e5e 100644
+index affb7b2..417dc34 100644
 --- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 +++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 @@ -296,6 +296,14 @@ class BrowserViewController: UIViewController,
@@ -215,6 +215,15 @@ index affb7b2..82d9e5e 100644
          quickAnswersReturnPillPresenter?.updateVisibility()
          if isSwipingTabsEnabled {
              let showNavToolbar = toolbarHelper.shouldShowNavigationToolbar(for: traitCollection)
+@@ -4655,7 +4693,7 @@ extension BrowserViewController: LegacyTabDelegate {
+     }
+ 
+     func tab(_ tab: Tab, didSelectSearchWithFirefoxForSelection selection: String) {
+-        openSearchNewTab(isPrivate: tab.isPrivate, selection, accessPoint: .context)
++        peekAtSearch(for: selection, from: tab)
+     }
+ 
+     // MARK: - KVO Observation
 @@ -4896,9 +4934,12 @@ extension BrowserViewController: TabManagerDelegate {
          if let previousWebView = previousTab?.webView, selectedTab != previousTab {
              previousWebView.endEditing(true)

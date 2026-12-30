@@ -14,13 +14,13 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 
 ## What it does
 
-- **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. On a tablet it stays next to the page, unless compact mode hides it. The address, its buttons and Essentials can move below the tabs, within reach of your thumb, and the whole sidebar to the right.
+- **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. Swipe sideways on that bar to go to the next tab of the Space. On a tablet it stays next to the page, unless compact mode hides it. The address, its buttons and Essentials can move below the tabs, within reach of your thumb, and the whole sidebar to the right.
 - **Media.** What plays in another tab gets a card in the sidebar, with buttons for it. A tap on the speaker next to a tab mutes it.
 - **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.
 - **Essentials.** Sites that show up in every Space.
 - **Folders.** They keep pinned sites together. A closed folder still shows the page that is on screen.
 - **Archive.** Tabs you have not opened for a while are put away, if you like: after 12 hours, a day, a week or 30 days. A tap brings one back to its Space. Pinned sites and Essentials always stay.
-- **Peek.** Hold a link to see the page on a card, without opening a tab.
+- **Peek.** Hold a link to see the page on a card, without opening a tab. Select words on a page and tap *Search* to see the results the same way.
 - **Split view.** Two pages on the screen at once, with a handle between them to change their size. In the sidebar, their tabs stand together in one frame.
 - **Windows.** Several windows at once, side by side on a phone or tablet, or freely on a desktop such as Samsung DeX. Each has its own tab and Space. Open one from a tab, a link, the menu of a Space or the app's icon.
 - **Space editor.** Colours, depth, texture, name and symbol.

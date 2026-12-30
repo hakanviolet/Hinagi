@@ -140,7 +140,7 @@
     <string name="hinagi_settings_compact">Kompakt mod</string>
     <string name="hinagi_settings_compact_note">Kenar çubuğu büyük ekranlarda da yoldan çekilir.</string>
     <string name="hinagi_settings_toolbar_below">Araç çubuğu altta</string>
-    <string name="hinagi_settings_toolbar_below_note">Adres ve düğmeler sekmelerin altında, başparmağınızın yetiştiği yerde durur.</string>
+    <string name="hinagi_settings_toolbar_below_note">Adres, düğmeler ve Essentials sekmelerin altında, başparmağınızın yetiştiği yerde durur.</string>
     <string name="hinagi_settings_updates">Yeni sürümleri haber ver</string>
     <string name="hinagi_settings_updates_note">Günde bir kez GitHub\'a sorar. Kurmak size kalır.</string>
 

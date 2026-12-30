@@ -1,5 +1,9 @@
 # What is new in Hinagi
 
+## 0.1.11
+
+- With *Toolbar at the bottom*, Essentials sit at the bottom of the sidebar as well, right above the address and its buttons.
+
 ## 0.1.10
 
 - The address and its buttons can sit at the bottom of the sidebar, within reach of your thumb. Turn on *Settings → Customize → Toolbar at the bottom*.

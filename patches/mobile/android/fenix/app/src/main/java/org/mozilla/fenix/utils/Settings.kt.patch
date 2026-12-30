@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
-index 9190824a..4719122c 100644
+index 9190824a..0383ceca 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/utils/Settings.kt
 @@ -18,6 +18,7 @@ import androidx.annotation.VisibleForTesting.Companion.PRIVATE
@@ -137,7 +137,7 @@ index 9190824a..4719122c 100644
 +            default = false,
 +        )
 +
-+    /** Whether the address and its buttons are below the tabs in the sidebar instead of above them. */
++    /** Whether the address, its buttons and Essentials are below the tabs in the sidebar instead of above them. */
 +    var hinagiToolbarBelow by
 +        booleanPreference(
 +            appContext.getPreferenceKey(R.string.pref_key_hinagi_toolbar_below),

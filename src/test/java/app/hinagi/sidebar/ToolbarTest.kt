@@ -36,7 +36,7 @@ class ToolbarTest {
             SidebarModel(
                 spaces = listOf(SpaceEntries(space, pinned = emptyList(), tabs = listOf(tab))),
                 activeIndex = 0,
-                essentials = emptyList(),
+                essentials = listOf(Entry(null, "pin", "Music", "https://music.example", isEssential = true)),
                 privateTabs = emptyList(),
                 isPrivate = false,
                 page = PageState("coast.example", "https://coast.example/ferry", true, true, false, null),
@@ -49,6 +49,9 @@ class ToolbarTest {
     private val tab
         get() = compose.onNodeWithText("Ferries").getBoundsInRoot()
 
+    private val essential
+        get() = compose.onNodeWithContentDescription("Music").getBoundsInRoot()
+
     private val address
         get() = compose.onNodeWithText("coast.example").getBoundsInRoot()
 
@@ -56,17 +59,19 @@ class ToolbarTest {
         get() = compose.onNodeWithContentDescription("Hide the sidebar").getBoundsInRoot()
 
     @Test
-    fun `the toolbar is above the tabs`() {
+    fun `the toolbar and Essentials are above the tabs`() {
         show(isToolbarBelow = false)
         assertTrue(hide.bottom <= address.top)
-        assertTrue(address.bottom <= tab.top)
+        assertTrue(address.bottom <= essential.top)
+        assertTrue(essential.bottom <= tab.top)
     }
 
     @Test
-    fun `the toolbar is between the tabs and the Spaces when it is wanted there`() {
+    fun `the toolbar and Essentials are between the tabs and the Spaces when they are wanted there`() {
         show(isToolbarBelow = true)
         val spaces = compose.onNodeWithContentDescription("New Space").getBoundsInRoot()
-        assertTrue(tab.bottom <= hide.top)
+        assertTrue(tab.bottom <= essential.top)
+        assertTrue(essential.bottom <= hide.top)
         assertTrue(hide.bottom <= address.top)
         assertTrue(address.bottom <= spaces.top)
         compose.onNodeWithText("coast.example").performClick()

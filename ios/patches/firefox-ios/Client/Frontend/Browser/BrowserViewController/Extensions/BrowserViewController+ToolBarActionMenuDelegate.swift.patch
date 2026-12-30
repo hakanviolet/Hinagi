@@ -1,0 +1,15 @@
+diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+ToolBarActionMenuDelegate.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+ToolBarActionMenuDelegate.swift
+index 0bc0efc..ff7e966 100644
+--- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+ToolBarActionMenuDelegate.swift
++++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Extensions/BrowserViewController+ToolBarActionMenuDelegate.swift
+@@ -198,9 +198,7 @@ extension BrowserViewController {
+     }
+ 
+     func makeNewTabMenu() -> UIMenu {
+-        return .init(children: [
+-            UIMenu(options: .displayInline, children: [getNewTabAction(), getNewPrivateTabAction()])
+-        ])
++        return sidebar.newTabMenu()
+     }
+ 
+     private func getLocationBarActions() -> [UIAction] {

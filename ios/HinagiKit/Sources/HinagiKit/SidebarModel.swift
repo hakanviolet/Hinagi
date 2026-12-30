@@ -2,6 +2,35 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import Foundation
+
+/// What there is to hear in a tab, now or once it is not paused anymore.
+public struct Sound: Hashable, Sendable {
+    public let isPlaying: Bool
+    /// Whether it was muted from the sidebar.
+    public let isMuted: Bool
+    /// As the page calls it. Empty if it does not say.
+    public let title: String
+    public let artist: String
+    public let hasPrevious: Bool
+    public let hasNext: Bool
+    /// When it was heard last.
+    public let lastPlayed: Date
+
+    public init(
+        isPlaying: Bool, isMuted: Bool = false, title: String = "", artist: String = "",
+        hasPrevious: Bool = false, hasNext: Bool = false, lastPlayed: Date = .distantPast
+    ) {
+        self.isPlaying = isPlaying
+        self.isMuted = isMuted
+        self.title = title
+        self.artist = artist
+        self.hasPrevious = hasPrevious
+        self.hasNext = hasNext
+        self.lastPlayed = lastPlayed
+    }
+}
+
 /// What the sidebar has to know about a tab.
 public struct OpenTab: Hashable, Sendable {
     public let id: String
@@ -9,12 +38,14 @@ public struct OpenTab: Hashable, Sendable {
     public let url: String
     /// Whether looking at it means loading the page.
     public let isAsleep: Bool
+    public let sound: Sound?
 
-    public init(id: String, title: String, url: String, isAsleep: Bool = false) {
+    public init(id: String, title: String, url: String, isAsleep: Bool = false, sound: Sound? = nil) {
         self.id = id
         self.title = title
         self.url = url
         self.isAsleep = isAsleep
+        self.sound = sound
     }
 
     fileprivate var label: String { title.isEmpty ? siteLabel(url) : title }
@@ -51,6 +82,8 @@ public struct Entry: Hashable, Sendable {
     public let isSelected: Bool
     /// Whether opening it means loading the page.
     public let isAsleep: Bool
+    public let isPlaying: Bool
+    public let isMuted: Bool
     /// Whether a pinned site was navigated away from the address it is pinned at.
     public let isAway: Bool
     /// Nil if there is nothing to choose, as for the page that is alone on screen.
@@ -59,6 +92,9 @@ public struct Entry: Hashable, Sendable {
     public let folderId: String?
     /// The page it shares the screen with whenever one of them is opened.
     public let partner: Partner?
+
+    /// Whether there is something to mute, or to hear again.
+    public var hasSound: Bool { isPlaying || isMuted }
 
     /// Whether it is on screen next to the selected tab.
     public var isBeside: Bool { partner?.isSelected == true }
@@ -84,6 +120,8 @@ public struct Entry: Hashable, Sendable {
         isEssential = false
         isSelected = tab.id == selectedId
         isAsleep = tab.isAsleep
+        isPlaying = tab.sound?.isPlaying == true
+        isMuted = tab.sound?.isMuted == true
         isAway = false
         self.split = split
         folderId = nil
@@ -99,6 +137,8 @@ public struct Entry: Hashable, Sendable {
         isEssential = pin.isEssential
         isSelected = tab != nil && tab?.id == selectedId
         isAsleep = tab?.isAsleep ?? true
+        isPlaying = tab?.sound?.isPlaying == true
+        isMuted = tab?.sound?.isMuted == true
         isAway = tab.map { !isSamePage($0.url, pin.url) } ?? false
         self.split = split
         folderId = pin.folderId
@@ -272,6 +312,25 @@ public struct SpaceEntries: Hashable, Sendable {
     }
 }
 
+/// What plays in a tab that is not on screen, or was playing there until it was paused.
+public struct Media: Hashable, Sendable {
+    public let entry: Entry
+    public let title: String
+    /// Who made it, or else the site it is on.
+    public let detail: String
+    public let hasPrevious: Bool
+    public let hasNext: Bool
+
+    fileprivate init?(_ entry: Entry, in tab: OpenTab) {
+        guard let sound = tab.sound else { return nil }
+        self.entry = entry
+        title = sound.title.isEmpty ? tab.label : sound.title
+        detail = sound.artist.isEmpty ? siteLabel(tab.url) : sound.artist
+        hasPrevious = sound.hasPrevious
+        hasNext = sound.hasNext
+    }
+}
+
 /// Everything the sidebar lists.
 public struct SidebarModel: Hashable, Sendable {
     public let spaces: [SpaceEntries]
@@ -279,6 +338,7 @@ public struct SidebarModel: Hashable, Sendable {
     public let essentials: [Entry]
     public let privateTabs: [Entry]
     public let isPrivate: Bool
+    public let media: Media?
 
     public var active: SpaceEntries { spaces[activeIndex] }
 
@@ -333,5 +393,19 @@ public struct SidebarModel: Hashable, Sendable {
         essentials = layout.essentials.map { entry($0) }
         self.privateTabs = privateTabs.reversed().map { entry($0) }
         self.isPrivate = isPrivate
+
+        // Tabs of the other kind of browsing stay out of this one.
+        let audible = (isPrivate ? privateTabs : tabs).filter { tab in
+            tab.sound != nil && !tab.isAsleep && tab.id != selectedId && partner(of: tab.id)?.isSelected != true
+        }
+        // Pausing the one shown must not bring up another.
+        let last = audible.max { first, second in
+            guard let first = first.sound, let second = second.sound else { return false }
+            return first.isPlaying == second.isPlaying ? first.lastPlayed < second.lastPlayed : second.isPlaying
+        }
+        media = last.flatMap { tab in
+            let pin = isPrivate ? nil : layout.pins.first { $0.tabId == tab.id }
+            return Media(pin.map { entry($0) } ?? entry(tab), in: tab)
+        }
     }
 }

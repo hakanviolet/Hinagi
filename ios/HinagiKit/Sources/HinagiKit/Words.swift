@@ -22,6 +22,9 @@ public enum Words: String, CaseIterable, Sendable {
     case passwords = "places.passwords"
     case syncedTabs = "places.synced"
     case settings = "places.settings"
+    case newTabReopen = "tab.new.reopen"
+    case newTabPrivate = "tab.new.private"
+    case newTabCopied = "tab.new.copied"
     case closed = "tab.closed"
     case undo = "tab.undo"
     case back = "page.back"
@@ -44,12 +47,28 @@ public enum Words: String, CaseIterable, Sendable {
     case duplicate = "entry.duplicate"
     case copyLink = "entry.copy"
     case share = "entry.share"
+    case mute = "entry.mute"
+    case unmute = "entry.unmute"
     case split = "entry.split"
     case splitEnd = "entry.split.end"
     /// Takes the title of the other tab.
     case splitWith = "entry.split.with"
     case windowMove = "entry.window.move"
     case cancel
+
+    // What plays in another tab
+    case mediaPlay = "media.play"
+    case mediaPause = "media.pause"
+    case mediaPrevious = "media.previous"
+    case mediaNext = "media.next"
+    case mediaStop = "media.stop"
+
+    // The settings
+    case settingsSidebar = "settings.sidebar"
+    case settingsToolbarBelow = "settings.toolbar.below"
+    case settingsToolbarBelowNote = "settings.toolbar.below.note"
+    case settingsAtEnd = "settings.end"
+    case settingsAtEndNote = "settings.end.note"
 
     // Folders
     case folderNew = "folder.new"

@@ -17,6 +17,11 @@ extension BrowserViewController {
         focusLocationTextField(forTab: blank)
     }
 
+    /// Puts the buttons next to the address where the settings want them now.
+    func refreshToolbar() {
+        addressToolbarContainer.newState(state: AddressToolbarContainerLens(appState: store.state, uuid: windowUUID))
+    }
+
     /// The sidebar has an address bar of its own. The other one is only needed next to it to enter an address, and for
     /// what comes with it when a page is shown for reading.
     var isAddressBarNeeded: Bool {

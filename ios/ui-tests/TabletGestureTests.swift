@@ -87,6 +87,8 @@ final class TabletGestureTests: XCTestCase {
     }
 
     func testSitesGoIntoFoldersAndPairsStayTogether() throws {
+        // Nothing goes on for a minute whenever a menu is open, and this opens many.
+        executionTimeAllowance = 25 * 60
         try start()
         let example = app.buttons["Example Domain"]
         XCTAssertTrue(example.waitForExistence(timeout: 20))
@@ -157,17 +159,19 @@ final class TabletGestureTests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
     }
 
-    /// Carries a row until it has arrived. On a busy machine the row may only come off the table when the finger is already
-    /// there, and stays. Then it has to rest for longer first, until the menu is open.
+    /// Carries a row upwards until it has arrived. The finger rests until the menu is open. If it sets off while that still
+    /// opens, the row only comes off the table when the finger is already there, and stays behind.
     private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, until hasArrived: () -> Bool) {
-        for delay in [0.8, 1.5, 2.5] {
+        for delay in [1.5, 2.5, 0.8] {
             carry(row, to: target, dy: dy, after: delay)
             for _ in 0..<10 {
                 if hasArrived() { return }
                 Thread.sleep(forTimeInterval: 0.5)
             }
+            picture("left-behind")
+            // The menu may still be open. There is nothing in this place but the sidebar.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.8)).tap()
         }
-        picture("not-carried")
         XCTFail("It could not be carried there")
     }
 

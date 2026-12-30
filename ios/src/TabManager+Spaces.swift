@@ -16,6 +16,22 @@ extension TabManager {
         return tabs.last { $0.isFxHomeTab }
     }
 
+    /// What a swipe along the address bar goes through: the tabs in the order of the sidebar, no further than the Space
+    /// goes, and the empty page after the last one.
+    var tabsToSwipe: [Tab] {
+        let isPrivate = selectedTab?.isPrivate == true
+        let tabs = isPrivate ? privateTabs : normalTabs
+        let ids = tabs.map(\.tabUUID)
+        let byId = Dictionary(zip(ids, tabs), uniquingKeysWith: { first, _ in first })
+        // Two pages that share the screen count as one stop.
+        let partner = selectedTab.flatMap { TabSpaces(spaces: spaces).partner(of: $0, among: tabs) }
+        let shown = (isPrivate ? ids.reversed() : spaces.layout.inOrder(ids))
+            .compactMap { byId[$0] }
+            .filter { !$0.isFxHomeTab && $0 !== partner }
+        let blank = selectedTab?.isFxHomeTab == true ? selectedTab : blankTab(isPrivate: isPrivate)
+        return shown + [blank].compactMap { $0 }
+    }
+
     // MARK: - Spaces
 
     /// Brings a Space to the front, with the tab that was last looked at there.

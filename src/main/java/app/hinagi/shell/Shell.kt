@@ -80,7 +80,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.browser.state.state.selectedOrDefaultSearchEngine
 import mozilla.components.compose.browser.toolbar.store.BrowserToolbarStore
+import mozilla.components.concept.engine.search.SearchRequest
+import mozilla.components.feature.search.ext.buildSearchUrl
+import mozilla.components.support.ktx.android.view.hideKeyboard
 import org.mozilla.fenix.HomeActivity
 import org.mozilla.fenix.NavGraphDirections
 import org.mozilla.fenix.R
@@ -318,10 +322,20 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     fun openWindow(start: Windows.Start) = WindowActivity.open(activity, start)
 
     /** Shows where a link goes, without leaving the page it is on. */
-    fun peek(url: String, parentId: String) {
+    fun peek(url: String, parentId: String) = peek(url, parentId, query = "")
+
+    /** Shows what there is to find about words on a page, without leaving it. */
+    fun peekAtSearch(request: SearchRequest, parentId: String, accessPoint: String) {
+        val engine = store.state.search.selectedOrDefaultSearchEngine(request.isPrivate) ?: return
+        // The words may come from a field that is being filled in.
+        decor.hideKeyboard()
+        peek(engine.buildSearchUrl(request.query, accessPoint), parentId, request.query)
+    }
+
+    private fun peek(url: String, parentId: String, query: String) {
         val parent = store.state.findTab(parentId) ?: return
         closePeek()
-        peek = Peek(components.core.engine, url, parentId, parent.content.private, parent.contextId, peekHost)
+        peek = Peek(components.core.engine, url, parentId, parent.content.private, parent.contextId, peekHost, query)
     }
 
     private fun closePeek() {
@@ -341,6 +355,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 parentId = kept.parentId,
                 contextId = kept.contextId,
                 engineSession = session,
+                searchTerms = kept.searchTerms,
                 private = kept.isPrivate,
             )
         }

@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
-index affb7b2..9d7486a 100644
+index affb7b2..d017b32 100644
 --- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 +++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 @@ -296,6 +296,12 @@ class BrowserViewController: UIViewController,
@@ -226,6 +226,15 @@ index affb7b2..9d7486a 100644
  
          let readerMode = ReaderMode(tab: tab)
          readerMode.delegate = self
+@@ -4655,7 +4697,7 @@ extension BrowserViewController: LegacyTabDelegate {
+     }
+ 
+     func tab(_ tab: Tab, didSelectSearchWithFirefoxForSelection selection: String) {
+-        openSearchNewTab(isPrivate: tab.isPrivate, selection, accessPoint: .context)
++        peekAtSearch(for: selection, from: tab)
+     }
+ 
+     // MARK: - KVO Observation
 @@ -4896,9 +4938,12 @@ extension BrowserViewController: TabManagerDelegate {
          if let previousWebView = previousTab?.webView, selectedTab != previousTab {
              previousWebView.endEditing(true)

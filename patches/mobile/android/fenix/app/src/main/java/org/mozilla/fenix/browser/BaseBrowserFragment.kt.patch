@@ -1,5 +1,5 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
-index 96b3c8c8..6fd0946a 100644
+index 96b3c8c8..d3fec3bc 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/browser/BaseBrowserFragment.kt
 @@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
@@ -142,7 +142,16 @@ index 96b3c8c8..6fd0946a 100644
                          }
                      },
              owner = this,
-@@ -1816,8 +1866,17 @@ abstract class BaseBrowserFragment :
+@@ -1355,6 +1405,8 @@ abstract class BaseBrowserFragment :
+                             accessPoint = accessPoint,
+                         )
+                         requireActivity().startActivity(openInFenixIntent)
++                    } else if (shell != null) {
++                        shell?.peekAtSearch(request, tabId, accessPoint)
+                     } else {
+                         useCase.invoke(
+                             searchTerms = request.query,
+@@ -1816,8 +1868,17 @@ abstract class BaseBrowserFragment :
  
      private fun onAutocompleteBarShow() {
          removeBottomToolbarDivider()
@@ -160,7 +169,7 @@ index 96b3c8c8..6fd0946a 100644
      /**
       * Show a [Snackbar] when data is set to the device clipboard. To avoid duplicate displays of information only show
       * a [Snackbar] for Android 12 and lower.
-@@ -1957,9 +2016,21 @@ abstract class BaseBrowserFragment :
+@@ -1957,9 +2018,21 @@ abstract class BaseBrowserFragment :
  
              // Effectively place the engineView on top/below of the toolbars if that is not dynamic.
              val swipeRefreshParams = getSwipeRefreshLayout().layoutParams as CoordinatorLayout.LayoutParams
@@ -182,7 +191,7 @@ index 96b3c8c8..6fd0946a 100644
      }
  
      private fun onTabCounterClicked(browsingMode: BrowsingMode) {
-@@ -2107,7 +2178,9 @@ abstract class BaseBrowserFragment :
+@@ -2107,7 +2180,9 @@ abstract class BaseBrowserFragment :
      }
  
      private fun isToolbarDynamic(context: Context) =
@@ -193,7 +202,7 @@ index 96b3c8c8..6fd0946a 100644
  
      /** Returns a list of context menu items [ContextMenuCandidate] for the context menu */
      protected abstract fun getContextMenuCandidates(
-@@ -2478,6 +2551,7 @@ abstract class BaseBrowserFragment :
+@@ -2478,6 +2553,7 @@ abstract class BaseBrowserFragment :
          browserEngine.behavior = null
          browserEngine.bottomMargin = 0
          browserEngine.topMargin = 0
@@ -201,7 +210,7 @@ index 96b3c8c8..6fd0946a 100644
          getSwipeRefreshLayout().apply {
              translationY = 0f
              requestLayout()
-@@ -2678,6 +2752,11 @@ abstract class BaseBrowserFragment :
+@@ -2678,6 +2754,11 @@ abstract class BaseBrowserFragment :
          if (findInPageIntegration.get() == null) {
              val findInPageBar =
                  view.findViewById(R.id.findInPageView) ?: (binding.findInPageViewStub.inflate() as FindInPageBar)
@@ -213,7 +222,7 @@ index 96b3c8c8..6fd0946a 100644
              findInPageIntegration.set(
                  feature =
                      FindInPageIntegration(
-@@ -2686,9 +2765,10 @@ abstract class BaseBrowserFragment :
+@@ -2686,9 +2767,10 @@ abstract class BaseBrowserFragment :
                          sessionId = customTabSessionId,
                          view = findInPageBar,
                          engineView = binding.engineView,

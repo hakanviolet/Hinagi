@@ -14,13 +14,13 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 
 ## Neler var
 
-- **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler. Adres, düğmeler ve Essentials istenirse sekmelerin altına, başparmağın yetiştiği yere iner, çubuğun kendisi de sağa geçer.
+- **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, aynı çubuğu yana kaydırınca alandaki bir sonraki sekmeye geçilir. Tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler. Adres, düğmeler ve Essentials istenirse sekmelerin altına, başparmağın yetiştiği yere iner, çubuğun kendisi de sağa geçer.
 - **Medya.** Başka bir sekmede çalan şey, kenar çubuğunda düğmeleriyle birlikte bir kartta durur. Sekmenin yanındaki hoparlöre dokununca sesi kapanır.
 - **Alanlar (Spaces).** Her alanın kendi sekmeleri, sabitlenmiş siteleri, simgesi ve renkleri vardır. İstenirse oturumları da ayrıdır.
 - **Essentials.** Her alanda görünen siteler.
 - **Klasörler.** Sabitlenmiş siteleri bir arada tutar. Kapalı bir klasör, ekrandaki sayfayı yine de gösterir.
 - **Arşiv.** İsterseniz bir süredir açmadığınız sekmeler listeden kalkar: 12 saat, bir gün, bir hafta ya da 30 gün sonra. Dokununca sekme kendi alanına geri döner. Sabitlenmiş siteler ve Essentials hep yerinde kalır.
-- **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür.
+- **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür. Sayfada seçtiğiniz sözcükler için *Ara*'ya dokununca sonuçlar da aynı kartta açılır.
 - **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir. Kenar çubuğunda sekmeleri tek bir çerçevede birlikte durur.
 - **Pencereler.** Telefonda ve tablette yan yana, Samsung DeX gibi masaüstü modlarında serbestçe birden fazla pencere. Her birinin kendi sekmesi ve alanı vardır. Sekmeden, bağlantıdan, alanın menüsünden ya da uygulama simgesinden açılır.
 - **Alan düzenleyici.** Renkler, derinlik, doku, ad ve simge.
@@ -96,7 +96,7 @@ GitHub'ın makinelerinde şu iş akışları çalışır:
 - **Tests**, kod `main` dalına ulaşınca ve çekme isteklerinde Hinagi'nin kendi testlerini çalıştırır.
 - **Release**, `fork.json` içinde yazan sürümü derler, imzalar ve [Releases](../../releases) sayfasında yayımlar. Önce `version` değerini yükseltin ve `CHANGELOG.md` içinde o numarayı taşıyan bir başlığın altına yenilikleri yazın, sonra *Actions → Release → Run workflow* yolunu izleyin. Başlık yoksa sürüm notlarında commit'ler listelenir.
 - **Firefox**, her gün yeni bir Firefox sürümü olup olmadığına bakar. Varsa yamaları ona taşır, testleri çalıştırır ve bir çekme isteği açar. Bir engel çıkarsa onu adıyla bildiren bir issue açar.
-- **iOS**, `ios` içinde bir şey değişince iPhone ve iPad sürümünü derler, testlerini çalıştırır ve simülatörde ekran görüntülerini alır.
+- **iOS**, `ios` içinde bir şey değişince iPhone ve iPad sürümünü derler ve testlerini çalıştırır. Çekme isteklerinde ayrıca simülatörde ekran görüntüleri alır ve hareketleri iPad'de dener, bu da yaklaşık bir saat sürer. *Run workflow* hepsini istediğiniz dal için yapar.
 - **TestFlight**, o sürümü gerçek cihazlar için derler, imzalar ve TestFlight'a gönderir. Yalnızca siz başlatınca çalışır. İstediği gizli değerler `.github/workflows/testflight.yml` dosyasının başında yazar.
 - **Firefox for iOS**, *Firefox* iş akışının Android için yaptığını `ios` için yapar.
 

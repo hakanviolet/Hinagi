@@ -36,6 +36,17 @@ extension BrowserViewController {
         let peek = PeekViewController(url, tab: tab, parent: parent, tabs: tabs, browser: self)
         present(peek, animated: false)
     }
+
+    /// Shows what there is to find about words on a page above that page. If they are on a page that is peeked at
+    /// already, the results take its place.
+    func peekAtSearch(for text: String, from tab: Tab) {
+        guard let url = searchEnginesManager.defaultEngine?.searchURLForQuery(text, accessPoint: .context) else { return }
+        switch presentedViewController {
+        case nil: peek(at: url, from: tab)
+        case let peek as PeekViewController: peek.load(url)
+        default: openSearchNewTab(isPrivate: tab.isPrivate, text, accessPoint: .context)
+        }
+    }
 }
 
 /// A page above the one that has the link to it, to have a look without leaving that one. It can be thrown away or kept
@@ -172,6 +183,10 @@ final class PeekViewController: UIViewController, UIGestureRecognizerDelegate {
             page.observe(\.estimatedProgress) { _, _ in refresh() },
         ]
         showState()
+        load(url)
+    }
+
+    func load(_ url: URL) {
         peeked.url = url
         peeked.loadRequest(URLRequest(url: url))
     }

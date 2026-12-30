@@ -160,10 +160,11 @@ final class TabletGestureTests: XCTestCase {
     }
 
     /// Carries a row upwards until it has arrived. The finger rests until the menu is open. If it sets off while that still
-    /// opens, the row only comes off the table when the finger is already there, and stays behind.
+    /// opens, the row only comes off the table when the finger is already there, and stays behind. That is also why the
+    /// finger takes a few seconds: at the usual speed it arrives in less than half a second.
     private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, until hasArrived: () -> Bool) {
         for delay in [1.5, 2.5, 0.8] {
-            carry(row, to: target, dy: dy, after: delay)
+            carry(row, to: target, dy: dy, after: delay, velocity: XCUIGestureVelocity(rawValue: 40))
             for _ in 0..<10 {
                 if hasArrived() { return }
                 Thread.sleep(forTimeInterval: 0.5)
@@ -176,11 +177,14 @@ final class TabletGestureTests: XCTestCase {
     }
 
     /// Picks up a row and lets it go at another one, `dy` of its height below its top.
-    private func carry(_ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval = 0.8) {
+    private func carry(
+        _ row: XCUIElement, to target: XCUIElement, dy: CGFloat, after delay: TimeInterval,
+        velocity: XCUIGestureVelocity = .slow
+    ) {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).press(
             forDuration: delay,
             thenDragTo: target.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: dy)),
-            withVelocity: .slow,
+            withVelocity: velocity,
             thenHoldForDuration: 1.2
         )
     }

@@ -14,13 +14,13 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 
 ## What it does
 
-- **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. On a tablet it stays next to the page, unless compact mode hides it. The address, its buttons and Essentials can move below the tabs, within reach of your thumb, and the whole sidebar to the right.
+- **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. Swipe sideways on that bar to go to the next tab of the Space. On a tablet it stays next to the page, unless compact mode hides it. The address, its buttons and Essentials can move below the tabs, within reach of your thumb, and the whole sidebar to the right.
 - **Media.** What plays in another tab gets a card in the sidebar, with buttons for it. A tap on the speaker next to a tab mutes it.
 - **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.
 - **Essentials.** Sites that show up in every Space.
 - **Folders.** They keep pinned sites together. A closed folder still shows the page that is on screen.
 - **Archive.** Tabs you have not opened for a while are put away, if you like: after 12 hours, a day, a week or 30 days. A tap brings one back to its Space. Pinned sites and Essentials always stay.
-- **Peek.** Hold a link to see the page on a card, without opening a tab.
+- **Peek.** Hold a link to see the page on a card, without opening a tab. Select words on a page and tap *Search* to see the results the same way.
 - **Split view.** Two pages on the screen at once, with a handle between them to change their size. In the sidebar, their tabs stand together in one frame.
 - **Windows.** Several windows at once, side by side on a phone or tablet, or freely on a desktop such as Samsung DeX. Each has its own tab and Space. Open one from a tab, a link, the menu of a Space or the app's icon.
 - **Space editor.** Colours, depth, texture, name and symbol.
@@ -97,7 +97,7 @@ These workflows run on GitHub's machines:
 - **Tests** runs Hinagi's own tests when code reaches `main` and for pull requests.
 - **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first and say what is new under a heading with that number in `CHANGELOG.md`, then choose *Actions → Release → Run workflow*. If the heading is missing, the release lists the commits instead.
 - **Firefox** looks for a new version of Firefox every day. If there is one, it moves the patches to it, runs the tests and opens a pull request. If something is in the way, it opens an issue that names it.
-- **iOS** builds the version for iPhone and iPad, runs its tests and takes pictures of it in the simulator when something in `ios` changes.
+- **iOS** builds the version for iPhone and iPad and runs its tests when something in `ios` changes. For pull requests it also takes pictures in the simulator and tries the gestures on an iPad, which takes about an hour. *Run workflow* does all of it for any branch.
 - **TestFlight** builds that version for real devices, signs it and sends it to TestFlight. It only runs when you start it. The secrets it takes are listed at the top of `.github/workflows/testflight.yml`.
 - **Firefox for iOS** does for `ios` what *Firefox* does for Android.
 

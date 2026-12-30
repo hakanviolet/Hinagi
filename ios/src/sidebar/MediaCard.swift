@@ -17,7 +17,7 @@ final class MediaCard: UIView {
     private let stop = IconButton(.icon(StandardImageIdentifiers.Large.cross, size: 18), label: Words.mediaStop.text)
     private let previous = IconButton(.symbol("backward.end.fill", size: 15), label: Words.mediaPrevious.text)
     private let play = IconButton(nil, label: "")
-    private let next = IconButton(.symbol("forward.end.fill", size: 15), label: Words.mediaNext.text)
+    private let skip = IconButton(.symbol("forward.end.fill", size: 15), label: Words.mediaNext.text)
     private let mute = IconButton(nil, label: "")
     private var media: Media?
     private var iconUrl: String?
@@ -51,7 +51,7 @@ final class MediaCard: UIView {
         let top = UIStackView(arrangedSubviews: [head, stop])
         top.alignment = .center
 
-        let buttons = UIStackView(arrangedSubviews: [previous, play, next])
+        let buttons = UIStackView(arrangedSubviews: [previous, play, skip])
         let bottom = UIView()
         buttons.translatesAutoresizingMaskIntoConstraints = false
         bottom.addSubview(buttons)
@@ -70,7 +70,7 @@ final class MediaCard: UIView {
         stop.onTap = { [weak self] in self?.act { $0.stopPlaying($1) } }
         previous.onTap = { [weak self] in self?.act { $0.skip(in: $1, forward: false) } }
         play.onTap = { [weak self] in self?.act { $0.togglePlaying($1) } }
-        next.onTap = { [weak self] in self?.act { $0.skip(in: $1, forward: true) } }
+        skip.onTap = { [weak self] in self?.act { $0.skip(in: $1, forward: true) } }
         mute.onTap = { [weak self] in self?.act { $0.toggleMute($1) } }
     }
 
@@ -93,7 +93,7 @@ final class MediaCard: UIView {
         detail.text = media.detail
         head.accessibilityLabel = "\(media.title), \(media.detail)"
         previous.isHidden = !media.hasPrevious
-        next.isHidden = !media.hasNext
+        skip.isHidden = !media.hasNext
         let isPlaying = media.entry.isPlaying
         play.show(
             .symbol(isPlaying ? "pause.fill" : "play.fill", size: 20), label: (isPlaying ? Words.mediaPause : .mediaPlay).text
@@ -105,7 +105,7 @@ final class MediaCard: UIView {
         backgroundColor = UIColor(scheme.pebble)
         title.textColor = UIColor(scheme.ink)
         detail.textColor = UIColor(scheme.inkMuted)
-        [previous, play, next].forEach { $0.wear(scheme.ink) }
+        [previous, play, skip].forEach { $0.wear(scheme.ink) }
         [stop, mute].forEach { $0.wear(scheme.inkMuted) }
     }
 }

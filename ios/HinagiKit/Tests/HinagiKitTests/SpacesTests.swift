@@ -42,6 +42,7 @@ final class SpacesTests {
                 .visiting("a")
                 .pinning("a", url: "https://a.example", title: "A", essential: false)
                 .adding(PinFolder("News", spaceId: "home", isOpen: false, id: "news"))
+                .adding(PinFolder("Live", spaceId: "home", feed: Feed("https://a.example/feed", count: 3, keepsOpened: true)))
         }
         before.edit { $0.puttingPin($0.pins[0].id, inside: "news").updatingPin($0.pins[0].id) { $0.name = "Post" } }
         before.flush()
@@ -79,6 +80,10 @@ final class SpacesTests {
 
         #expect(spaces().layout.folders == [PinFolder("News", spaceId: "home", id: "news")])
         #expect(spaces().layout.pins(inside: PinFolder("News", spaceId: "home", id: "news")).map(\.name) == ["Mine"])
+
+        try write(#"{"spaces":[{"name":"Home","symbol":"SUN","id":"home"}],"activeId":"home","folders":[{"name":"News","spaceId":"home","id":"news","feed":{"url":"https://news.example/feed"}}]}"#)
+
+        #expect(spaces().layout.folders.map(\.feed) == [Feed("https://news.example/feed", count: 5, keepsOpened: false)])
     }
 
     @Test func observersHearOfChangesOnly() {

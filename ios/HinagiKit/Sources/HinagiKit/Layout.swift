@@ -38,12 +38,33 @@ public struct PinFolder: Hashable, Identifiable, Sendable {
     public var name: String
     public fileprivate(set) var spaceId: String
     public var isOpen: Bool
+    /// What fills the folder by itself. No site can be put into such a live folder.
+    public var feed: Feed?
 
-    public init(_ name: String, spaceId: String, isOpen: Bool = true, id: String = UUID().uuidString) {
+    public init(
+        _ name: String, spaceId: String, isOpen: Bool = true, feed: Feed? = nil, id: String = UUID().uuidString
+    ) {
         self.id = id
         self.name = name
         self.spaceId = spaceId
         self.isOpen = isOpen
+        self.feed = feed
+    }
+}
+
+/// Where a live folder gets what is in it.
+public struct Feed: Hashable, Sendable {
+    /// An RSS or Atom feed.
+    public var url: String
+    /// How many of the newest stories the folder is for.
+    public var count: Int
+    /// Whether a story stays in the folder once it was opened.
+    public var keepsOpened: Bool
+
+    public init(_ url: String, count: Int = 5, keepsOpened: Bool = false) {
+        self.url = url
+        self.count = count
+        self.keepsOpened = keepsOpened
     }
 }
 
@@ -294,6 +315,7 @@ public struct Layout: Hashable, Sendable {
         guard var pin = pins.first(where: { $0.id == pinId }) else { return self }
         let folder = folder(folderId)
         if folder == nil, folderId != nil { return self }
+        if folder?.feed != nil { return self }
         pin.spaceId = folder?.spaceId ?? pin.spaceId
         pin.folderId = folderId
         return changed {
@@ -431,7 +453,7 @@ extension Space: Codable {
 
 extension PinFolder: Codable {
     private enum Key: String, CodingKey {
-        case name, spaceId, isOpen, id
+        case name, spaceId, isOpen, feed, id
     }
 
     public init(from decoder: any Decoder) throws {
@@ -440,7 +462,23 @@ extension PinFolder: Codable {
             try values.decode(String.self, forKey: .name),
             spaceId: try values.decode(String.self, forKey: .spaceId),
             isOpen: try values.decodeIfPresent(Bool.self, forKey: .isOpen) ?? true,
+            feed: try values.decodeIfPresent(Feed.self, forKey: .feed),
             id: try values.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        )
+    }
+}
+
+extension Feed: Codable {
+    private enum Key: String, CodingKey {
+        case url, count, keepsOpened
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: Key.self)
+        self.init(
+            try values.decode(String.self, forKey: .url),
+            count: max(try values.decodeIfPresent(Int.self, forKey: .count) ?? 5, 0),
+            keepsOpened: try values.decodeIfPresent(Bool.self, forKey: .keepsOpened) ?? false
         )
     }
 }

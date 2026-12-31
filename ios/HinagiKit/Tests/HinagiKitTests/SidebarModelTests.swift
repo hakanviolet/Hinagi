@@ -224,6 +224,58 @@ final class SidebarModelTests: XCTestCase {
         XCTAssertTrue(Words.closeEntry.text("100% wool").contains("100% wool"))
     }
 
+    // MARK: - Live folders
+
+    private let stories = ["a", "b", "c"].map { Story(id: $0, url: "https://news.example/\($0)", title: $0) }
+
+    private func live(_ feed: Feed, isOpen: Bool = true, opened: Set<String> = ["a"]) -> SpaceEntries {
+        let folders = [
+            PinFolder("Plain", spaceId: "home", id: "plain"),
+            PinFolder("News", spaceId: "home", isOpen: isOpen, feed: feed, id: "news"),
+            PinFolder("Last", spaceId: "home", isOpen: false, id: "last"),
+        ]
+        return SidebarModel(
+            layout: folders.reduce(layout) { $0.adding($1) }, tabs: [tab("a"), tab("b")], privateTabs: [],
+            selectedId: nil, isPrivate: false, shelves: ["news": FeedShelf(stories: stories, opened: opened)]
+        ).spaces[0]
+    }
+
+    func testALiveFolderShowsWhatIsNewAndWhatWasOpenedOnlyIfAskedTo() {
+        var feed = Feed("https://news.example/feed", count: 2)
+        XCTAssertEqual(live(feed).folders[1].stories.map(\.story.id), ["b"])
+        XCTAssertEqual(live(feed).folders[1].count, 1)
+        feed.keepsOpened = true
+        XCTAssertEqual(live(feed).folders[1].stories.map(\.isOpened), [true, false])
+        XCTAssertEqual(live(feed).folders[1].count, 1)
+        XCTAssertTrue(live(feed).folders[0].stories.isEmpty)
+    }
+
+    func testAClosedLiveFolderOnlySaysHowMuchIsNewAndAnEmptyOneThatNothingIs() {
+        let feed = Feed("https://news.example/feed")
+        let closed = live(feed, isOpen: false)
+        XCTAssertEqual(closed.folders[1].count, 2)
+        XCTAssertEqual(closed.rows.prefix(3).map(\.key), ["plain", "news", "last"])
+        let empty = live(feed, opened: ["a", "b", "c"])
+        XCTAssertEqual(empty.rows[2], .nothingNew(folderId: "news"))
+        XCTAssertEqual(empty.folders[1].count, 0)
+        XCTAssertEqual(Set(live(feed).rows.map(\.key)).count, live(feed).rows.count)
+    }
+
+    func testNothingLandsInALiveFolder() {
+        let entries = live(Feed("https://news.example/feed"))
+        XCTAssertEqual(entries.rows.map(\.key), ["plain", "news", "news:b", "news:c", "last", "p-docs", "p-news"])
+        let line = entries.tabs[0]
+        XCTAssertEqual(entries.slot(for: line, in: .pinned, at: 1), .inside(folderId: "plain", first: true))
+        for row in 2...5 {
+            XCTAssertEqual(
+                entries.slot(for: line, in: .pinned, at: row), .beside(entries.pinned[0].anchor, below: false), "\(row)"
+            )
+        }
+        let place = entries.place(forFolder: "plain", in: .pinned, at: 2)
+        XCTAssertEqual(place?.targetId, "last", "below the stories, not among them")
+        XCTAssertEqual(place?.below, false)
+    }
+
     // MARK: - What plays
 
     private func tab(_ id: String, playing: Bool, at time: TimeInterval = 0, sound: (String, String) = ("", "")) -> OpenTab {

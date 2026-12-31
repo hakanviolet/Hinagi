@@ -45,9 +45,12 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.hinagi.archive.ArchivePanel
 import app.hinagi.color.Preset
+import app.hinagi.editor.FeedEditor
 import app.hinagi.editor.NameEditor
 import app.hinagi.editor.SpaceEditor
 import app.hinagi.extension.Installing
+import app.hinagi.feed.Finding
+import app.hinagi.feed.Story
 import app.hinagi.menu.PageMenu
 import app.hinagi.menu.extension
 import app.hinagi.menu.pretendMenu
@@ -68,7 +71,9 @@ import app.hinagi.sidebar.Sidebar
 import app.hinagi.sidebar.SidebarActions
 import app.hinagi.sidebar.SidebarModel
 import app.hinagi.sidebar.SpaceEntries
+import app.hinagi.sidebar.StoryEntry
 import app.hinagi.space.ArchivedTab
+import app.hinagi.space.Feed
 import app.hinagi.space.Folder
 import app.hinagi.space.Space
 import app.hinagi.space.Symbol
@@ -339,6 +344,55 @@ class ScreensTest {
             }
         }
         compose.shoot("name-light")
+    }
+
+    /** Two live folders: one that keeps what was opened, and one where everything was read. */
+    private fun liveFolders(): SidebarModel {
+        val base = model()
+        val space = base.spaces.first()
+        fun story(title: String, isOpened: Boolean = false) =
+            StoryEntry(Story(title, "https://harbour.example/$title", title), isOpened)
+        val harbour =
+            listOf(
+                story("New pier opens to the public after three years of work"),
+                story("The fish is back"),
+                story("Ferries run later in summer", isOpened = true),
+                story("How the old lighthouse got its light"),
+            )
+        return base.copy(
+            spaces =
+                listOf(
+                    space.copy(
+                        folders =
+                            listOf(
+                                FolderEntries(
+                                    Folder("Harbour News", "personal", feed = Feed("https://harbour.example/feed")),
+                                    emptyList(),
+                                    harbour,
+                                ),
+                                FolderEntries(
+                                    Folder("boat releases", "personal", feed = Feed("https://github.com/someone/boat")),
+                                    emptyList(),
+                                ),
+                            )
+                    )
+                ) + base.spaces.drop(1)
+        )
+    }
+
+    @Test fun `live folders by day`() = sidebar("live-light", Look(personal.field, isDark = false), liveFolders())
+
+    @Test fun `live folders by night`() = sidebar("live-dark", Look(work.field, isDark = true), liveFolders())
+
+    @Test
+    fun `an address for a live folder`() {
+        compose.stage(Look(personal.field, isDark = false)) {
+            OpenSidebar(it, liveFolders())
+            FloatingPanel(PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR), {}, scrim = 0.1f) {
+                FeedEditor({ Finding.Nothing }, {})
+            }
+        }
+        compose.shoot("live-address")
     }
 
     private fun archive(name: String, look: Look, tabs: List<ArchivedTab>, after: Int) {

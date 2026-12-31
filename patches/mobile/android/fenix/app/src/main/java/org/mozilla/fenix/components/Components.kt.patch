@@ -1,8 +1,8 @@
 diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-index 514c67af..d1f36ce1 100644
+index 514c67af..b7ab7946 100644
 --- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
 +++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/Components.kt
-@@ -6,11 +6,20 @@ package org.mozilla.fenix.components
+@@ -6,11 +6,21 @@ package org.mozilla.fenix.components
  
  import android.app.Application
  import android.content.Context
@@ -11,6 +11,7 @@ index 514c67af..d1f36ce1 100644
  import androidx.compose.runtime.ReadOnlyComposable
  import androidx.compose.ui.platform.LocalContext
  import androidx.core.app.NotificationManagerCompat
++import app.hinagi.feed.Feeds
 +import app.hinagi.space.SavedSpaces
 +import app.hinagi.space.Spaces
 +import app.hinagi.update.Updates
@@ -23,7 +24,7 @@ index 514c67af..d1f36ce1 100644
  import java.util.concurrent.TimeUnit
  import kotlinx.coroutines.CoroutineScope
  import mozilla.components.concept.ai.controls.AIFeatureBlock
-@@ -136,7 +145,36 @@ class Components(
+@@ -136,7 +146,36 @@ class Components(
       */
      val applicationScope: CoroutineScope,
      private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
@@ -60,7 +61,7 @@ index 514c67af..d1f36ce1 100644
      val backgroundServices by lazy {
          BackgroundServices(
              context,
-@@ -153,7 +191,7 @@ class Components(
+@@ -153,7 +192,7 @@ class Components(
          )
      }
      val services by lazy { Services(context, core.store, backgroundServices.accountManager, settings) }
@@ -69,7 +70,7 @@ index 514c67af..d1f36ce1 100644
          Core(context, analytics.crashReporter, strictMode, performance.visualCompletenessQueue, applicationScope)
      }
  
-@@ -252,7 +290,7 @@ class Components(
+@@ -252,7 +291,7 @@ class Components(
          Analytics(context, settings, nimbus, performance.visualCompletenessQueue, buildMetadata)
      }
  
@@ -78,7 +79,7 @@ index 514c67af..d1f36ce1 100644
          RemoteSettingsService(
              context,
              when (settings.remoteSettingsServer) {
-@@ -288,6 +326,22 @@ class Components(
+@@ -288,6 +327,28 @@ class Components(
          )
      }
      val settings by lazy { Settings(context) }
@@ -98,10 +99,16 @@ index 514c67af..d1f36ce1 100644
 +            now = currentTimeMillis,
 +        )
 +    }
++    val feeds by lazy {
++        // Needed for the first look at the sidebar, like the Spaces.
++        strictMode.allowViolation(StrictMode::allowThreadDiskReads) {
++            Feeds(File(context.filesDir, "hinagi/feeds.json"), applicationScope, { core.client }, currentTimeMillis)
++        }
++    }
      val fenixOnboarding by lazy { FenixOnboarding(context) }
  
      val playStoreReviewPromptController by lazy {
-@@ -319,7 +373,7 @@ class Components(
+@@ -319,7 +380,7 @@ class Components(
  
      val blocklistHandler by lazy { BlocklistHandler(settings) }
  

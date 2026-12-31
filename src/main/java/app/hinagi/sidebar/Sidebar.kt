@@ -460,14 +460,14 @@ internal fun Rule(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun RowTitle(text: String, modifier: Modifier = Modifier, isFaint: Boolean = false) {
+internal fun RowTitle(text: String, modifier: Modifier = Modifier, isFaint: Boolean = false, lines: Int = 1) {
     val look = LocalLook.current
     Text(
         text = text,
         modifier = modifier,
         color = if (isFaint) look.inkMuted else look.ink,
         style = Type.row,
-        maxLines = 1,
+        maxLines = lines,
         overflow = TextOverflow.Ellipsis,
     )
 }

@@ -49,6 +49,7 @@ import app.hinagi.archive.ArchivePanel
 import app.hinagi.archive.tidy
 import app.hinagi.color.ColorField
 import app.hinagi.color.Tone
+import app.hinagi.editor.FeedEditor
 import app.hinagi.editor.NameEditor
 import app.hinagi.editor.SpaceEditor
 import app.hinagi.frame.clearNavigationBar
@@ -73,6 +74,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -111,6 +113,7 @@ enum class Screen {
 class Shell(private val activity: HomeActivity, private val navController: NavController, savedState: Bundle?) {
     private val components = activity.components
     private val spaces = components.spaces
+    private val feeds = components.feeds
     private val store = components.core.store
     private val window = activity.window
     private val decor = window.decorView as ViewGroup
@@ -140,6 +143,9 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
 
     /** Id of the pinned site or folder that is getting a name. */
     private var renamed by mutableStateOf(savedState?.getBundle(STATE)?.getString(RENAMED))
+
+    /** Id of the Space that is getting a live folder. */
+    private var fedSpace by mutableStateOf(savedState?.getBundle(STATE)?.getString(FED_SPACE))
 
     private var isArchiveOpen by mutableStateOf(savedState?.getBundle(STATE)?.getBoolean(ARCHIVE) ?: false)
 
@@ -217,7 +223,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         snapshotFlow { listOf(isSidebarPinned, isSidebarAtEnd, metrics.bars) }.onEach { layOut() }.launchIn(scope)
         snapshotFlow {
                 val isSidebarVisible = isSidebarPinned || !floating.isIdle || floating.currentState
-                isSidebarVisible || sheet != null || editedSpace != null || peek != null || isArchiveOpen
+                isSidebarVisible || sheet != null || editedSpace != null || fedSpace != null || peek != null || isArchiveOpen
             }
             .onEach { overlay.isVisible = it }
             .launchIn(scope)
@@ -238,6 +244,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 }
             }
         }
+        scope.launch { activity.repeatOnLifecycle(Lifecycle.State.STARTED) { followFeeds() } }
         scope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 store.stateFlow.first { it.restoreComplete }
@@ -255,6 +262,24 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         }
     }
 
+    /** Keeps live folders fresh, but only while there is a sidebar to see them in. */
+    private suspend fun followFeeds() {
+        if (isPrivate) return
+        val inView = snapshotFlow { isSidebarShown }.combine(spaces.state) { isShown, layout ->
+            layout.foldersIn(layout.active.id).filter { it.feed != null }.takeIf { isShown }.orEmpty()
+        }
+        inView
+            // Another name or number does not make a feed any older.
+            .distinctUntilChangedBy { folders -> folders.map { it.id } }
+            .collectLatest { folders ->
+                while (folders.isNotEmpty()) {
+                    feeds.keepOnly(spaces.current.folders)
+                    feeds.look(folders)
+                    delay(FEED_INTERVAL)
+                }
+            }
+    }
+
     fun save(state: Bundle) =
         state.putBundle(
             STATE,
@@ -262,6 +287,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 putBoolean(IS_SHOWN, floating.targetState)
                 putString(EDITED_SPACE, editedSpace)
                 putString(RENAMED, renamed)
+                putString(FED_SPACE, fedSpace)
                 putBoolean(ARCHIVE, isArchiveOpen)
                 putStringArrayList(SPLITS, splits.save())
             },
@@ -277,6 +303,11 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     /** Asks for the name of a pinned site or a folder. */
     fun rename(id: String) {
         renamed = id
+    }
+
+    /** Asks for the address of a feed, for a live folder in a Space. */
+    fun askForFeed(spaceId: String) {
+        fedSpace = spaceId
     }
 
     /** Shows the tabs that were put away. */
@@ -332,6 +363,12 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         peek(engine.buildSearchUrl(request.query, accessPoint), parentId, request.query)
     }
 
+    /** Shows a page on top of whatever there is, with the logins of the Space in view. */
+    fun peekFromSidebar(url: String) {
+        closePeek()
+        peek = Peek(components.core.engine, url, null, isPrivate, spaces.current.active.contextId, peekHost)
+    }
+
     private fun peek(url: String, parentId: String, query: String) {
         val parent = store.state.findTab(parentId) ?: return
         closePeek()
@@ -344,7 +381,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         closing.close()
     }
 
-    /** Turns the peek into a tab next to the one it was called from. */
+    /** Turns the peek into a tab, next to the one it was called from if there is one. */
     private fun keepPeek() {
         val kept = peek ?: return
         peek = null
@@ -359,6 +396,10 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 private = kept.isPrivate,
             )
         }
+        if (kept.parentId == null) {
+            showPage()
+            hideSidebar()
+        }
     }
 
     private val peekHost =
@@ -369,7 +410,9 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
             }
 
             override fun handBack(event: PageEvent) {
-                val parentId = peek?.parentId ?: return
+                val current = peek ?: return
+                // Without a page below, a file still needs a tab to come from.
+                val parentId = current.parentId ?: return outgrow(event)
                 closePeek()
                 store.state.findTab(parentId)?.engineState?.engineSession?.notifyObservers(event)
             }
@@ -399,6 +442,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         hideSidebar()
         closePeek()
         editedSpace = null
+        fedSpace = null
         isArchiveOpen = false
     }
 
@@ -508,6 +552,7 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
                 sheet?.invoke()
                 editedSpace?.let { Editor(it) }
                 renamed?.let { Renaming(it) }
+                fedSpace?.let { NewFeed(it) }
                 if (isArchiveOpen) Archive()
             }
         }
@@ -564,6 +609,21 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
     }
 
     @Composable
+    private fun NewFeed(spaceId: String) {
+        val close = { fedSpace = null }
+        BackHandler(onBack = close)
+        FloatingPanel(metrics.padding, close, scrim = 0.1f) {
+            FeedEditor(
+                find = feeds::find,
+                onFound = {
+                    actions.addLiveFolder(spaceId, it)
+                    close()
+                },
+            )
+        }
+    }
+
+    @Composable
     private fun Archive() {
         val layout by spaces.state.collectAsState()
         val close = { isArchiveOpen = false }
@@ -590,12 +650,16 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         val isPageVisible = screen == Screen.PAGE
         val initial =
             remember(isPageVisible) {
-                SidebarModel.of(store.state, spaces.current, isPrivate, isPageVisible, splits.all)
+                SidebarModel.of(store.state, spaces.current, isPrivate, isPageVisible, splits.all, feeds.state.value)
             }
         val models =
             remember(isPageVisible) {
-                combine(store.stateFlow, spaces.state, snapshotFlow { splits.all }) { state, layout, splits ->
-                        SidebarModel.of(state, layout, isPrivate, isPageVisible, splits)
+                combine(store.stateFlow, spaces.state, snapshotFlow { splits.all }, feeds.state) {
+                        state,
+                        layout,
+                        splits,
+                        shelves ->
+                        SidebarModel.of(state, layout, isPrivate, isPageVisible, splits, shelves)
                     }
                     .distinctUntilChanged()
             }
@@ -609,6 +673,8 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         const val IS_SHOWN = "isShown"
         const val EDITED_SPACE = "editedSpace"
         const val RENAMED = "renamed"
+        const val FED_SPACE = "fedSpace"
+        const val FEED_INTERVAL = 5 * 60 * 1_000L
         const val SPLITS = "splits"
         const val ARCHIVE = "archive"
         const val FADE = 320L

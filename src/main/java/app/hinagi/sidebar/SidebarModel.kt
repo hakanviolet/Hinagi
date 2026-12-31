@@ -5,6 +5,8 @@
 package app.hinagi.sidebar
 
 import androidx.compose.runtime.Immutable
+import app.hinagi.feed.Shelf
+import app.hinagi.feed.Story
 import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Pin
@@ -109,8 +111,12 @@ enum class SplitChoice {
     CLOSE,
 }
 
+/** A [story] in a live folder. */
+@Immutable data class StoryEntry(val story: Story, val isOpened: Boolean = false)
+
+/** @property stories What a live folder has instead of [entries]. */
 @Immutable
-data class FolderEntries(val folder: Folder, val entries: List<Entry>) {
+data class FolderEntries(val folder: Folder, val entries: List<Entry>, val stories: List<StoryEntry> = emptyList()) {
     /** What the folder shows. A closed one only keeps the pages on screen in view. */
     val visible: List<Entry>
         get() = if (folder.isOpen) entries else entries.filter { it.isOnScreen }
@@ -183,6 +189,7 @@ data class SidebarModel(
             isPrivate: Boolean,
             isPageVisible: Boolean,
             splits: List<Split> = emptyList(),
+            shelves: Map<String, Shelf> = emptyMap(),
         ): SidebarModel {
             val selected = state.selectedTab?.takeIf { isPageVisible }
             val open = state.normalTabs.associateBy { it.id }
@@ -233,6 +240,12 @@ data class SidebarModel(
                 )
             }
 
+            fun storiesIn(folder: Folder): List<StoryEntry> {
+                val shelf = shelves[folder.id]
+                if (folder.feed == null || shelf == null) return emptyList()
+                return shelf.visible(folder.feed).map { StoryEntry(it, isOpened = it.id in shelf.opened) }
+            }
+
             // Tabs of the other kind of browsing stay out of this one.
             val audible = if (isPrivate) state.privateTabs else state.normalTabs
             val media =
@@ -255,7 +268,7 @@ data class SidebarModel(
                                     .map { entry(it) },
                             folders =
                                 layout.foldersIn(space.id).map { folder ->
-                                    FolderEntries(folder, layout.pinsInside(folder).map { entry(it) })
+                                    FolderEntries(folder, layout.pinsInside(folder).map { entry(it) }, storiesIn(folder))
                                 },
                         )
                     },

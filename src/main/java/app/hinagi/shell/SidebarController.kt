@@ -7,16 +7,21 @@ package app.hinagi.shell
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import app.hinagi.color.Preset
+import app.hinagi.feed.Finding
+import app.hinagi.feed.Story
 import app.hinagi.sidebar.Entry
 import app.hinagi.sidebar.Line
 import app.hinagi.sidebar.Place
 import app.hinagi.sidebar.SidebarActions
 import app.hinagi.sidebar.Slot
 import app.hinagi.sidebar.displayTitle
+import app.hinagi.sidebar.siteLabel
 import app.hinagi.space.ArchivedTab
+import app.hinagi.space.Feed
 import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
@@ -61,6 +66,7 @@ class SidebarController(
     private val components = activity.components
     private val window = activity.browserWindow
     private val spaces = components.spaces
+    private val feeds = components.feeds
     private val store = components.core.store
     private val tabs = components.useCases.tabsUseCases
     private val session = components.useCases.sessionUseCases
@@ -312,7 +318,42 @@ class SidebarController(
     override fun placeFolder(folderId: String, targetId: String, below: Boolean) =
         spaces.edit { placeFolder(folderId, targetId, below) }
 
-    override fun removeFolder(folderId: String) = spaces.edit { removeFolder(folderId) }
+    override fun removeFolder(folderId: String) {
+        spaces.edit { removeFolder(folderId) }
+        feeds.keepOnly(spaces.current.folders)
+    }
+
+    override fun addLiveFolder(spaceId: String) = shell.askForFeed(spaceId)
+
+    /** Adds a live folder with the feed that was found for it. */
+    fun addLiveFolder(spaceId: String, found: Finding.Found) {
+        val name = found.issue.title.ifBlank { siteLabel(found.url) }
+        val folder = Folder(name, spaceId, feed = Feed(found.url))
+        spaces.edit { addFolder(folder) }
+        feeds.fill(folder.id, found.issue)
+    }
+
+    override fun setFeed(folderId: String, feed: Feed) = spaces.edit { updateFolder(folderId) { it.copy(feed = feed) } }
+
+    override fun refreshFolder(folderId: String) {
+        val folder = spaces.current.folder(folderId) ?: return
+        activity.lifecycleScope.launch {
+            val text = if (feeds.refresh(folder)) R.string.hinagi_feed_refreshed else R.string.hinagi_feed_unreachable
+            Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun openStory(folderId: String, story: Story) {
+        feeds.open(folderId, story.id)
+        tabs.addTab(url = story.url, title = story.title, selectTab = true)
+        shell.showPage()
+        shell.hideSidebar()
+    }
+
+    override fun peekAtStory(folderId: String, story: Story) {
+        feeds.open(folderId, story.id)
+        shell.peekFromSidebar(story.url)
+    }
 
     override fun moveToFolder(entry: Entry, folderId: String?) {
         place(entry, if (folderId == null) Slot.Pinned else Slot.Inside(folderId, first = false))
@@ -460,6 +501,7 @@ class SidebarController(
         val inside = store.state.normalTabs.map { it.id }.filter { before.homeOf(it) == spaceId }
         val wasActive = before.active.id == spaceId
         spaces.edit { removeSpace(spaceId) }
+        feeds.keepOnly(spaces.current.folders)
         if (wasActive) show(store.state.normalTabs, null)
         tabs.removeTabs(inside)
         // A tab that came back would bring the cookie jar back, too.

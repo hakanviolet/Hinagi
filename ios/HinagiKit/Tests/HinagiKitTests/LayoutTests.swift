@@ -251,6 +251,8 @@ final class LayoutTests: XCTestCase {
         )
         XCTAssertEqual(pinned(filed.puttingPin("paper", inside: nil)), ["radio", "soup", "loose", "lost", "paper"])
         XCTAssertEqual(filed.puttingPin("loose", inside: "gone"), filed)
+        let live = filed.updatingFolder("news") { $0.feed = Feed("https://news.example/feed") }
+        XCTAssertEqual(live.puttingPin("loose", inside: "news"), live)
         XCTAssertEqual(pinned(filed.placingPin("loose", at: "paper", below: true)), ["paper", "loose", "radio", "soup", "lost"])
         XCTAssertEqual(pinned(filed.placingPin("paper", at: "loose", below: true)), ["radio", "soup", "loose", "paper", "lost"])
     }

@@ -43,7 +43,10 @@ extension Spaces {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.flush() }
+            MainActor.assumeIsolated {
+                self?.flush()
+                Feeds.shared.flush()
+            }
         }
     }
 }

@@ -237,7 +237,8 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
 
     // MARK: - Showing things
 
-    func show(_ model: SidebarModel, page: PageState?, isDark: Bool, canUndo: Bool) {
+    /// - Parameter note: Something to say at the bottom. It takes the place of the way back to what was closed.
+    func show(_ model: SidebarModel, page: PageState?, isDark: Bool, canUndo: Bool, note: String? = nil) {
         self.model = model
         self.page = page
         self.isDark = isDark
@@ -257,7 +258,14 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
 
         mediaCard.show(model.media)
         reveal(mediaCard, model.media != nil)
-        reveal(undo, canUndo)
+        // While it goes away it keeps its words.
+        if canUndo || note != nil {
+            undoNote.text = note ?? Words.closed.text
+            undoWord.isHidden = note != nil
+            undo.isUserInteractionEnabled = note == nil
+            undo.accessibilityLabel = note ?? Words.undo.text
+        }
+        reveal(undo, canUndo || note != nil)
 
         let index = model.isPrivate ? nil : model.activeIndex
         if let index, index != shownIndex, !pager.isTracking, !pager.isDecelerating {

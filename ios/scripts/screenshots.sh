@@ -54,8 +54,8 @@ json.dump(layout, open(sys.argv[1], 'w'))" "$spaces"
 prefer() { # setting, whether it is on
     xcrun simctl spawn "$device" defaults write "$bundle" "hinagi.$1" -bool "$2"
 }
-# A page that plays a quiet tone, and says what it is called.
-serve_music() {
+# A page that plays a quiet tone, and says what it is called. There is also a feed.
+serve() {
     local folder
     folder=$(mktemp -d)
     python3 - "$folder" << 'EOF'
@@ -69,6 +69,10 @@ with open(sys.argv[1] + "/index.html", "w") as page:
 navigator.mediaSession.metadata = new MediaMetadata({ title: "Lanterns over the bay", artist: "The Night Ferry" });
 for (const action of ["previoustrack", "nexttrack"]) navigator.mediaSession.setActionHandler(action, () => {});
 </script>""")
+stories = ["The night ferry sails again", "Why lighthouses are striped, and what the colours mean to those at sea", "Low tide"]
+with open(sys.argv[1] + "/feed.xml", "w") as feed:
+    items = "".join(f"<item><title>{story}</title><link>/#{i}</link></item>" for i, story in enumerate(stories))
+    feed.write(f"<rss version='2.0'><channel><title>Harbour News</title>{items}</channel></rss>")
 EOF
     python3 -m http.server 8642 --bind 127.0.0.1 --directory "$folder" > /dev/null 2>&1 &
     trap 'kill %1' EXIT
@@ -87,7 +91,7 @@ again() { # arguments for the app
     xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
     xcrun simctl launch "$device" "$bundle" "$@"
 }
-serve_music
+serve
 music=http%3A%2F%2Flocalhost%3A8642%2F
 turkish=(-AppleLanguages "(tr)" -AppleLocale tr_TR)
 [[ $device == iPad* ]] && suffix=-ipad || suffix=
@@ -110,6 +114,7 @@ def pin(name, url, space, folder=None):
 layout['folders'] = [
     {'id': 'reading', 'name': 'Reading', 'spaceId': home},
     {'id': 'holidays', 'name': 'Holidays', 'spaceId': home, 'isOpen': False},
+    {'id': 'harbour', 'name': 'Harbour News', 'spaceId': home, 'feed': {'url': 'http://localhost:8642/feed.xml'}},
 ]
 layout['pins'] = [
     pin('GitHub', 'https://github.com', None),

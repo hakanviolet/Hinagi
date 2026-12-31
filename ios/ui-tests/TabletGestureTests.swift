@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import Network
 import XCTest
 
 /// Uses Hinagi on an iPad the way a hand would. Every step of note leaves a picture.
@@ -147,6 +148,51 @@ final class TabletGestureTests: XCTestCase {
         XCTAssertTrue(app.buttons["iana.org"].waitForExistence(timeout: 5))
     }
 
+    func testALiveFolderFillsItselfAndEmptiesWhenItIsRead() throws {
+        // Menus take their time here as well.
+        executionTimeAllowance = 20 * 60
+        let harbour = try Harbour()
+        defer { harbour.close() }
+        try start()
+        app.buttons["Options for Personal"].firstMatch.tap()
+        app.buttons["New live folder"].tap()
+        let address = app.textFields["Site, feed or GitHub repository"]
+        XCTAssertTrue(address.waitForExistence(timeout: 10))
+        wait { self.app.keyboards.firstMatch.exists || address.isHittable }
+        picture("feed-address")
+        address.typeText("harbour\n")
+        XCTAssertTrue(app.staticTexts["There is no feed at this address."].waitForExistence(timeout: 10))
+        picture("feed-none")
+
+        // The card is still there, so this can be put right. The page only says where its feed is.
+        address.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + harbour.address + "\n")
+        func thing(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
+        let folder = thing("Harbour News")
+        XCTAssertTrue(folder.waitForExistence(timeout: 20))
+        XCTAssertTrue(address.waitForNonExistence(timeout: 5))
+        let stories = app.descendants(matching: .any).matching(identifier: "Hinagi.story")
+        wait { stories.count == 2 }
+        picture("feed-folder")
+
+        thing("The new pier is open").tap()
+        wait(for: 20) { stories.count == 1 }
+        XCTAssertTrue(app.buttons["Pier"].waitForExistence(timeout: 20))
+        picture("feed-story")
+
+        thing("The lighthouse gets a new lamp after a hundred years, and everybody is invited").press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Open as a tab"].waitForExistence(timeout: 20))
+        picture("feed-peek")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Nothing new"].waitForExistence(timeout: 10))
+
+        folder.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Newest 5"].waitForExistence(timeout: 5))
+        picture("feed-menu")
+        app.buttons["Keep what I opened"].tap()
+        wait { stories.count == 2 }
+        picture("feed-kept")
+    }
+
     // MARK: - Steps
 
     /// Answers the question for a name. The old one is selected, so typing replaces it.
@@ -245,5 +291,45 @@ final class TabletGestureTests: XCTestCase {
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+    }
+}
+
+/// A small site with a feed, on this machine.
+private final class Harbour {
+    let address = "http://localhost:8643/"
+    private let listener: NWListener
+
+    init() throws {
+        listener = try NWListener(using: .tcp, on: 8643)
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: .global())
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { request, _, _, _ in
+                let path = String(decoding: request ?? Data(), as: UTF8.self).split(separator: " ").dropFirst().first
+                let answer = Data(Harbour.answer(to: path.map(String.init) ?? "/").utf8)
+                connection.send(content: answer, completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+        listener.start(queue: .global())
+    }
+
+    func close() { listener.cancel() }
+
+    private static func answer(to path: String) -> String {
+        let (type, content) = switch path {
+        case "/news": ("application/rss+xml", """
+            <rss version="2.0"><channel><title>Harbour News</title>
+            <item><title>The new pier is open</title><link>/pier</link></item>
+            <item><title>The lighthouse gets a new lamp after a hundred years, and everybody is invited</title>
+            <link>/lamp</link></item></channel></rss>
+            """)
+        case "/": ("text/html", """
+            <title>Harbour</title><link rel="alternate" type="application/rss+xml" href="/news">
+            """)
+        default: ("text/html", """
+            <meta name="viewport" content="width=device-width"><title>\(path.dropFirst().capitalized)</title><h1>Harbour</h1>
+            """)
+        }
+        return "HTTP/1.1 200 OK\r\nContent-Type: \(type)\r\nContent-Length: \(content.utf8.count)\r\n"
+            + "Connection: close\r\n\r\n\(content)"
     }
 }

@@ -180,18 +180,43 @@ public struct Line: Hashable, Sendable {
     }
 }
 
+/// A story in a live folder.
+public struct StoryEntry: Hashable, Sendable {
+    public let story: Story
+    public let isOpened: Bool
+    public let folderId: String
+
+    /// Tells it apart from everything else in the sidebar.
+    public var key: String { "\(folderId):\(story.id)" }
+}
+
 /// A folder and the sites in it.
 public struct FolderEntries: Hashable, Sendable {
     public let folder: PinFolder
-    /// How many sites are in it, whether they show or not.
+    /// How many sites are in it, whether they show or not. In a live folder, how many stories were not opened yet.
     public let count: Int
     /// What it shows. A closed folder only keeps the pages on screen in view.
     public let lines: [Line]
+    /// What a live folder shows instead.
+    public let stories: [StoryEntry]
+
+    public var isLive: Bool { folder.feed != nil }
 
     init(_ folder: PinFolder, _ entries: [Entry]) {
         self.folder = folder
         count = entries.count
         lines = Line.of(folder.isOpen ? entries : entries.filter(\.isOnScreen))
+        stories = []
+    }
+
+    init(_ folder: PinFolder, _ feed: Feed, on shelf: FeedShelf?) {
+        self.folder = folder
+        let all = (shelf?.visible(for: feed) ?? []).map { story in
+            StoryEntry(story: story, isOpened: shelf?.opened.contains(story.id) == true, folderId: folder.id)
+        }
+        count = all.filter { !$0.isOpened }.count
+        lines = []
+        stories = folder.isOpen ? all : []
     }
 }
 
@@ -222,12 +247,17 @@ public struct SpaceEntries: Hashable, Sendable {
         case folder(FolderEntries)
         /// A line in the folder above it, or in none.
         case line(Line, folderId: String?)
+        case story(StoryEntry)
+        /// Stands in an open live folder that has nothing to show.
+        case nothingNew(folderId: String)
 
         /// Tells rows apart, also those of a Space and its folders.
         public var key: String {
             switch self {
             case .folder(let entries): entries.folder.id
             case .line(let line, _): line.key
+            case .story(let entry): entry.key
+            case .nothingNew(let folderId): "\(folderId):"
             }
         }
 
@@ -249,8 +279,12 @@ public struct SpaceEntries: Hashable, Sendable {
         self.folders = folders
         self.pinned = Line.of(pinned)
         self.tabs = Line.of(tabs)
-        rows = folders.flatMap { entries in
-            [.folder(entries)] + entries.lines.map { .line($0, folderId: entries.folder.id) }
+        rows = folders.flatMap { entries -> [Row] in
+            let isEmpty = entries.isLive && entries.folder.isOpen && entries.stories.isEmpty
+            return [.folder(entries)]
+                + entries.lines.map { .line($0, folderId: entries.folder.id) }
+                + entries.stories.map { .story($0) }
+                + (isEmpty ? [.nothingNew(folderId: entries.folder.id)] : [])
         } + self.pinned.map { .line($0, folderId: nil) }
     }
 
@@ -279,15 +313,15 @@ public struct SpaceEntries: Hashable, Sendable {
         let others = rows.filter { $0.key != line.key }
         let row = min(max(row, 0), others.count)
         switch row > 0 ? others[row - 1] : nil {
-        case .folder(let entries) where entries.folder.isOpen:
+        case .folder(let entries) where entries.folder.isOpen && !entries.isLive:
             return .inside(folderId: entries.folder.id, first: true)
         // Below the last site of a folder is still inside of it.
         case .line(let above, _?):
             return .beside(above.anchor, below: true)
         case .line(let above, nil) where row == others.count:
             return .beside(above.anchor, below: true)
-        case .line, .folder, nil:
-            // No site can be between folders, so it goes to the first place below all of them.
+        case .line, .folder, .story, .nothingNew, nil:
+            // No site can be between folders or in a live one, so it goes to the first place below all of them.
             let below = others[row...].lazy.compactMap { row in
                 if case .line(let line, nil) = row { line } else { nil }
             }.first
@@ -345,7 +379,11 @@ public struct SidebarModel: Hashable, Sendable {
     /// - Parameters:
     ///   - tabs: Those that show a page, from old to new.
     ///   - selectedId: The tab on screen, or nil if there is no page on it.
-    public init(layout: Layout, tabs: [OpenTab], privateTabs: [OpenTab], selectedId: String?, isPrivate: Bool) {
+    ///   - shelves: What live folders got from their feeds, by the id of the folder.
+    public init(
+        layout: Layout, tabs: [OpenTab], privateTabs: [OpenTab], selectedId: String?, isPrivate: Bool,
+        shelves: [String: FeedShelf] = [:]
+    ) {
         let open = Dictionary(tabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let hidden = Dictionary(privateTabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let pinnedIds = Set(layout.pins.compactMap(\.tabId))
@@ -380,7 +418,8 @@ public struct SidebarModel: Hashable, Sendable {
             SpaceEntries(
                 space: space,
                 folders: layout.folders(in: space.id).map { folder in
-                    FolderEntries(folder, layout.pins(inside: folder).map { entry($0) })
+                    if let feed = folder.feed { return FolderEntries(folder, feed, on: shelves[folder.id]) }
+                    return FolderEntries(folder, layout.pins(inside: folder).map { entry($0) })
                 },
                 pinned: layout.loosePins(in: space.id).map { entry($0) },
                 // The tab opened last is on top, right below the button that opened it.

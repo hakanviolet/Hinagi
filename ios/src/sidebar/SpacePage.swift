@@ -16,6 +16,9 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         case folder(String)
         /// Whether it is a pair decides how high it is, so a line that becomes one counts as another.
         case line(String, isPair: Bool)
+        /// The title decides how high it is.
+        case story(String, title: String)
+        case nothingNew(String)
 
         init(_ line: Line) { self = .line(line.key, isPair: line.isPair) }
     }
@@ -46,6 +49,8 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         table.register(NameCell.self, forCellReuseIdentifier: NameCell.name)
         table.register(BorderCell.self, forCellReuseIdentifier: BorderCell.name)
         table.register(FolderCell.self, forCellReuseIdentifier: FolderCell.name)
+        table.register(NewsCell.self, forCellReuseIdentifier: NewsCell.name)
+        table.register(NothingNewCell.self, forCellReuseIdentifier: NothingNewCell.name)
         table.register(NewTabCell.self, forCellReuseIdentifier: NewTabCell.name)
         table.delegate = self
         if !isPrivate {
@@ -76,6 +81,8 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
             switch row {
             case .folder(let folder): .folder(folder.folder.id)
             case .line(let line, _): Item(line)
+            case .story(let entry): .story(entry.key, title: entry.story.title)
+            case .nothingNew: .nothingNew(row.key)
             }
         }, toSection: .pinned)
         next.appendItems(isPrivate ? [.newTab] : [.border, .newTab], toSection: .middle)
@@ -99,6 +106,11 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         return entries.folders.first { $0.folder.id == id }
     }
 
+    private func story(_ item: Item?) -> StoryEntry? {
+        guard case .story(let key, _) = item else { return nil }
+        return entries.folders.lazy.flatMap(\.stories).first { $0.key == key }
+    }
+
     private func cell(for item: Item) -> UITableViewCell {
         let name = switch item {
         case .name: NameCell.name
@@ -106,6 +118,8 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         case .newTab: NewTabCell.name
         case .folder: FolderCell.name
         case .line: EntriesCell.name
+        case .story: NewsCell.name
+        case .nothingNew: NothingNewCell.name
         }
         let cell = table.dequeueReusableCell(withIdentifier: name) ?? UITableViewCell()
         dress(cell, as: item)
@@ -130,6 +144,11 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         case (let cell as EntriesCell, .line(let key, _)):
             guard let line = entries.lines.first(where: { $0.key == key }) else { return }
             cell.show(line, scheme: scheme, sidebar: sidebar)
+        case (let cell as NewsCell, .story):
+            guard let entry = story(item) else { return }
+            cell.show(entry, scheme: scheme, sidebar: sidebar)
+        case (let cell as NothingNewCell, .nothingNew):
+            cell.show(scheme: scheme)
         default: break
         }
     }
@@ -142,7 +161,8 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         case .border: 32
         case .newTab: Sizes.row
         case .line(_, isPair: true): EntriesCell.pairHeight
-        case .folder, .line, nil: Sizes.row + 2
+        case .story: UITableView.automaticDimension
+        case .folder, .line, .nothingNew, nil: Sizes.row + 2
         }
     }
 
@@ -152,6 +172,8 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
             sidebar.open(entry)
         } else if let folder = folder(at: indexPath) {
             sidebar.toggle(folder.folder)
+        } else if let entry = story(source.itemIdentifier(for: indexPath)) {
+            sidebar.open(entry)
         } else if source.itemIdentifier(for: indexPath) == .newTab {
             sidebar.newTab()
         }
@@ -160,6 +182,7 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
     func tableView(
         _ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint
     ) -> UIContextMenuConfiguration? {
+        // A long press on a story shows that instead.
         if let folder = folder(at: indexPath)?.folder {
             return UIContextMenuConfiguration(actionProvider: { [sidebar] _ in sidebar.menu(for: folder) })
         }
@@ -223,9 +246,9 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         return parameters
     }
 
-    /// The folder in a row, if the finger is on it and not between that row and the next.
+    /// The folder in a row, if the finger is on it and not between that row and the next. Live folders take nothing.
     private func folder(at path: IndexPath, below session: any UIDropSession) -> FolderEntries? {
-        guard let folder = folder(at: path) else { return nil }
+        guard let folder = folder(at: path), !folder.isLive else { return nil }
         let row = table.rectForRow(at: path)
         return row.insetBy(dx: 0, dy: row.height / 5).contains(session.location(in: table)) ? folder : nil
     }
@@ -363,7 +386,8 @@ private final class NewTabCell: SidebarCell {
 
 /// A folder. A tap opens and closes it.
 private final class FolderCell: SidebarCell {
-    private let icon = UIImageView(image: .icon(StandardImageIdentifiers.Large.folder, size: 20))
+    private let icon = UIImageView()
+    private var iconName = ""
     private lazy var title = label(.hinagiRow)
     private lazy var count = label(.hinagiLabel)
     private let arrow = UIImageView(image: .icon(StandardImageIdentifiers.Large.chevronDown, size: 18))
@@ -385,12 +409,18 @@ private final class FolderCell: SidebarCell {
 
     func show(_ entries: FolderEntries, scheme: Scheme) {
         let isOpen = entries.folder.isOpen
+        let name = entries.isLive ? StandardImageIdentifiers.Large.newsfeed : StandardImageIdentifiers.Large.folder
+        if name != iconName {
+            iconName = name
+            icon.image = .icon(name, size: 20)
+        }
         icon.tintColor = UIColor(scheme.ink)
         title.text = entries.folder.name
         title.textColor = UIColor(scheme.ink)
         count.text = String(entries.count)
         count.textColor = UIColor(scheme.inkMuted)
-        count.isHidden = isOpen || entries.count == 0
+        // An open folder shows what it has, but in a live one some of that may have been opened.
+        count.isHidden = entries.count == 0 || (isOpen && !entries.isLive)
         arrow.tintColor = UIColor(scheme.inkMuted)
         pressed = UIColor(scheme.pebble)
         // Closed, it points to where the text goes.
@@ -398,7 +428,8 @@ private final class FolderCell: SidebarCell {
         let change = { self.arrow.transform = isOpen ? .identity : CGAffineTransform(rotationAngle: turn) }
         window == nil ? change() : UIView.animate(withDuration: 0.2, animations: change)
         accessibilityLabel = entries.folder.name
-        accessibilityValue = (isOpen ? Words.folderOpen : .folderClosed).text
+        let news = entries.isLive && entries.count > 0 ? [Words.feedUnopened.text(String(entries.count))] : []
+        accessibilityValue = ([(isOpen ? Words.folderOpen : .folderClosed).text] + news).joined(separator: ", ")
     }
 
     override func setHighlighted(_ highlighted: Bool, animated: Bool) {
@@ -407,13 +438,96 @@ private final class FolderCell: SidebarCell {
     }
 }
 
+/// Something new in a live folder. A tap opens it, a long press shows it above the page.
+private final class NewsCell: SidebarCell {
+    private static let dotSize: CGFloat = 6
+
+    private let card = UIView()
+    private let dot = UIView()
+    private lazy var title = label(.hinagiRow)
+    private var pressed = UIColor.clear
+    private var onPeek: (() -> Void)?
+
+    override func setUp() {
+        card.layer.cornerRadius = Sizes.rowCorner
+        card.layer.cornerCurve = .continuous
+        contentView.fill(with: card, insets: UIEdgeInsets(top: 1, left: EntriesCell.indent, bottom: 1, right: 0))
+        dot.layer.cornerRadius = Self.dotSize / 2
+        title.numberOfLines = 2
+        // The dot is as wide as the icon of a site, so that all titles start at the same place.
+        let sign = UIView()
+        dot.translatesAutoresizingMaskIntoConstraints = false
+        sign.addSubview(dot)
+        let height = contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: Sizes.row + 2)
+        // The table is a fraction of a point off at times.
+        height.priority = UILayoutPriority(999)
+        NSLayoutConstraint.activate([
+            sign.widthAnchor.constraint(equalToConstant: 20),
+            sign.heightAnchor.constraint(equalToConstant: 20),
+            dot.widthAnchor.constraint(equalToConstant: Self.dotSize),
+            dot.heightAnchor.constraint(equalToConstant: Self.dotSize),
+            dot.centerXAnchor.constraint(equalTo: sign.centerXAnchor),
+            dot.centerYAnchor.constraint(equalTo: sign.centerYAnchor),
+            height,
+        ])
+        row([sign, title], insets: UIEdgeInsets(top: 6, left: EntriesCell.indent + 10, bottom: 6, right: 10)).spacing = 10
+
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(peek))
+        addGestureRecognizer(press)
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityIdentifier = "Hinagi.story"
+    }
+
+    func show(_ entry: StoryEntry, scheme: Scheme, sidebar: SidebarController) {
+        title.text = entry.story.title
+        title.textColor = UIColor(entry.isOpened ? scheme.inkMuted : scheme.ink)
+        dot.backgroundColor = UIColor(scheme.accent)
+        dot.isHidden = entry.isOpened
+        pressed = UIColor(scheme.pebble)
+        onPeek = { [weak sidebar] in sidebar?.peek(at: entry) }
+        accessibilityLabel = entry.story.title
+        accessibilityValue = (entry.isOpened ? Words.feedOpened : .feedNew).text
+        accessibilityCustomActions = [UIAccessibilityCustomAction(name: Words.peek.text) { [weak self] _ in
+            self?.onPeek?()
+            return self?.onPeek != nil
+        }]
+    }
+
+    @objc
+    private func peek(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        onPeek?()
+    }
+
+    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        card.backgroundColor = highlighted ? pressed : .clear
+    }
+}
+
+private final class NothingNewCell: SidebarCell {
+    private lazy var title = label(.hinagiRow)
+
+    override func setUp() {
+        title.text = Words.feedEmpty.text
+        // Where the titles of stories start.
+        _ = row([title], insets: UIEdgeInsets(top: 0, left: EntriesCell.indent + 40, bottom: 0, right: 10))
+    }
+
+    func show(scheme: Scheme) {
+        title.textColor = UIColor(scheme.inkMuted)
+    }
+}
+
 /// One entry, or two that share the screen. Those lie in one frame.
 private final class EntriesCell: SidebarCell {
     private static let space: CGFloat = 3
     private static let inset: CGFloat = 3
     static let pairHeight = 2 * (Sizes.row + space + inset)
-    /// How far the sites in a folder are from the edge.
-    private static let indent: CGFloat = 16
+    /// How far what is in a folder is from the edge.
+    static let indent: CGFloat = 16
 
     private let frameView = UIView()
     private let halves = [EntryView(), EntryView()]

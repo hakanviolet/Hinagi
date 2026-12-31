@@ -78,6 +78,30 @@ public enum Words: String, CaseIterable, Sendable {
     case folderOpen = "folder.open"
     case folderClosed = "folder.closed"
 
+    // Live folders, which are filled by the feed (RSS or Atom) of a site
+    case feedAdd = "feed.add"
+    /// Asks what a new live folder is for.
+    case feedAddress = "feed.address"
+    case feedAddressNote = "feed.address.note"
+    case feedLook = "feed.look"
+    case feedLooking = "feed.looking"
+    case feedNone = "feed.none"
+    case feedNoConnection = "feed.no.connection"
+    case feedRefresh = "feed.refresh"
+    /// Takes one of 3, 5, 10 and 20.
+    case feedCount = "feed.count"
+    /// What was opened from a live folder disappears from it, unless it is to be kept.
+    case feedKeepOpened = "feed.keep.opened"
+    case feedRemove = "feed.remove"
+    case feedEmpty = "feed.empty"
+    case feedRefreshed = "feed.refreshed"
+    case feedUnreachable = "feed.unreachable"
+    // Read out: how many stories in a live folder, and whether this one, was opened.
+    /// Takes a number.
+    case feedUnopened = "feed.unopened"
+    case feedNew = "feed.new"
+    case feedOpened = "feed.opened"
+
     // Spaces
     case spaceAdd = "space.add"
     /// Takes the name of a Space.

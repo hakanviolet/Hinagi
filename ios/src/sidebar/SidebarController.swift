@@ -27,6 +27,13 @@ final class SidebarController: TabManagerDelegate {
     private var closed: Closed?
     private var forgetting: Task<Void, Never>?
     private var isRefreshing = false
+    /// Something to say for a moment.
+    private var note: String?
+    private var forgettingNote: Task<Void, Never>?
+    /// Asks for news again and again.
+    private var following: Task<Void, Never>?
+    /// The live folders in view.
+    private var followed: [String] = []
 
     /// Whether the sidebar is next to the page rather than above it.
     private(set) var isDocked = false
@@ -39,6 +46,16 @@ final class SidebarController: TabManagerDelegate {
         spaces = browser.tabManager.spaces
         tabManager.addDelegate(self)
         spaces.observe { [weak self] _, _ in self?.refreshSoon() }
+        Feeds.shared.observe { [weak self] in self?.refreshSoon() }
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            // Much may have happened since.
+            ensureMainThread {
+                self?.followed = []
+                self?.refreshSoon()
+            }
+        }
         NotificationCenter.default.addObserver(forName: .hinagiSidebarPlace, object: nil, queue: .main) { [weak self] _ in
             ensureMainThread { self?.rearrange() }
         }
@@ -112,7 +129,10 @@ final class SidebarController: TabManagerDelegate {
     func hide(then completion: @escaping () -> Void = {}) {
         guard !isDocked, let sidebar = view else { return completion() }
         forget()
-        sidebar.slideOut { sidebar.dismiss(animated: false, completion: completion) }
+        sidebar.slideOut {
+            // From below, so that anything above it goes along.
+            (sidebar.presentingViewController ?? sidebar).dismiss(animated: false, completion: completion)
+        }
     }
 
     /// Takes the sidebar away wherever it is.
@@ -126,6 +146,8 @@ final class SidebarController: TabManagerDelegate {
         view = nil
         observations = []
         observedTab = nil
+        following?.cancel()
+        followed = []
     }
 
     /// Brings the sidebar up to date a moment later, once for everything that changes now.
@@ -141,7 +163,8 @@ final class SidebarController: TabManagerDelegate {
     private func refresh() {
         guard let view else { return }
         observePage()
-        view.show(model(), page: page(), isDark: isDark, canUndo: closed != nil)
+        followFeeds()
+        view.show(model(), page: page(), isDark: isDark, canUndo: closed != nil, note: note)
     }
 
     private var isDark: Bool {
@@ -166,7 +189,8 @@ final class SidebarController: TabManagerDelegate {
             tabs: open(tabManager.normalTabs),
             privateTabs: open(tabManager.privateTabs),
             selectedId: selected?.isFxHomeTab == true ? nil : selected?.tabUUID,
-            isPrivate: selected?.isPrivate == true
+            isPrivate: selected?.isPrivate == true,
+            shelves: Feeds.shared.shelves
         )
     }
 
@@ -558,6 +582,78 @@ final class SidebarController: TabManagerDelegate {
 
     func stopPlaying(_ entry: Entry) { tab(of: entry)?.media?.stop() }
 
+    // MARK: - Live folders
+
+    /// Asks for what is new in the live folders in view, for as long as they are.
+    private func followFeeds() {
+        let isPrivate = tabManager.selectedTab?.isPrivate == true
+        let folders = isPrivate ? [] : spaces.layout.folders(in: spaces.layout.active.id).filter { $0.feed != nil }
+        guard folders.map(\.id) != followed else { return }
+        followed = folders.map(\.id)
+        following?.cancel()
+        forgetFeeds()
+        guard !folders.isEmpty else { return }
+        following = Task {
+            while !Task.isCancelled {
+                // What was asked for is of use even if nobody waits for it anymore.
+                await Task { await Feeds.shared.look(at: folders) }.value
+                try? await Task.sleep(nanoseconds: 5 * 60 * 1_000_000_000)
+            }
+        }
+    }
+
+    /// Forgets what was in live folders that are gone.
+    private func forgetFeeds() { Feeds.shared.keepOnly(spaces.layout.folders) }
+
+    /// Asks what a new live folder is for.
+    func addLiveFolder(to spaceId: String) {
+        guard let space = spaces.layout.space(spaceId) else { return }
+        let scheme = SpaceTheme.of(space.field, isDark: isDark).scheme
+        let editor = FeedEditor(scheme, find: { await Feeds.shared.find($0) }, onFound: { [spaces] url, issue in
+            let folder = PinFolder(issue.title.isEmpty ? siteLabel(url) : issue.title, spaceId: spaceId, feed: Feed(url))
+            Feeds.shared.fill(folder.id, with: issue)
+            spaces.edit { $0.adding(folder) }
+        })
+        view?.present(editor, animated: false)
+    }
+
+    func open(_ entry: StoryEntry) {
+        guard let url = entry.story.address else { return }
+        Feeds.shared.open(entry.story.id, in: entry.folderId)
+        tabManager.selectTab(tabManager.addTab(URLRequest(url: url), isPrivate: false))
+        hide()
+    }
+
+    /// Shows a story above the page on screen.
+    func peek(at entry: StoryEntry) {
+        guard let url = entry.story.address else { return }
+        Feeds.shared.open(entry.story.id, in: entry.folderId)
+        hide { [self] in
+            if let tab = tabManager.selectedTab { browser?.peek(at: url, from: tab) }
+        }
+    }
+
+    private func refreshFeed(of folder: PinFolder) {
+        Task {
+            let isRead = await Feeds.shared.refresh(folder)
+            say(isRead ? .feedRefreshed : .feedUnreachable)
+        }
+    }
+
+    /// Says something at the bottom of the sidebar for a moment.
+    private func say(_ word: Words) {
+        note = word.text
+        UIAccessibility.post(notification: .announcement, argument: word.text)
+        refreshSoon()
+        forgettingNote?.cancel()
+        forgettingNote = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.note = nil
+            self?.refreshSoon()
+        }
+    }
+
     // MARK: - Finding things
 
     private func tab(of entry: Entry) -> Tab? { entry.tabId.flatMap(tabManager.getTabForUUID(uuid:)) }
@@ -604,6 +700,7 @@ final class SidebarController: TabManagerDelegate {
         remember(nil)
         let windows: WindowManager = AppContainer.shared.resolve()
         tabManager.removeSpace(space.id, others: windows.allWindowTabManagers())
+        forgetFeeds()
         refreshSoon()
     }
 
@@ -704,7 +801,9 @@ final class SidebarController: TabManagerDelegate {
         let layout = spaces.layout
         let spaceId = pin(of: entry)?.spaceId ?? entry.tabId.flatMap(layout.home(of:)) ?? layout.active.id
         let folder = UIImage(named: Icons.folder)?.withRenderingMode(.alwaysTemplate)
-        var items: [UIMenuElement] = layout.folders(in: spaceId).filter { $0.id != entry.folderId }.map { target in
+        var items: [UIMenuElement] = layout.folders(in: spaceId).filter {
+            $0.id != entry.folderId && $0.feed == nil
+        }.map { target in
             UIAction(title: target.name, image: folder) { [weak self] _ in self?.put(entry, inside: target.id) }
         }
         items.append(item(.folderNew, systemIcon: "folder.badge.plus") { $0.addFolder(to: spaceId, with: entry) })
@@ -715,9 +814,41 @@ final class SidebarController: TabManagerDelegate {
     }
 
     func menu(for folder: PinFolder) -> UIMenu {
-        UIMenu(children: [
+        if let feed = folder.feed { return menu(for: folder, feed) }
+        return UIMenu(children: [
             item(.rename, Icons.edit) { $0.rename(folder) },
             item(.folderRemove, Icons.delete) { $0.spaces.edit { $0.removingFolder(folder.id) } },
+        ])
+    }
+
+    private func menu(for folder: PinFolder, _ feed: Feed) -> UIMenu {
+        func change(_ title: String, isOn: Bool, _ change: @escaping (inout Feed) -> Void) -> UIAction {
+            UIAction(title: title, state: isOn ? .on : .off) { [spaces] _ in
+                spaces.edit { layout in
+                    layout.updatingFolder(folder.id) { folder in
+                        guard var feed = folder.feed else { return }
+                        change(&feed)
+                        folder.feed = feed
+                    }
+                }
+            }
+        }
+        let counts = [3, 5, 10, 20].map { count in
+            change(Words.feedCount.text(String(count)), isOn: feed.count == count) { $0.count = count }
+        }
+        return UIMenu(children: [
+            item(.feedRefresh, Icons.arrowClockwise) { $0.refreshFeed(of: folder) },
+            UIMenu(
+                title: Words.feedCount.text(String(feed.count)),
+                image: UIImage(systemName: "list.bullet"),
+                children: counts
+            ),
+            change(Words.feedKeepOpened.text, isOn: feed.keepsOpened) { $0.keepsOpened.toggle() },
+            item(.rename, Icons.edit) { $0.rename(folder) },
+            item(.feedRemove, Icons.delete) { sidebar in
+                sidebar.spaces.edit { $0.removingFolder(folder.id) }
+                sidebar.forgetFeeds()
+            },
         ])
     }
 
@@ -734,7 +865,10 @@ final class SidebarController: TabManagerDelegate {
         guard let index = all.firstIndex(where: { $0.id == spaceId }) else { return [] }
         let space = all[index]
         var items: [UIMenuElement] = [item(.spaceEdit, Icons.edit) { $0.editSpace(spaceId) }]
-        if isInFront { items.append(item(.folderNew, systemIcon: "folder.badge.plus") { $0.addFolder(to: spaceId) }) }
+        if isInFront {
+            items.append(item(.folderNew, systemIcon: "folder.badge.plus") { $0.addFolder(to: spaceId) })
+            items.append(item(.feedAdd, Icons.newsfeed) { $0.addLiveFolder(to: spaceId) })
+        }
         if Windows.areSupported {
             items.append(item(.windowNew, systemIcon: "macwindow.badge.plus") { sidebar in
                 sidebar.hide { Windows.open(Windows.Start(spaceId: spaceId)) }

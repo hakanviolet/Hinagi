@@ -8,6 +8,12 @@ import XCTest
 
 @MainActor
 final class FloatingCardTests: XCTestCase {
+    nonisolated override func setUp() async throws {
+        try await super.setUp()
+        // The icon of the site asks for the app's services, maybe after the test is over.
+        await DependencyHelperMock().bootstrapDependencies(injectedProfile: MockProfile.unmanaged())
+    }
+
     /// Lays out the editor of a Space that has a site, and returns the card in it.
     private func card(in size: CGSize) throws -> UIView {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)/spaces.json")

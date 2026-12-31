@@ -1,7 +1,7 @@
 {
   "name": "Hinagi",
   "applicationId": "app.hinagi.browser",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "repository": "hakanviolet/Hinagi",
   "languages": [
     "en",

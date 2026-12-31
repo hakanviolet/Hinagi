@@ -48,12 +48,13 @@ If you already installed Hinagi from Releases, you can add it the same way and k
 
 ## iPhone and iPad
 
-The version for iOS is a fork of Firefox for iOS. It has the sidebar, Spaces, Essentials, folders, Peek, split view, the Space editor and the page menu, and several windows on an iPad. It is being tested with TestFlight, so there is no public download yet.
+The version for iOS is a fork of Firefox for iOS. It has the sidebar, Spaces, Essentials, folders, Peek, split view, the Space editor, the page menu and the controls for what plays in another tab, and several windows on an iPad. It is being tested with TestFlight, so there is no public download yet.
 
 Some things are different from Android:
 
 - The engine is WebKit, the one that comes with iOS. Firefox uses it there as well.
 - There are no extensions, because Firefox for iOS has none.
+- Sound that a page makes without an audio or video element, as some games do, is neither shown nor muted.
 - It needs iOS 15, and separate logins for a Space need iOS 17.
 - Hinagi cannot be the default browser until Apple allows it.
 

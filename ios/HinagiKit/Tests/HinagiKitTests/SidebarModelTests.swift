@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import Foundation
 @testable import HinagiKit
 import XCTest
 
@@ -221,5 +222,58 @@ final class SidebarModelTests: XCTestCase {
             }
         }
         XCTAssertTrue(Words.closeEntry.text("100% wool").contains("100% wool"))
+    }
+
+    // MARK: - What plays
+
+    private func tab(_ id: String, playing: Bool, at time: TimeInterval = 0, sound: (String, String) = ("", "")) -> OpenTab {
+        OpenTab(id: id, title: id, url: "https://\(id).example/", sound: Sound(
+            isPlaying: playing, title: sound.0, artist: sound.1, lastPlayed: Date(timeIntervalSince1970: time)
+        ))
+    }
+
+    func testWhatPlaysInAnotherTabIsShown() {
+        let media = model(layout, [tab("a", playing: true), tab("c")], selected: "c").media
+
+        XCTAssertEqual(media?.entry.tabId, "a")
+        XCTAssertEqual(media?.title, "a")
+        XCTAssertEqual(media?.detail, "a.example")
+        XCTAssertNil(model(layout, [tab("c", playing: true)], selected: "c").media, "it is on screen")
+    }
+
+    func testThePageSaysWhatPlays() {
+        let media = model(layout, [tab("mail", playing: false, sound: ("Lanterns", "The Night Ferry"))]).media
+
+        XCTAssertEqual(media?.title, "Lanterns")
+        XCTAssertEqual(media?.detail, "The Night Ferry")
+        XCTAssertEqual(media?.entry.pinId, "p-mail")
+    }
+
+    func testPausingTheTabHeardLastDoesNotBringUpAnother() {
+        func shown(_ tabs: OpenTab...) -> String? { model(layout, tabs).media?.entry.tabId }
+
+        XCTAssertEqual(shown(tab("a", playing: false, at: 2), tab("b", playing: false, at: 1)), "a")
+        XCTAssertEqual(shown(tab("a", playing: false, at: 2), tab("b", playing: true, at: 1)), "b")
+    }
+
+    func testBothPagesOfASplitViewAreOnScreen() {
+        let split = layout.joining("a", "c")
+        XCTAssertNil(model(split, [tab("a", playing: true), tab("c")], selected: "c").media)
+    }
+
+    func testPrivateTabsKeepWhatTheyPlayToThemselves() {
+        func media(isPrivate: Bool) -> Media? {
+            SidebarModel(
+                layout: layout, tabs: [tab("a", playing: true)], privateTabs: [tab("x", playing: true)],
+                selectedId: nil, isPrivate: isPrivate
+            ).media
+        }
+        XCTAssertEqual(media(isPrivate: false)?.entry.tabId, "a")
+        XCTAssertEqual(media(isPrivate: true)?.entry.tabId, "x")
+    }
+
+    func testTheScriptsAreThere() {
+        XCTAssertFalse(MediaScripts.watch.isEmpty)
+        XCTAssertFalse(MediaScripts.hooks.isEmpty)
     }
 }

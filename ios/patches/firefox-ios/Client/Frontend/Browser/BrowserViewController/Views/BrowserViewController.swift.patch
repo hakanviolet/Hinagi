@@ -1,8 +1,8 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
-index affb7b2..417dc34 100644
+index affb7b2..d017b32 100644
 --- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 +++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
-@@ -296,6 +296,14 @@ class BrowserViewController: UIViewController,
+@@ -296,6 +296,12 @@ class BrowserViewController: UIViewController,
      // background view is placed behind content view so view scrolled to top or bottom shows
      // correct background for translucent toolbars
      private let backgroundView: UIView = .build()
@@ -11,13 +11,11 @@ index affb7b2..417dc34 100644
 +    private(set) lazy var sidebar = SidebarController(browser: self)
 +    private(set) lazy var splitView = SplitController(browser: self)
 +    /// Takes the place of the constraint below the address bar while that is not needed.
-+    private lazy var contentContainerFreeTopConstraint = contentContainer.topAnchor.constraint(
-+        equalTo: view.safeAreaLayoutGuide.topAnchor
-+    )
++    private var contentContainerFreeTopConstraint: NSLayoutConstraint?
      // Match the page beneath the vertical status area without changing the themed browser background.
      private let verticalBarBackgroundView: UIView = .build { view in
          view.isUserInteractionEnabled = false
-@@ -746,14 +754,8 @@ class BrowserViewController: UIViewController,
+@@ -746,14 +752,8 @@ class BrowserViewController: UIViewController,
          guard toolbarHelper.shouldBlur() else {
              topBlurView.alpha = 0
              bottomBlurView.isHidden = true
@@ -34,7 +32,7 @@ index affb7b2..417dc34 100644
              return
          }
  
-@@ -783,7 +785,10 @@ class BrowserViewController: UIViewController,
+@@ -783,7 +783,10 @@ class BrowserViewController: UIViewController,
      // Adds or updates the mask for the content container that ensures the content is extending
      // under the toolbars but not leading and trailing (would show during swiping tabs)
      func addOrUpdateMaskViewIfNeeded() {
@@ -46,7 +44,7 @@ index affb7b2..417dc34 100644
  
          let frame = CGRect(x: 0,
                             y: -contentContainer.frame.origin.y,
-@@ -850,12 +855,10 @@ class BrowserViewController: UIViewController,
+@@ -850,12 +853,10 @@ class BrowserViewController: UIViewController,
          let showNavToolbar = toolbarHelper.shouldShowNavigationToolbar(for: newCollection)
          let showTopTabs = toolbarHelper.shouldShowTabStrip(for: newCollection)
  
@@ -61,7 +59,7 @@ index affb7b2..417dc34 100644
          }
  
          updateToolbarStateTraitCollectionIfNecessary(newCollection)
-@@ -1186,6 +1189,7 @@ class BrowserViewController: UIViewController,
+@@ -1186,6 +1187,7 @@ class BrowserViewController: UIViewController,
  
      override func viewDidLoad() {
          super.viewDidLoad()
@@ -69,7 +67,7 @@ index affb7b2..417dc34 100644
  
          #if compiler(>=6.4)
          if #available(iOS 27.1, *) {
-@@ -1566,6 +1570,17 @@ class BrowserViewController: UIViewController,
+@@ -1566,6 +1568,17 @@ class BrowserViewController: UIViewController,
          updateToolbarStateForTraitCollection(traitCollection, shouldUpdateBlurViews: false)
      }
  
@@ -87,7 +85,7 @@ index affb7b2..417dc34 100644
      override func viewDidAppear(_ animated: Bool) {
          super.viewDidAppear(animated)
  
-@@ -1680,11 +1695,10 @@ class BrowserViewController: UIViewController,
+@@ -1680,11 +1693,10 @@ class BrowserViewController: UIViewController,
      private func adjustURLBarHeightBasedOnLocationViewHeight() {
          // Adjustment for landscape on the urlbar
          // need to account for inset and remove it when keyboard is showing
@@ -101,7 +99,7 @@ index affb7b2..417dc34 100644
              overKeyboardContainer.moveSpacerToBack()
  
              // make sure the bottom inset spacer has the right color/translucency
-@@ -1828,6 +1842,7 @@ class BrowserViewController: UIViewController,
+@@ -1828,6 +1840,7 @@ class BrowserViewController: UIViewController,
          view.insertSubview(backgroundView,
                             belowSubview: isSwipingTabsEnabled ? webPagePreview : contentContainer)
          view.insertSubview(verticalBarBackgroundView, aboveSubview: backgroundView)
@@ -109,7 +107,7 @@ index affb7b2..417dc34 100644
  
          NSLayoutConstraint.activate([
              topBlurView.topAnchor.constraint(equalTo: view.topAnchor),
-@@ -1850,6 +1865,16 @@ class BrowserViewController: UIViewController,
+@@ -1850,6 +1863,21 @@ class BrowserViewController: UIViewController,
      }
  
      func updateContentContainerTopConstraint() {
@@ -118,15 +116,20 @@ index affb7b2..417dc34 100644
 +        guard isAddressBarNeeded else {
 +            contentContainerTopConstraint?.isActive = false
 +            contentContainerTopConstraint = nil
-+            contentContainerFreeTopConstraint.isActive = true
++            contentContainerFreeTopConstraint?.isActive = false
++            // The corner with the buttons of the window belongs to the page if the sidebar is on the other side.
++            contentContainerFreeTopConstraint = contentContainer.topAnchor.constraint(
++                equalTo: SidebarPlace.isAtEnd ? view.topBelowWindowButtons : view.safeAreaLayoutGuide.topAnchor
++            )
++            contentContainerFreeTopConstraint?.isActive = true
 +            return
 +        }
-+        contentContainerFreeTopConstraint.isActive = false
++        contentContainerFreeTopConstraint?.isActive = false
 +
          guard isHomepagePinnedHeaderEnabled else {
              activateDefaultContentContainerTopConstraint()
              return
-@@ -2045,6 +2070,7 @@ class BrowserViewController: UIViewController,
+@@ -2045,6 +2073,7 @@ class BrowserViewController: UIViewController,
      func showEmbeddedHomepage(inline: Bool, isPrivate: Bool) {
          resetCFRsTimer()
  
@@ -134,7 +137,7 @@ index affb7b2..417dc34 100644
          if isPrivate {
              browserDelegate?.showPrivateHomepage(overlayManager: overlayManager)
              return
-@@ -2066,6 +2092,7 @@ class BrowserViewController: UIViewController,
+@@ -2066,6 +2095,7 @@ class BrowserViewController: UIViewController,
          }
  
          browserDelegate?.show(webView: webView)
@@ -142,7 +145,7 @@ index affb7b2..417dc34 100644
      }
  
      // MARK: - Document Loading
-@@ -2248,6 +2275,7 @@ class BrowserViewController: UIViewController,
+@@ -2248,6 +2278,7 @@ class BrowserViewController: UIViewController,
  
      func showEmbeddedNativeErrorPage() {
          browserDelegate?.showNativeErrorPage(overlayManager: overlayManager)
@@ -150,7 +153,7 @@ index affb7b2..417dc34 100644
      }
  
      // MARK: - Update content
-@@ -2957,7 +2985,7 @@ class BrowserViewController: UIViewController,
+@@ -2957,7 +2988,7 @@ class BrowserViewController: UIViewController,
          case .summarizer(let config, let trigger):
              navigationHandler?.showSummarizePanel(trigger, config: config)
          case .tabTray(let panelType):
@@ -159,7 +162,7 @@ index affb7b2..417dc34 100644
          case .homepageZeroSearch:
              store.dispatch(
                  GeneralBrowserAction(
-@@ -3082,7 +3110,7 @@ class BrowserViewController: UIViewController,
+@@ -3082,7 +3113,7 @@ class BrowserViewController: UIViewController,
              addressToolbarContainer.updateProgressBar(progress: 0.0)
          case .newTab:
              willNavigateAway(from: tabManager.selectedTab)
@@ -168,7 +171,7 @@ index affb7b2..417dc34 100644
              recordVisitManager.resetRecording()
          }
      }
-@@ -3403,6 +3431,8 @@ class BrowserViewController: UIViewController,
+@@ -3403,6 +3434,8 @@ class BrowserViewController: UIViewController,
  
          let isPrivateTab = tabManager.selectedTab?.isPrivate ?? false
          let selectedSegment: TabTrayPanelType = focusedSegment ?? (isPrivateTab ? .privateTabs : .tabs)
@@ -177,7 +180,7 @@ index affb7b2..417dc34 100644
          navigationHandler?.showTabTray(selectedPanel: selectedSegment)
      }
  
-@@ -3755,7 +3785,7 @@ class BrowserViewController: UIViewController,
+@@ -3755,7 +3788,7 @@ class BrowserViewController: UIViewController,
  
          if webViewStatus == .finishedNavigation {
              let isSelectedTab = (tab == tabManager.selectedTab)
@@ -186,7 +189,7 @@ index affb7b2..417dc34 100644
                  // To Screenshot a tab that is hidden we must add the webView,
                  // then wait enough time for the webview to render.
                          webView.frame = contentContainer.frame
-@@ -4078,6 +4108,12 @@ class BrowserViewController: UIViewController,
+@@ -4078,6 +4111,12 @@ class BrowserViewController: UIViewController,
          let isBottomSearchHomepage = isBottomSearchBar && tabManager.selectedTab?.isFxHomeTab ?? false
          let colors = currentTheme.colors
          backgroundView.backgroundColor = isBottomSearchHomepage ? colors.layer1 : colors.layerSurfaceLow
@@ -199,7 +202,7 @@ index affb7b2..417dc34 100644
          updateVerticalBarBackground()
          if #available(iOS 26, *), let glassEffect = effect as? UIGlassEffect {
              glassEffect.tintColor = currentTheme.colors.layerToolbarGlass.withAlphaComponent(0.5)
-@@ -4277,6 +4313,7 @@ class BrowserViewController: UIViewController,
+@@ -4277,6 +4316,7 @@ class BrowserViewController: UIViewController,
      }
  
      func addressToolbarDidEnterOverlayMode(_ view: UIView) {
@@ -207,7 +210,7 @@ index affb7b2..417dc34 100644
          quickAnswersReturnPillPresenter?.updateVisibility()
          vpnStatusPillPresenter.hide(animated: true)
          guard let profile = profile as? BrowserProfile else { return }
-@@ -4308,6 +4345,7 @@ class BrowserViewController: UIViewController,
+@@ -4308,6 +4348,7 @@ class BrowserViewController: UIViewController,
      }
  
      func addressToolbar(_ view: UIView, didLeaveOverlayModeForReason reason: URLBarLeaveOverlayModeReason) {
@@ -215,7 +218,15 @@ index affb7b2..417dc34 100644
          quickAnswersReturnPillPresenter?.updateVisibility()
          if isSwipingTabsEnabled {
              let showNavToolbar = toolbarHelper.shouldShowNavigationToolbar(for: traitCollection)
-@@ -4655,7 +4693,7 @@ extension BrowserViewController: LegacyTabDelegate {
+@@ -4500,6 +4541,7 @@ extension BrowserViewController: LegacyTabDelegate {
+         beginObserving(webView: webView)
+         self.scrollController.beginObserving(scrollView: webView.scrollView)
+         webView.uiDelegate = self
++        sidebar.listen(to: tab)
+ 
+         let readerMode = ReaderMode(tab: tab)
+         readerMode.delegate = self
+@@ -4655,7 +4697,7 @@ extension BrowserViewController: LegacyTabDelegate {
      }
  
      func tab(_ tab: Tab, didSelectSearchWithFirefoxForSelection selection: String) {
@@ -224,7 +235,7 @@ index affb7b2..417dc34 100644
      }
  
      // MARK: - KVO Observation
-@@ -4896,9 +4934,12 @@ extension BrowserViewController: TabManagerDelegate {
+@@ -4896,9 +4938,12 @@ extension BrowserViewController: TabManagerDelegate {
          if let previousWebView = previousTab?.webView, selectedTab != previousTab {
              previousWebView.endEditing(true)
              previousWebView.accessibilityLabel = nil
@@ -239,7 +250,7 @@ index affb7b2..417dc34 100644
          }
  
          var needsReload = false
-@@ -4919,6 +4960,7 @@ extension BrowserViewController: TabManagerDelegate {
+@@ -4919,6 +4964,7 @@ extension BrowserViewController: TabManagerDelegate {
          }
  
          updateUIAfterTabSelection(selectedTab: selectedTab, previousTab: previousTab)

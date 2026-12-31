@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift
-index 8b13c4a..a3e01d9 100644
+index 8b13c4a..97b80f4 100644
 --- a/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift
 +++ b/firefox-ios/Client/Frontend/Browser/Toolbars/AddressToolbarContainerLens.swift
 @@ -72,7 +72,8 @@ struct AddressToolbarContainerLens: StateLens {
@@ -29,3 +29,23 @@ index 8b13c4a..a3e01d9 100644
  
          let browserActions = BrowserActionsBuilder.getActions(
              isEditing: addressToolbar.isEditing,
+@@ -102,6 +105,8 @@ struct AddressToolbarContainerLens: StateLens {
+             isPrivateMode: toolbarState.isPrivateMode,
+             isNovaDesignEnabled: addressToolbar.isNovaDesignEnabled)
+ 
++        let actions = SidebarPlace.arrange(navigationActions, browserActions, isCompact: toolbarState.isShowingNavigationToolbar)
++
+         let navigationToolbarActions = NavigationActionsBuilder.getNavigationToolbarActions(
+             isHomepage: addressToolbar.url == nil,
+             canGoBack: toolbarState.canGoBack,
+@@ -134,8 +139,8 @@ struct AddressToolbarContainerLens: StateLens {
+         self.init(toolbarState: toolbarState,
+                   leadingPageActions: leadingPageActions,
+                   trailingPageActions: trailingPageActions,
+-                  navigationActions: navigationActions,
+-                  browserActions: browserActions,
++                  navigationActions: actions.start,
++                  browserActions: actions.end,
+                   navigationToolbarActions: navigationToolbarActions,
+                   lockIconState: lockIconState,
+                   addressBorderPosition: addressBorderPosition,

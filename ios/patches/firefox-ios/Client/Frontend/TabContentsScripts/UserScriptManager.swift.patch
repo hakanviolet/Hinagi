@@ -1,0 +1,12 @@
+diff --git a/firefox-ios/Client/Frontend/TabContentsScripts/UserScriptManager.swift b/firefox-ios/Client/Frontend/TabContentsScripts/UserScriptManager.swift
+index 5583c23..88704f8 100644
+--- a/firefox-ios/Client/Frontend/TabContentsScripts/UserScriptManager.swift
++++ b/firefox-ios/Client/Frontend/TabContentsScripts/UserScriptManager.swift
+@@ -161,6 +161,7 @@ class UserScriptManager {
+                 webView?.configuration.userContentController.addUserScript(proxyLeakGuardScript)
+             }
+         }
++        TabMedia.scripts.forEach { webView?.configuration.userContentController.addUserScript($0) }
+         // Inject the Print Helper. This needs to be in the `page` content world in order to hook `window.print()`.
+         webView?.configuration.userContentController.addUserScript(printHelperUserScript)
+         // If Night Mode is enabled, inject a small user script to ensure

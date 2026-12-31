@@ -39,6 +39,9 @@ final class SidebarController: TabManagerDelegate {
         spaces = browser.tabManager.spaces
         tabManager.addDelegate(self)
         spaces.observe { [weak self] _, _ in self?.refreshSoon() }
+        NotificationCenter.default.addObserver(forName: .hinagiSidebarPlace, object: nil, queue: .main) { [weak self] _ in
+            ensureMainThread { self?.rearrange() }
+        }
     }
 
     // MARK: - Showing it
@@ -77,6 +80,16 @@ final class SidebarController: TabManagerDelegate {
             browser.sidebarWillMove()
             frame.dock(nil, animated: animated)
         }
+    }
+
+    /// Puts everything where the settings want it now. Above the page that is done the next time it is shown.
+    private func rearrange() {
+        browser?.refreshToolbar()
+        guard isDocked, let frame else { return }
+        forget()
+        frame.dock(nil, animated: false)
+        isDocked = false
+        place(animated: false)
     }
 
     func show() {
@@ -144,7 +157,7 @@ final class SidebarController: TabManagerDelegate {
         func open(_ tabs: [Tab]) -> [OpenTab] {
             tabs.filter { !$0.isFxHomeTab }.compactMap { tab in
                 guard let url = tab.address else { return nil }
-                return OpenTab(id: tab.tabUUID, title: tab.displayTitle, url: url, isAsleep: tab.webView == nil)
+                return OpenTab(id: tab.tabUUID, title: tab.displayTitle, url: url, isAsleep: tab.webView == nil, sound: tab.media?.sound)
             }
         }
         let selected = tabManager.selectedTab
@@ -227,6 +240,56 @@ final class SidebarController: TabManagerDelegate {
 
     func newTab() { hide { [browser] in browser?.startNewTab() } }
 
+    /// Other ways to get to a tab than a new and empty one, as far as there are any at the moment.
+    func newTabMenu() -> UIMenu {
+        let isPrivate = tabManager.selectedTab?.isPrivate == true
+        var items: [UIMenuElement] = []
+        // Private tabs are not remembered for longer than they can be brought back with a touch.
+        if canReopen(isPrivate) || (!isPrivate && browser?.profile.recentlyClosedTabs.tabs.isEmpty == false) {
+            items.append(item(.newTabReopen, Icons.history) { $0.reopenLast() })
+        }
+        // In private browsing the button itself opens one.
+        if !isPrivate { items.append(item(.newTabPrivate, Icons.privateMode) { $0.newPrivateTab() }) }
+        let copied = item(.newTabCopied, Icons.clipboard) { $0.openCopiedLink() }
+        if UIPasteboard.general.hasURLs {
+            items.append(copied)
+        } else if UIPasteboard.general.hasStrings, !items.isEmpty {
+            // Whether a text is a link can be found out without reading it, which people would be asked about.
+            items.append(UIDeferredMenuElement.uncached { show in
+                Task { @MainActor in
+                    let found = try? await UIPasteboard.general.detectedPatterns(for: [\.probableWebURL])
+                    show(found?.isEmpty == false ? [copied] : [])
+                }
+            })
+        }
+        return UIMenu(children: items)
+    }
+
+    /// Whether what was closed a moment ago belongs here. Otherwise it is of the other kind of browsing.
+    private func canReopen(_ isPrivate: Bool) -> Bool { closed?.isPrivate == isPrivate }
+
+    private func reopenLast() {
+        let isPrivate = tabManager.selectedTab?.isPrivate == true
+        if canReopen(isPrivate) {
+            reopen(select: true)
+        } else if !isPrivate, let last = browser?.profile.recentlyClosedTabs.popFirstTab() {
+            let tab = tabManager.addTab(URLRequest(url: last.url), isPrivate: false)
+            tab.lastTitle = last.title
+            tabManager.selectTab(tab)
+        }
+        hide()
+    }
+
+    private func newPrivateTab() { hide { [browser] in browser?.openBlankNewTab(focusLocationField: true, isPrivate: true) } }
+
+    private func openCopiedLink() {
+        let pasteboard = UIPasteboard.general
+        guard let url = pasteboard.url ?? pasteboard.string.flatMap(URIFixup.getURL) else { return }
+        let isPrivate = tabManager.selectedTab?.isPrivate == true
+        tabManager.selectTab(tabManager.addTab(URLRequest(url: url), isPrivate: isPrivate))
+        hide()
+    }
+
     func open(_ entry: Entry) {
         if let tab = tab(of: entry) {
             if tab !== tabManager.selectedTab { tabManager.selectTab(tab) }
@@ -255,15 +318,23 @@ final class SidebarController: TabManagerDelegate {
         refreshSoon()
     }
 
-    func undoClose() {
+    func undoClose() { reopen(select: false) }
+
+    /// Brings back what was closed a moment ago.
+    private func reopen(select: Bool) {
         guard let closed else { return }
         remember(nil)
+        // It is not to be brought back once more from there.
+        if let store = browser?.profile.recentlyClosedTabs, !closed.isPrivate, store.tabs.first?.url == closed.url {
+            _ = store.popFirstTab()
+        }
+        let isWanted = select || closed.wasOnScreen
         let open = { [tabManager] in
-            tabManager.addTab(URLRequest(url: closed.url), zombie: !closed.wasOnScreen, isPrivate: closed.isPrivate)
+            tabManager.addTab(URLRequest(url: closed.url), zombie: !isWanted, isPrivate: closed.isPrivate)
         }
         let tab = closed.destination.map { spaces.opening(in: $0, open) } ?? open()
         tab.lastTitle = closed.title
-        if closed.wasOnScreen { tabManager.selectTab(tab) }
+        if isWanted { tabManager.selectTab(tab) }
         refreshSoon()
     }
 
@@ -471,6 +542,24 @@ final class SidebarController: TabManagerDelegate {
         }
     }
 
+    // MARK: - What plays
+
+    /// Follows what plays in a tab.
+    func listen(to tab: Tab) {
+        let media = TabMedia(tab: tab) { [weak self] in self?.refreshSoon() }
+        tab.addContentScriptToCustomWorld(media, name: TabMedia.name())
+    }
+
+    func toggleMute(_ entry: Entry) { tab(of: entry)?.media?.toggleMute() }
+
+    func togglePlaying(_ entry: Entry) { tab(of: entry)?.media?.toggle() }
+
+    func skip(in entry: Entry, forward: Bool) { tab(of: entry)?.media?.skip(forward: forward) }
+
+    func stopPlaying(_ entry: Entry) { tab(of: entry)?.media?.stop() }
+
+    // MARK: - Finding things
+
     private func tab(of entry: Entry) -> Tab? { entry.tabId.flatMap(tabManager.getTabForUUID(uuid:)) }
 
     private func pin(of entry: Entry) -> Pin? { spaces.layout.pins.first { $0.id == entry.pinId } }
@@ -594,6 +683,11 @@ final class SidebarController: TabManagerDelegate {
         }
         if Windows.areSupported, entry.tabId != nil {
             others.append(item(.windowMove, systemIcon: "macwindow") { $0.moveToWindow(entry) })
+        }
+        if entry.hasSound {
+            others.append(item(entry.muteWord, systemIcon: entry.isMuted ? "speaker.wave.2" : "speaker.slash") {
+                $0.toggleMute(entry)
+            })
         }
         if entry.tabId != nil { others.append(item(.duplicate, Icons.tab) { $0.duplicate(entry) }) }
         others.append(item(.copyLink, Icons.link) { $0.copyLink(entry) })

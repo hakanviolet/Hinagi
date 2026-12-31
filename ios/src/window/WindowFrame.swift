@@ -13,6 +13,8 @@ final class WindowFrame: UIViewController {
     let ground = Ground()
     private var sidebar: UIViewController?
     private var isOpen = false
+    /// Whether the sidebar is on the far side of the page. It leaves on the side where it came in.
+    private var isAtEnd = false
     private var hadRoom: Bool?
 
     /// Hears when there is room for the sidebar next to the page, and when there is not anymore.
@@ -52,6 +54,7 @@ final class WindowFrame: UIViewController {
         guard next !== sidebar else { return }
         let old = sidebar
         if let next {
+            isAtEnd = SidebarPlace.isAtEnd
             addChild(next)
             next.view.translatesAutoresizingMaskIntoConstraints = true
             next.view.frame = sidebarFrame(isOpen: false)
@@ -91,12 +94,12 @@ final class WindowFrame: UIViewController {
         DispatchQueue.main.async { [weak self] in self?.onRoomChange?() }
     }
 
-    private var isMirrored: Bool { view.effectiveUserInterfaceLayoutDirection == .rightToLeft }
+    private var isOnTheRight: Bool { (view.effectiveUserInterfaceLayoutDirection == .rightToLeft) != isAtEnd }
 
     private func sidebarFrame(isOpen: Bool) -> CGRect {
         let (width, bounds) = (Self.sidebarWidth, view.bounds)
-        let start = isMirrored ? bounds.width - width : 0
-        let hidden = isMirrored ? bounds.width : -width
+        let start = isOnTheRight ? bounds.width - width : 0
+        let hidden = isOnTheRight ? bounds.width : -width
         return CGRect(x: isOpen ? start : hidden, y: 0, width: width, height: bounds.height)
     }
 
@@ -108,7 +111,7 @@ final class WindowFrame: UIViewController {
             width: view.bounds.width - Self.sidebarWidth - PaneLayout.gap,
             height: view.bounds.height - PaneLayout.gap
         )
-        content.view.frame = CGRect(origin: CGPoint(x: isMirrored ? PaneLayout.gap : Self.sidebarWidth, y: 0), size: size)
+        content.view.frame = CGRect(origin: CGPoint(x: isOnTheRight ? PaneLayout.gap : Self.sidebarWidth, y: 0), size: size)
     }
 
     // MARK: - What the browser decides

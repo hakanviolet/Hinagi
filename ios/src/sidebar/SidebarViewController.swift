@@ -44,7 +44,12 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
     private let ground: Ground
     private let isDocked: Bool
 
-    private let hide = IconButton(.icon("sidebarLarge"), label: Words.sidebarHide.text)
+    /// Whether it is on the far side of the window. The button that hides it is in the outer corner.
+    private let isAtEnd = SidebarPlace.isAtEnd
+    /// Whether the address, its buttons and the Essentials come after the tabs, where a thumb gets to them.
+    private let isToolbarBelow = SidebarPlace.isToolbarBelow
+
+    private let hide = IconButton(.icon(SidebarPlace.icon), label: Words.sidebarHide.text)
     private let back = IconButton(.icon(StandardImageIdentifiers.Large.chevronLeft), label: Words.back.text)
     private let forward = IconButton(.icon(StandardImageIdentifiers.Large.chevronRight), label: Words.forward.text)
     private let reload = IconButton(nil, label: "")
@@ -54,6 +59,7 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
     private var pages: [SpacePage] = []
     private var pageIds: [String] = []
     private var privatePage: SpacePage?
+    private lazy var mediaCard = MediaCard(sidebar: sidebar)
     private let undo = UIButton(type: .custom)
     private let undoNote = UILabel()
     private let undoWord = UILabel()
@@ -67,7 +73,7 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
     /// Out of view, whatever the width.
     private var closed: CGAffineTransform {
         let isMirrored = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
-        return CGAffineTransform(translationX: isMirrored ? 420 : -420, y: 0)
+        return CGAffineTransform(translationX: isMirrored != isAtEnd ? 420 : -420, y: 0)
     }
 
     /// - Parameter ground: What the sidebar lies on next to the page. Without it the sidebar floats.
@@ -124,7 +130,9 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         NSLayoutConstraint.activate([
             width,
             card.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -52),
-            card.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: Sizes.gap),
+            isAtEnd
+                ? card.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -Sizes.gap)
+                : card.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: Sizes.gap),
             card.topAnchor.constraint(equalTo: safe.topAnchor, constant: Sizes.gap),
             bottom,
             card.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor, constant: -Sizes.gap),
@@ -146,7 +154,8 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         address.info.onTap = { [weak sidebar] in sidebar?.showSiteInfo() }
         address.menu.onTap = { [weak sidebar] in sidebar?.showPageMenu() }
 
-        let buttons = UIStackView(arrangedSubviews: [hide, UIView(), back, forward, reload])
+        let others = [back, forward, reload]
+        let buttons = UIStackView(arrangedSubviews: isAtEnd ? others + [UIView(), hide] : [hide, UIView()] + others)
         buttons.alignment = .center
         let controls = UIView()
         buttons.translatesAutoresizingMaskIntoConstraints = false
@@ -179,18 +188,30 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         window.fill(with: pager, insets: UIEdgeInsets(top: 0, left: 0, bottom: 0, right: -Self.pageSpacing))
 
         setUpUndo()
-        let content = UIStackView(arrangedSubviews: [controls, address, essentials, window, undo, bar])
+        mediaCard.isHidden = true
+        let toolbar = [controls, address]
+        let content = UIStackView(
+            arrangedSubviews: isToolbarBelow
+                ? [window, mediaCard, undo, essentials] + toolbar + [bar]
+                : toolbar + [essentials, window, mediaCard, undo, bar]
+        )
         content.axis = .vertical
-        content.setCustomSpacing(8, after: address)
-        content.setCustomSpacing(8, after: essentials)
+        if !isToolbarBelow {
+            content.setCustomSpacing(8, after: address)
+            content.setCustomSpacing(8, after: essentials)
+        }
         content.setCustomSpacing(4, after: window)
+        content.setCustomSpacing(4, after: mediaCard)
+        let top: CGFloat = isToolbarBelow ? 8 : 0
         guard isDocked else {
-            return paper.fill(with: content, insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10))
+            return paper.fill(with: content, insets: UIEdgeInsets(top: top, left: 10, bottom: 0, right: 10))
         }
         content.translatesAutoresizingMaskIntoConstraints = false
         paper.addSubview(content)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            isToolbarBelow
+                ? content.topAnchor.constraint(equalTo: view.topBelowWindowButtons, constant: top)
+                : content.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             content.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
             content.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
             content.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Sizes.gap),
@@ -234,10 +255,9 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         showPages()
         bar.show(model.spaces.map(\.space))
 
-        if undo.isHidden == canUndo {
-            let change = { self.undo.isHidden = !canUndo; self.undo.alpha = canUndo ? 1 : 0 }
-            view.window == nil ? change() : UIView.animate(withDuration: 0.2) { change(); self.paper.layoutIfNeeded() }
-        }
+        mediaCard.show(model.media)
+        reveal(mediaCard, model.media != nil)
+        reveal(undo, canUndo)
 
         let index = model.isPrivate ? nil : model.activeIndex
         if let index, index != shownIndex, !pager.isTracking, !pager.isDecelerating {
@@ -251,6 +271,13 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
             bar.reveal(nil)
         }
         dress()
+    }
+
+    /// Makes room for something at the bottom, or closes the gap.
+    private func reveal(_ part: UIView, _ isShown: Bool) {
+        guard part.isHidden == isShown else { return }
+        let change = { part.isHidden = !isShown; part.alpha = isShown ? 1 : 0 }
+        view.window == nil ? change() : UIView.animate(withDuration: 0.2) { change(); self.paper.layoutIfNeeded() }
     }
 
     private func showPages() {
@@ -341,6 +368,7 @@ final class SidebarViewController: UIViewController, UIScrollViewDelegate, UIGes
         address.wear(scheme)
         essentials.show(model.essentials, scheme: scheme)
         essentials.isHidden = model.isPrivate || model.essentials.isEmpty
+        mediaCard.wear(scheme)
         undo.backgroundColor = UIColor(scheme.pebble)
         undoNote.textColor = UIColor(scheme.inkMuted)
         undoWord.textColor = UIColor(scheme.ink)

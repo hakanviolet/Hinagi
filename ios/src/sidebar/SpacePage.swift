@@ -163,6 +163,10 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         if let folder = folder(at: indexPath)?.folder {
             return UIContextMenuConfiguration(actionProvider: { [sidebar] _ in sidebar.menu(for: folder) })
         }
+        if source.itemIdentifier(for: indexPath) == .newTab {
+            let menu = sidebar.newTabMenu()
+            return menu.children.isEmpty ? nil : UIContextMenuConfiguration(actionProvider: { _ in menu })
+        }
         guard let line = line(at: indexPath), let cell = tableView.cellForRow(at: indexPath) as? EntriesCell,
               let entry = cell.entry(at: tableView.convert(point, to: cell))
         else { return nil }
@@ -496,6 +500,7 @@ private final class EntryView: UIView {
     )
     private let title = UILabel()
     private let partner = PartnerSign(hasSymbol: true)
+    private let mute = IconButton(nil, label: "", size: 34)
     private let close = IconButton(.icon(StandardImageIdentifiers.Large.cross, size: 16), label: "", size: Sizes.row)
     private var pressed = UIColor.clear
     private var resting = UIColor.clear
@@ -520,7 +525,7 @@ private final class EntryView: UIView {
         title.adjustsFontForContentSizeCategory = true
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         title.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let row = UIStackView(arrangedSubviews: [icon, back, title, partner, close])
+        let row = UIStackView(arrangedSubviews: [icon, back, title, partner, mute, close])
         row.alignment = .center
         fill(with: row, insets: UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 0))
         row.setCustomSpacing(10, after: icon)
@@ -543,6 +548,10 @@ private final class EntryView: UIView {
         title.text = entry.title
         title.textColor = UIColor(entry.isAsleep && !entry.isSelected ? scheme.inkMuted : scheme.ink)
         partner.show(isPaired ? nil : entry.partner, scheme: scheme)
+        mute.isHidden = !entry.hasSound
+        mute.show(.speaker(of: entry, size: 13), label: entry.muteWord.text)
+        mute.onTap = { [weak sidebar] in sidebar?.toggleMute(entry) }
+        mute.wear(scheme.inkMuted)
         close.isHidden = entry.tabId == nil
         close.accessibilityLabel = Words.closeEntry.text(entry.title)
         close.onTap = { [weak sidebar] in sidebar?.close(entry) }
@@ -562,12 +571,14 @@ private final class EntryView: UIView {
         accessibilityLabel = entry.title
         accessibilityValue = entry.partner.map { Words.splitWith.text($0.title) }
         accessibilityTraits = entry.isSelected ? [.button, .selected] : .button
-        accessibilityCustomActions = entry.tabId == nil ? [] : [
-            UIAccessibilityCustomAction(name: Words.close.text) { [weak sidebar] _ in
-                sidebar?.close(entry)
+        func action(_ word: Words, _ act: @escaping (SidebarController) -> Void) -> UIAccessibilityCustomAction {
+            UIAccessibilityCustomAction(name: word.text) { [weak sidebar] _ in
+                sidebar.map(act)
                 return true
-            },
-        ]
+            }
+        }
+        accessibilityCustomActions = (entry.tabId == nil ? [] : [action(.close) { $0.close(entry) }])
+            + (entry.hasSound ? [action(entry.muteWord) { $0.toggleMute(entry) }] : [])
     }
 
     override func accessibilityActivate() -> Bool {

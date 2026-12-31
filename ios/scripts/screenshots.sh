@@ -51,6 +51,32 @@ home, other = [space['id'] for space in layout['spaces'][:2]]
 $1
 json.dump(layout, open(sys.argv[1], 'w'))" "$spaces"
 }
+prefer() { # setting, whether it is on
+    xcrun simctl spawn "$device" defaults write "$bundle" "hinagi.$1" -bool "$2"
+}
+# A page that plays a quiet tone, and says what it is called.
+serve_music() {
+    local folder
+    folder=$(mktemp -d)
+    python3 - "$folder" << 'EOF'
+import math, struct, sys, wave
+with wave.open(sys.argv[1] + "/tone.wav", "wb") as sound:
+    sound.setparams((1, 2, 8000, 0, "NONE", None))
+    sound.writeframes(b"".join(struct.pack("<h", int(600 * math.sin(i / 6))) for i in range(8000 * 300)))
+with open(sys.argv[1] + "/index.html", "w") as page:
+    page.write("""<!doctype html><meta name=viewport content="width=device-width"><title>Night radio</title>
+<audio src=tone.wav autoplay controls></audio><script>
+navigator.mediaSession.metadata = new MediaMetadata({ title: "Lanterns over the bay", artist: "The Night Ferry" });
+for (const action of ["previoustrack", "nexttrack"]) navigator.mediaSession.setActionHandler(action, () => {});
+</script>""")
+EOF
+    python3 -m http.server 8642 --bind 127.0.0.1 --directory "$folder" > /dev/null 2>&1 &
+    trap 'kill %1' EXIT
+}
+open_page() { # address, seconds to wait
+    xcrun simctl openurl "$device" "$scheme://open-url?url=$1"
+    sleep "$2"
+}
 visit() { # part of the app, name
     sleep 10
     xcrun simctl openurl "$device" "$scheme://deep-link?url=homepanel/$1"
@@ -61,6 +87,8 @@ again() { # arguments for the app
     xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
     xcrun simctl launch "$device" "$bundle" "$@"
 }
+serve_music
+music=http%3A%2F%2Flocalhost%3A8642%2F
 turkish=(-AppleLanguages "(tr)" -AppleLocale tr_TR)
 [[ $device == iPad* ]] && suffix=-ipad || suffix=
 
@@ -109,6 +137,18 @@ if [[ $device == iPad* ]]; then
     xcrun simctl terminate "$device" "$bundle"
     xcrun simctl spawn "$device" defaults delete "$bundle" hinagi.compact
 
+    prefer sidebarAtEnd true
+    prefer toolbarBelow true
+    xcrun simctl launch "$device" "$bundle"
+    sleep 15
+    open_page "$music" 10
+    open_page https%3A%2F%2Fexample.com 5
+    shoot docked-end-ipad 5
+    opened
+    xcrun simctl terminate "$device" "$bundle"
+    prefer sidebarAtEnd false
+    prefer toolbarBelow false
+
     change "layout |= {'activeId': other, 'homes': {}, 'recent': {}, 'windows': {}, 'splits': []}"
     xcrun simctl ui "$device" appearance dark
     xcrun simctl launch "$device" "$bundle" "${turkish[@]}"
@@ -131,7 +171,22 @@ again
 visit split-view split-view
 again
 visit sidebar sidebar-pair
+again
+sleep 10
+open_page "$music" 10
+shoot music 1
+open_page https%3A%2F%2Fexample.com 5
+visit sidebar sidebar-media
+prefer sidebarAtEnd true
+prefer toolbarBelow true
+again
+shoot page-end 15
+open_page "$music" 10
+open_page https%3A%2F%2Fexample.com 5
+visit sidebar sidebar-end-below
 xcrun simctl terminate "$device" "$bundle"
+prefer sidebarAtEnd false
+prefer toolbarBelow false
 
 change "layout |= {'activeId': other, 'homes': {}, 'recent': {}, 'windows': {}, 'splits': []}"
 xcrun simctl launch "$device" "$bundle"

@@ -123,6 +123,8 @@ public struct Layout: Hashable, Sendable {
     public private(set) var recent: [String: String]
     public private(set) var splits: [Split]
     public private(set) var folders: [PinFolder]
+    /// Host to the id of the Space it always opens in. A host stands for everything below it as well.
+    public private(set) var sites: [String: String]
 
     public init(
         spaces: [Space],
@@ -131,7 +133,8 @@ public struct Layout: Hashable, Sendable {
         homes: [String: String] = [:],
         recent: [String: String] = [:],
         splits: [Split] = [],
-        folders: [PinFolder] = []
+        folders: [PinFolder] = [],
+        sites: [String: String] = [:]
     ) {
         precondition(!spaces.isEmpty, "There is always a Space")
         self.spaces = spaces
@@ -141,6 +144,7 @@ public struct Layout: Hashable, Sendable {
         self.recent = recent
         self.splits = splits
         self.folders = folders
+        self.sites = sites
     }
 
     /// What a new installation starts with. Two Spaces, because with only one there is nothing to discover.
@@ -195,6 +199,42 @@ public struct Layout: Hashable, Sendable {
     public func isIn(_ spaceId: String, _ tabId: String) -> Bool {
         if let pin = pin(of: tabId) { return pin.isEssential || pin.spaceId == spaceId }
         return homes[tabId] == spaceId
+    }
+
+    // MARK: - Sites
+
+    /// The Space that the site of `url` always opens in, if one was chosen.
+    public func space(for url: String) -> Space? { rule(for: url).flatMap { space(sites[$0]) } }
+
+    public func sites(in spaceId: String) -> [String] { sites.filter { $0.value == spaceId }.keys.sorted() }
+
+    /// Lets the site of `url` always open in a Space, or wherever it is opened if that is nil.
+    public func openingSite(of url: String, in spaceId: String?) -> Layout {
+        guard let spaceId else { return changed { $0.sites = $0.sites.filter { $0.key != rule(for: url) } } }
+        guard let host = host(of: url), space(spaceId) != nil else { return self }
+        return changed { $0.sites[host] = spaceId }
+    }
+
+    /// Lets a site from `sites` open wherever it is opened.
+    public func releasing(_ host: String) -> Layout { changed { $0.sites[host] = nil } }
+
+    /// Whether `url` must not be shown in a tab, because its site opens in another Space.
+    public func leadsAway(_ url: String, from tabId: String) -> Bool {
+        space(for: url).map { $0.id != home(of: tabId) } ?? false
+    }
+
+    /// The host in `sites` that speaks for `url`. The closest one counts, so "mail.a.example" goes before "a.example".
+    private func rule(for url: String) -> String? {
+        var host = host(of: url)?[...]
+        while let candidate = host {
+            if sites[String(candidate)] != nil { return String(candidate) }
+            host = candidate.firstIndex(of: ".").map { candidate[$0...].dropFirst() }
+        }
+        return nil
+    }
+
+    private func host(of url: String) -> String? {
+        siteOf(url.lowercased()).map { $0.hasSuffix(".") ? String($0.dropLast()) : $0 }.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     // MARK: - Tabs
@@ -416,6 +456,7 @@ public struct Layout: Hashable, Sendable {
             $0.folders.removeAll { $0.spaceId == spaceId }
             $0.homes = $0.homes.filter { $0.value != spaceId }
             $0.recent[spaceId] = nil
+            $0.sites = $0.sites.filter { $0.value != spaceId }
         }
     }
 
@@ -485,7 +526,7 @@ extension Feed: Codable {
 
 extension Layout: Codable {
     private enum Key: String, CodingKey {
-        case spaces, activeId, pins, homes, recent, splits, folders
+        case spaces, activeId, pins, homes, recent, splits, folders, sites
     }
 
     public init(from decoder: any Decoder) throws {
@@ -501,7 +542,8 @@ extension Layout: Codable {
             homes: try values.decodeIfPresent([String: String].self, forKey: .homes) ?? [:],
             recent: try values.decodeIfPresent([String: String].self, forKey: .recent) ?? [:],
             splits: try values.decodeIfPresent([Split].self, forKey: .splits) ?? [],
-            folders: try values.decodeIfPresent([PinFolder].self, forKey: .folders) ?? []
+            folders: try values.decodeIfPresent([PinFolder].self, forKey: .folders) ?? [],
+            sites: try values.decodeIfPresent([String: String].self, forKey: .sites) ?? [:]
         )
     }
 }

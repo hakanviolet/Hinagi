@@ -285,4 +285,65 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(filed.removingSpace("work").folders.map(\.id), ["news", "food"])
         XCTAssertEqual(filed.adding(PinFolder("Lost", spaceId: "gone")), filed)
     }
+
+    // MARK: - Sites
+
+    private var tied: Layout {
+        layout.openingSite(of: "https://www.Tracker.example:8080/7", in: "work")
+            .openingSite(of: "http://sea.example", in: "trip")
+    }
+
+    func testASiteIsTiedToASpaceWithEverythingBelowIt() {
+        func space(_ url: String) -> String? { tied.space(for: url)?.id }
+
+        XCTAssertEqual(tied.sites, ["tracker.example": "work", "sea.example": "trip"])
+        XCTAssertEqual(space("https://tracker.example/8"), "work")
+        XCTAssertEqual(space("HTTPS://Docs.Tracker.example./"), "work")
+        XCTAssertNil(space("https://nottracker.example"))
+        XCTAssertNil(space("https://example"))
+        XCTAssertNil(space("about:blank#https://tracker.example"))
+        XCTAssertNil(space("https://tracker.example@other.example"))
+        XCTAssertEqual(tied.openingSite(of: "about:blank", in: "work"), tied)
+        XCTAssertEqual(tied.openingSite(of: "https://a.example", in: "gone"), tied)
+    }
+
+    func testTheClosestHostCounts() {
+        let result = tied.openingSite(of: "https://wiki.tracker.example", in: "home")
+
+        XCTAssertEqual(result.space(for: "https://wiki.tracker.example")?.id, "home")
+        XCTAssertEqual(result.space(for: "https://tracker.example")?.id, "work")
+        XCTAssertEqual(result.openingSite(of: "https://wiki.tracker.example", in: nil), tied)
+    }
+
+    func testASiteIsLetGoFromAnyPageOfIt() {
+        XCTAssertEqual(tied.openingSite(of: "https://docs.tracker.example/a", in: nil).sites, ["sea.example": "trip"])
+        XCTAssertEqual(tied.openingSite(of: "https://other.example", in: nil), tied)
+        XCTAssertEqual(tied.releasing("tracker.example").sites, ["sea.example": "trip"])
+    }
+
+    func testSitesGoWithTheirSpace() {
+        XCTAssertEqual(tied.sites(in: "work"), ["tracker.example"])
+        XCTAssertEqual(tied.removingSpace("work").sites, ["sea.example": "trip"])
+    }
+
+    func testOnlyATabInItsSpaceMayShowASite() {
+        let layout = tied.activating("home").adopting("a").adopting("b", in: .space("work")).adopting("mail")
+            .pinning("mail", url: "https://mail.example", title: "Mail", essential: true)
+
+        XCTAssertTrue(layout.leadsAway("https://tracker.example", from: "a"))
+        XCTAssertTrue(layout.leadsAway("https://tracker.example", from: "mail"))
+        XCTAssertFalse(layout.leadsAway("https://tracker.example", from: "b"))
+        XCTAssertFalse(layout.leadsAway("https://other.example", from: "a"))
+    }
+
+    func testSitesAreInTheFileAndMayBeMissingThere() throws {
+        let data = try JSONEncoder().encode(tied)
+        XCTAssertEqual(try JSONDecoder().decode(Layout.self, from: data), tied)
+
+        var values = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(values["sites"] as? [String: String], tied.sites)
+        values["sites"] = nil
+        let older = try JSONDecoder().decode(Layout.self, from: JSONSerialization.data(withJSONObject: values))
+        XCTAssertEqual(older, layout)
+    }
 }

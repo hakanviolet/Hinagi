@@ -524,6 +524,13 @@ final class SidebarController: TabManagerDelegate {
         }
     }
 
+    /// Lets the site of an entry always open in the Space it is in, or wherever it is opened.
+    private func keepSite(of entry: Entry, here: Bool) {
+        let home = pin(of: entry)?.spaceId ?? entry.tabId.flatMap(spaces.layout.home(of:))
+        spaces.edit { $0.openingSite(of: entry.url, in: here ? home : nil) }
+        refresh()
+    }
+
     func duplicate(_ entry: Entry) {
         guard let tab = tab(of: entry), let url = tab.url?.displayURL else { return }
         tabManager.selectTab(tabManager.addTab(URLRequest(url: url), afterTab: tab, isPrivate: tab.isPrivate))
@@ -620,7 +627,9 @@ final class SidebarController: TabManagerDelegate {
     func open(_ entry: StoryEntry) {
         guard let url = entry.story.address else { return }
         Feeds.shared.open(entry.story.id, in: entry.folderId)
-        tabManager.selectTab(tabManager.addTab(URLRequest(url: url), isPrivate: false))
+        // Wherever its site belongs, a story stays in the Space of its folder.
+        let home = spaces.layout.folder(entry.folderId)?.spaceId ?? spaces.layout.activeId
+        tabManager.selectTab(spaces.opening(in: .space(home)) { tabManager.addTab(URLRequest(url: url), isPrivate: false) })
         hide()
     }
 
@@ -772,6 +781,11 @@ final class SidebarController: TabManagerDelegate {
                 }
             }
             others.append(UIMenu(title: Words.moveToSpace.text, image: UIImage(systemName: "square.stack"), children: targets))
+        }
+        switch entry.isSiteAtHome {
+        case false?: others.append(item(.siteKeep, systemIcon: "mappin") { $0.keepSite(of: entry, here: true) })
+        case true?: others.append(item(.siteRelease, systemIcon: "mappin.slash") { $0.keepSite(of: entry, here: false) })
+        case nil: break
         }
         switch entry.split {
         case .open: others.append(item(.split, systemIcon: "rectangle.split.2x1") { $0.split(entry) })

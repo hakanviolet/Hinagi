@@ -3,9 +3,10 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import HinagiKit
+import SiteImageView
 import UIKit
 
-/// Changes the name, the symbol, the colours and the logins of a Space. Everything takes effect at once.
+/// Changes the name, the symbol, the colours, the logins and the sites of a Space. Everything takes effect at once.
 final class SpaceEditor: FloatingCard, UITextFieldDelegate {
     private let spaceId: String
     private let spaces: Spaces
@@ -27,6 +28,10 @@ final class SpaceEditor: FloatingCard, UITextFieldDelegate {
     private let strength = UISlider()
     private lazy var strengthRow = padded(strength)
     private let logins = UISwitch()
+    /// The sites that always open in the Space. They are added in the menu of a tab, where the site is at hand.
+    private let sites = UIStackView()
+    private var siteRows: [SiteRow] = []
+    private lazy var sitesSection = makeSitesSection()
     /// Text by the colour it wears.
     private var titles: [UILabel] = []
     private var notes: [UILabel] = []
@@ -55,6 +60,7 @@ final class SpaceEditor: FloatingCard, UITextFieldDelegate {
         content.addArrangedSubview(section(.editorTexture, [choices, strengthRow]))
         // Older versions know but one store for cookies.
         if #available(iOS 17.0, *) { content.addArrangedSubview(loginsRow()) }
+        content.addArrangedSubview(sitesSection)
 
         emoji.onEmoji = { [weak self] emoji in self?.change { $0.symbol = emoji } }
         view.insertSubview(emoji, at: 0)
@@ -156,6 +162,17 @@ final class SpaceEditor: FloatingCard, UITextFieldDelegate {
         return padded(row)
     }
 
+    private func makeSitesSection() -> UIView {
+        sites.axis = .vertical
+        let text = UIStackView(arrangedSubviews: [title(.editorSites), note(.editorSitesNote)])
+        text.axis = .vertical
+        text.spacing = 2
+        let section = UIStackView(arrangedSubviews: [text, sites])
+        section.axis = .vertical
+        section.spacing = 4
+        return padded(section)
+    }
+
     private func section(_ word: Words, _ views: [UIView]) -> UIView {
         let section = UIStackView(arrangedSubviews: [padded(note(word))] + views)
         section.axis = .vertical
@@ -236,7 +253,22 @@ final class SpaceEditor: FloatingCard, UITextFieldDelegate {
         if !strength.isTracking { strength.value = Float(field.textureStrength) }
         strengthRow.isHidden = field.texture == .none
         logins.isOn = space.ownLogins
+        updateSites()
         wear(scheme)
+    }
+
+    private func updateSites() {
+        let hosts = spaces.layout.sites(in: spaceId)
+        sitesSection.isHidden = hosts.isEmpty
+        guard siteRows.map(\.host) != hosts else { return }
+        siteRows.forEach { $0.removeFromSuperview() }
+        siteRows = hosts.map { host in
+            SiteRow(host) { [weak self] in
+                self?.spaces.edit { $0.releasing(host) }
+                self?.update()
+            }
+        }
+        siteRows.forEach(sites.addArrangedSubview)
     }
 
     override func wear(_ scheme: Scheme) {
@@ -253,6 +285,7 @@ final class SpaceEditor: FloatingCard, UITextFieldDelegate {
             $0.maximumTrackTintColor = UIColor(scheme.panelHairline)
         }
         logins.onTintColor = UIColor(scheme.accent)
+        siteRows.forEach { $0.wear(scheme) }
     }
 
     // MARK: - UITextFieldDelegate
@@ -364,6 +397,44 @@ private final class Choice: Option {
         super.wear(scheme, isSelected: isSelected)
         text.textColor = UIColor(isSelected ? scheme.accent : scheme.onPanel)
         backgroundColor = ground(scheme, isSelected: isSelected)
+    }
+}
+
+/// A site that always opens in the Space, and a button that ends that.
+private final class SiteRow: UIStackView {
+    let host: String
+    private let name = UILabel()
+    private let remove: IconButton
+
+    init(_ host: String, onRemove: @escaping () -> Void) {
+        self.host = host
+        remove = IconButton(.icon("crossLarge"), label: Words.editorSiteRemove.text(host), onTap: onRemove)
+        super.init(frame: .zero)
+        alignment = .center
+        spacing = 12
+        let icon = FaviconImageView(frame: .zero)
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 20),
+            icon.heightAnchor.constraint(equalToConstant: 20),
+        ])
+        icon.setFavicon(FaviconImageViewModel(siteURLString: "https://\(host)", faviconCornerRadius: 5))
+        name.text = host
+        name.font = .hinagiRow
+        name.adjustsFontForContentSizeCategory = true
+        // The end of a host is what tells whose it is.
+        name.lineBreakMode = .byTruncatingHead
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        name.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        [icon, name, remove].forEach(addArrangedSubview)
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func wear(_ scheme: Scheme) {
+        name.textColor = UIColor(scheme.onPanel)
+        remove.wear(scheme.onPanelMuted)
     }
 }
 

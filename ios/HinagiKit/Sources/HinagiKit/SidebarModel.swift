@@ -92,6 +92,8 @@ public struct Entry: Hashable, Sendable {
     public let folderId: String?
     /// The page it shares the screen with whenever one of them is opened.
     public let partner: Partner?
+    /// Whether its site always opens in the Space it is in. Nil where that is no choice.
+    public let isSiteAtHome: Bool?
 
     /// Whether there is something to mute, or to hear again.
     public var hasSound: Bool { isPlaying || isMuted }
@@ -111,7 +113,9 @@ public struct Entry: Hashable, Sendable {
         return copy
     }
 
-    fileprivate init(_ tab: OpenTab, selectedId: String?, split: SplitChoice?, partner: Partner?) {
+    fileprivate init(
+        _ tab: OpenTab, selectedId: String?, split: SplitChoice?, partner: Partner?, isSiteAtHome: Bool?
+    ) {
         tabId = tab.id
         pinId = nil
         title = tab.label
@@ -126,9 +130,12 @@ public struct Entry: Hashable, Sendable {
         self.split = split
         folderId = nil
         self.partner = partner
+        self.isSiteAtHome = isSiteAtHome
     }
 
-    fileprivate init(_ pin: Pin, tab: OpenTab?, selectedId: String?, split: SplitChoice?, partner: Partner?) {
+    fileprivate init(
+        _ pin: Pin, tab: OpenTab?, selectedId: String?, split: SplitChoice?, partner: Partner?, isSiteAtHome: Bool?
+    ) {
         tabId = tab?.id
         pinId = pin.id
         title = pin.name ?? tab?.label ?? (pin.title.isEmpty ? siteLabel(pin.url) : pin.title)
@@ -143,6 +150,7 @@ public struct Entry: Hashable, Sendable {
         self.split = split
         folderId = pin.folderId
         self.partner = partner
+        self.isSiteAtHome = isSiteAtHome
     }
 }
 
@@ -404,14 +412,25 @@ public struct SidebarModel: Hashable, Sendable {
             if partner != nil { return .close }
             return selectedId == nil || tabId == selectedId ? nil : .open
         }
+        // With a single Space there is nothing to choose from.
+        func isSiteAtHome(_ url: String, _ spaceId: String?) -> Bool? {
+            guard let spaceId, layout.spaces.count > 1, siteOf(url) != nil else { return nil }
+            return layout.space(for: url)?.id == spaceId
+        }
         func entry(_ tab: OpenTab) -> Entry {
             let partner = partner(of: tab.id)
-            return Entry(tab, selectedId: selectedId, split: choice(tab.id, partner), partner: partner)
+            return Entry(
+                tab, selectedId: selectedId, split: choice(tab.id, partner), partner: partner,
+                isSiteAtHome: isSiteAtHome(tab.url, layout.homes[tab.id])
+            )
         }
         func entry(_ pin: Pin) -> Entry {
             let tab = pin.tabId.flatMap { open[$0] }
             let partner = partner(of: tab?.id)
-            return Entry(pin, tab: tab, selectedId: selectedId, split: choice(tab?.id, partner), partner: partner)
+            return Entry(
+                pin, tab: tab, selectedId: selectedId, split: choice(tab?.id, partner), partner: partner,
+                isSiteAtHome: isSiteAtHome(tab?.url ?? pin.url, pin.spaceId)
+            )
         }
 
         spaces = layout.spaces.map { space in

@@ -19,6 +19,7 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 - **Alanlar (Spaces).** Her alanın kendi sekmeleri, sabitlenmiş siteleri, simgesi ve renkleri vardır. İstenirse oturumları da ayrıdır.
 - **Essentials.** Her alanda görünen siteler.
 - **Klasörler.** Sabitlenmiş siteleri bir arada tutar. Kapalı bir klasör, ekrandaki sayfayı yine de gösterir.
+- **Canlı klasörler.** Bir sitenin en yeni yazılarıyla ya da bir GitHub deposunun sürümleriyle kendiliğinden dolar. Hinagi, RSS veya Atom akışını adresten bulur. Yenilikleri en fazla yarım saatte bir, çerez göndermeden ve yalnızca kenar çubuğu açıkken sorar. Giriş isteyen akışlar çalışmaz.
 - **Arşiv.** İsterseniz bir süredir açmadığınız sekmeler listeden kalkar: 12 saat, bir gün, bir hafta ya da 30 gün sonra. Dokununca sekme kendi alanına geri döner. Sabitlenmiş siteler ve Essentials hep yerinde kalır.
 - **Göz at (Peek).** Bağlantıya uzun basınca sayfa, sekme açılmadan bir kartta görünür. Sayfada seçtiğiniz sözcükler için *Ara*'ya dokununca sonuçlar da aynı kartta açılır.
 - **Bölünmüş görünüm.** İki sayfa aynı anda ekranda durur. Aradaki tutamaç boyutu değiştirir. Kenar çubuğunda sekmeleri tek bir çerçevede birlikte durur.
@@ -54,6 +55,7 @@ Android'den ayrıldığı yerler:
 
 - Motor, iOS'in kendi motoru olan WebKit'tir. Firefox da orada onu kullanır.
 - Uzantı yoktur, çünkü Firefox for iOS'te de yoktur.
+- Canlı klasör henüz yoktur.
 - iOS 15 gerekir, bir alanın oturumlarını ayırmak için ise iOS 17.
 - Apple izin verene kadar Hinagi varsayılan tarayıcı yapılamaz.
 

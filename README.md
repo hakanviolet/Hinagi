@@ -19,6 +19,7 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 - **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.
 - **Essentials.** Sites that show up in every Space.
 - **Folders.** They keep pinned sites together. A closed folder still shows the page that is on screen.
+- **Live folders.** They fill themselves with the newest stories of a site, or the versions of a repository on GitHub. Hinagi finds the RSS or Atom feed from the address, and asks it for news every half hour at most, without cookies and only while the sidebar is open. Feeds behind a login do not work.
 - **Archive.** Tabs you have not opened for a while are put away, if you like: after 12 hours, a day, a week or 30 days. A tap brings one back to its Space. Pinned sites and Essentials always stay.
 - **Peek.** Hold a link to see the page on a card, without opening a tab. Select words on a page and tap *Search* to see the results the same way.
 - **Split view.** Two pages on the screen at once, with a handle between them to change their size. In the sidebar, their tabs stand together in one frame.
@@ -54,6 +55,7 @@ Some things are different from Android:
 
 - The engine is WebKit, the one that comes with iOS. Firefox uses it there as well.
 - There are no extensions, because Firefox for iOS has none.
+- There are no live folders yet.
 - It needs iOS 15, and separate logins for a Space need iOS 17.
 - Hinagi cannot be the default browser until Apple allows it.
 

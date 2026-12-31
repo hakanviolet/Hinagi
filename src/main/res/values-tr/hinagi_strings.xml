@@ -59,6 +59,32 @@
     <!-- Read out by screen readers after the name of a folder. -->
     <string name="hinagi_folder_open">Açık</string>
     <string name="hinagi_folder_closed">Kapalı</string>
+    <!-- A live folder is filled by the feed (RSS or Atom) of a site. -->
+    <string name="hinagi_feed_add">Yeni canlı klasör</string>
+    <!-- Asks what a new live folder is for. -->
+    <string name="hinagi_feed_address">Site, akış veya GitHub deposu</string>
+    <string name="hinagi_feed_address_note">Oradaki yenilikleri gösterir. Sitenin RSS veya Atom akışı olmalı; çoğu haber sitesinde ve blogda vardır.</string>
+    <string name="hinagi_feed_look">Ekle</string>
+    <string name="hinagi_feed_looking">Akış aranıyor…</string>
+    <string name="hinagi_feed_none">Bu adreste akış yok.</string>
+    <string name="hinagi_feed_no_connection">Bu siteye ulaşılamadı.</string>
+    <string name="hinagi_feed_refresh">Şimdi yenile</string>
+    <!-- %1$d is one of 3, 5, 10 and 20. -->
+    <string name="hinagi_feed_count">En yeni %1$d öğe</string>
+    <!-- What was opened from a live folder disappears from it, unless it is to be kept. -->
+    <string name="hinagi_feed_keep_opened">Açtıklarım kalsın</string>
+    <string name="hinagi_feed_hide_opened">Açtıklarım kaybolsun</string>
+    <string name="hinagi_feed_remove">Canlı klasörü kaldır</string>
+    <string name="hinagi_feed_empty">Yeni bir şey yok</string>
+    <string name="hinagi_feed_refreshed">Güncel</string>
+    <string name="hinagi_feed_unreachable">Bu akış okunamadı</string>
+    <!-- Read out by screen readers: how many stories in a live folder, and whether this one, was opened. -->
+    <plurals name="hinagi_feed_unopened">
+        <item quantity="one">%1$d yeni</item>
+        <item quantity="other">%1$d yeni</item>
+    </plurals>
+    <string name="hinagi_feed_new">Yeni</string>
+    <string name="hinagi_feed_opened">Açıldı</string>
     <string name="hinagi_split">Bölünmüş görünümde aç</string>
     <string name="hinagi_duplicate">Çoğalt</string>
     <string name="hinagi_copy_link">Bağlantıyı kopyala</string>

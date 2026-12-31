@@ -8,11 +8,16 @@ import android.os.Looper
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.navigation.NavController
+import app.hinagi.feed.Feeds
+import app.hinagi.feed.Finding
+import app.hinagi.feed.Issue
+import app.hinagi.feed.Story
 import app.hinagi.sidebar.Entry
 import app.hinagi.sidebar.Line
 import app.hinagi.sidebar.Place
 import app.hinagi.sidebar.Slot
 import app.hinagi.space.ArchivedTab
+import app.hinagi.space.Feed
 import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.SavedSpaces
@@ -76,6 +81,7 @@ class SidebarControllerTest {
     private lateinit var controller: SidebarController
     private val storage = mockk<StorageController>(relaxed = true)
     private val updates = mockk<Updates>(relaxed = true)
+    private val feeds = mockk<Feeds>(relaxed = true)
     private val shell = mockk<Shell>(relaxed = true)
     private val clipboard = mockk<ClipboardHandler>(relaxed = true)
     private val closedTabs = mockk<RecentlyClosedTabsStorage>(relaxed = true)
@@ -110,6 +116,7 @@ class SidebarControllerTest {
         every { components.spaces } returns spaces
         every { components.core.store } returns store
         every { components.updates } returns updates
+        every { components.feeds } returns feeds
         every { components.clipboardHandler } returns clipboard
         every { components.core.recentlyClosedTabsStorage } returns lazyOf(closedTabs)
         every { shell.isPrivate } returns false
@@ -401,5 +408,47 @@ class SidebarControllerTest {
             activity.browsingModeManager.mode = BrowsingMode.Private
             navController.navigate(NavGraphDirections.actionGlobalHome(focusOnAddressBar = true))
         }
+    }
+
+    @Test
+    fun `a live folder is named after its feed and filled at once`() {
+        val issue = Issue("Harbour News", emptyList())
+        controller.addLiveFolder("home", Finding.Found("https://harbour.example/feed", issue))
+        controller.addLiveFolder("home", Finding.Found("https://quiet.example/feed", Issue("", emptyList())))
+
+        val (named, nameless) = spaces.current.foldersIn("home")
+        assertEquals("Harbour News", named.name)
+        assertEquals(Feed("https://harbour.example/feed"), named.feed)
+        assertEquals("quiet.example", nameless.name)
+        verify { feeds.fill(named.id, issue) }
+    }
+
+    @Test
+    fun `a story opens in a tab with the logins of the Space, and counts as opened`() {
+        spaces.edit { activate("work") }
+        controller.openStory("news", Story("7", "https://harbour.example/pier", "New pier"))
+
+        assertEquals("https://harbour.example/pier", store.state.selectedTab?.content?.url)
+        assertEquals("hinagi-work", store.state.selectedTab?.contextId)
+        verify { feeds.open("news", "7") }
+        verify { shell.showPage() }
+    }
+
+    @Test
+    fun `a story in Peek opens no tab, and counts as opened`() {
+        controller.peekAtStory("news", Story("7", "https://harbour.example/pier", "New pier"))
+
+        assertTrue(store.state.tabs.isEmpty())
+        verify { feeds.open("news", "7") }
+        verify { shell.peekFromSidebar("https://harbour.example/pier") }
+    }
+
+    @Test
+    fun `what was in a live folder is forgotten with it, or with its Space`() {
+        controller.addLiveFolder("trips", Finding.Found("https://harbour.example/feed", Issue("Harbour", emptyList())))
+        controller.removeFolder(spaces.current.folders.single().id)
+        controller.removeSpace("trips")
+
+        verify(exactly = 2) { feeds.keepOnly(emptyList()) }
     }
 }

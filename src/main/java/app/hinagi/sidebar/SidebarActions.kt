@@ -4,6 +4,9 @@
 
 package app.hinagi.sidebar
 
+import app.hinagi.feed.Story
+import app.hinagi.space.Feed
+
 /** Places the sidebar leads to besides tabs. */
 enum class Place {
     BOOKMARKS,
@@ -98,6 +101,21 @@ interface SidebarActions {
 
     /** Takes a folder away and leaves what was in it pinned. */
     fun removeFolder(folderId: String)
+
+    /** Asks for the address of a feed and adds a live folder with it to a Space. */
+    fun addLiveFolder(spaceId: String)
+
+    /** Changes what a live folder shows. */
+    fun setFeed(folderId: String, feed: Feed)
+
+    /** Asks for what is new in a live folder now. */
+    fun refreshFolder(folderId: String)
+
+    /** Opens a story from a live folder in a tab. */
+    fun openStory(folderId: String, story: Story)
+
+    /** Shows a story from a live folder without opening a tab. */
+    fun peekAtStory(folderId: String, story: Story)
 
     /** Puts [entry] into a folder of its Space, which pins it, or out of the one it is in. */
     fun moveToFolder(entry: Entry, folderId: String?)

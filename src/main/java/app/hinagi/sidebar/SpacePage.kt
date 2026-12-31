@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -45,8 +47,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +78,9 @@ import org.mozilla.fenix.R
 
 /** How far the sites in a folder are from the edge. */
 private val INDENT = 16.dp
+
+/** How many stories a live folder can be for. */
+private val COUNTS = listOf(3, 5, 10, 20)
 private const val PINNED_END = "hinagi:pinned-end"
 private const val TABS_START = "hinagi:tabs-start"
 
@@ -81,7 +88,15 @@ private const val TABS_START = "hinagi:tabs-start"
 @Composable
 internal fun SpacePage(entries: SpaceEntries, spaces: List<Space>, actions: SidebarActions) {
     val folders =
-        remember(entries) { entries.folders.map { FolderLines(it.folder, it.visible.lines(), it.entries.size) } }
+        remember(entries) {
+            entries.folders.map {
+                if (it.folder.feed == null) {
+                    FolderLines(it.folder, it.visible.lines(), it.entries.size)
+                } else {
+                    FolderLines(it.folder, emptyList(), it.stories.count { story -> !story.isOpened }, it.stories)
+                }
+            }
+        }
     val pinned = remember(entries) { entries.pinned.lines() }
     val tabs = remember(entries) { entries.tabs.lines() }
     val byKey = remember(entries) { (folders.flatMap { it.lines } + pinned + tabs).associateBy { it.key } }
@@ -99,6 +114,8 @@ internal fun SpacePage(entries: SpaceEntries, spaces: List<Space>, actions: Side
                             Side.ABOVE.takeIf { folder != null },
                             Side.BELOW.takeIf { key == folders.last().lastKey(lifted) },
                         )
+                    // A live folder is filled by its feed alone.
+                    folder?.isLive == true -> emptyList()
                     folder != null -> listOf(if (folder.lines.isEmpty()) Side.INSIDE else Side.BELOW)
                     key == PINNED_END -> if (pinned.isEmpty()) listOf(Side.ABOVE) else emptyList()
                     key == TABS_START -> if (tabs.isEmpty()) listOf(Side.BELOW) else emptyList()
@@ -140,7 +157,7 @@ internal fun SpacePage(entries: SpaceEntries, spaces: List<Space>, actions: Side
                 spaces = spaces,
                 isPrivate = false,
                 actions = actions,
-                folders = entries.folders.map { it.folder },
+                folders = entries.folders.map { it.folder }.filter { it.feed == null },
                 spaceId = entries.space.id,
             )
         }
@@ -161,6 +178,14 @@ internal fun SpacePage(entries: SpaceEntries, spaces: List<Space>, actions: Side
             }
             // While a folder moves, it is closed.
             if (lift.isMoving && lift.liftedKey == folder.key) return@forEach
+            if (folder.isLive && folder.folder.isOpen) {
+                if (folder.stories.isEmpty()) {
+                    item(key = folder.emptyKey) { LiftedRow(lift, folder.emptyKey) { NothingNew() } }
+                }
+                items(folder.stories, key = folder::keyOf) { story ->
+                    LiftedRow(lift, folder.keyOf(story)) { StoryRow(folder.key, story, actions) }
+                }
+            }
             items(folder.lines, key = { it.key }) { line ->
                 val isFolderLifted = folders.any { it.key == lift.liftedKey }
                 LiftedRow(lift, line.key, startOf = { if (isFolderLifted) 0.dp else INDENT }) {
@@ -179,13 +204,35 @@ internal fun SpacePage(entries: SpaceEntries, spaces: List<Space>, actions: Side
     }
 }
 
-/** @property count How many sites are in the folder, whether they show or not. */
-private class FolderLines(val folder: Folder, val lines: List<Line>, val count: Int) {
+/**
+ * @property count How many sites are in the folder, whether they show or not. In a live folder, how many stories were
+ *   not opened yet.
+ * @property stories What is in a live folder.
+ */
+private class FolderLines(
+    val folder: Folder,
+    val lines: List<Line>,
+    val count: Int,
+    val stories: List<StoryEntry> = emptyList(),
+) {
     val key: String
         get() = folder.id
 
+    val isLive: Boolean
+        get() = folder.feed != null
+
+    /** Key of the row that says there is nothing in a live folder. */
+    val emptyKey = "hinagi:empty:$key"
+
+    fun keyOf(entry: StoryEntry) = "hinagi:story:$key:${entry.story.id}"
+
     /** The last row there is of this folder while the one with the key [lifted] moves. */
-    fun lastKey(lifted: Any) = if (key == lifted) key else lines.lastOrNull()?.key ?: key
+    fun lastKey(lifted: Any) =
+        when {
+            key == lifted -> key
+            isLive && folder.isOpen -> stories.lastOrNull()?.let(::keyOf) ?: emptyKey
+            else -> lines.lastOrNull()?.key ?: key
+        }
 }
 
 /** Private tabs belong to no Space and leave no pins behind, so all there is to them is a list. */
@@ -314,6 +361,7 @@ private fun FolderRow(folder: FolderLines, actions: SidebarActions, onMenu: () -
     val turn by animateFloatAsState(if (isOpen) 0f else -90f, label = "folder")
     val menuLabel = stringResource(R.string.hinagi_entry_menu)
     val state = stringResource(if (isOpen) R.string.hinagi_folder_open else R.string.hinagi_folder_closed)
+    val unopened = pluralStringResource(R.plurals.hinagi_feed_unopened, folder.count, folder.count)
     Row(
         modifier =
             Modifier.padding(vertical = 1.dp)
@@ -332,15 +380,24 @@ private fun FolderRow(folder: FolderLines, actions: SidebarActions, onMenu: () -
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            painter = painterResource(iconsR.drawable.mozac_ic_folder_24),
+            painter =
+                painterResource(
+                    if (folder.isLive) iconsR.drawable.mozac_ic_newsfeed_24 else iconsR.drawable.mozac_ic_folder_24
+                ),
             contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = look.ink,
         )
         Spacer(Modifier.width(10.dp))
         RowTitle(folder.folder.name, Modifier.weight(1f))
-        if (!isOpen && folder.count > 0) {
-            Text(folder.count.toString(), Modifier.padding(start = 6.dp), look.inkMuted, style = Type.label)
+        if ((!isOpen || folder.isLive) && folder.count > 0) {
+            Text(
+                text = folder.count.toString(),
+                modifier =
+                    Modifier.padding(start = 6.dp).semantics { if (folder.isLive) contentDescription = unopened },
+                color = look.inkMuted,
+                style = Type.label,
+            )
         }
         Icon(
             painter = painterResource(iconsR.drawable.mozac_ic_chevron_down_20),
@@ -357,15 +414,94 @@ private fun FolderRow(folder: FolderLines, actions: SidebarActions, onMenu: () -
 
 @Composable
 private fun FolderMenu(folder: Folder, isOpen: Boolean, onDismiss: () -> Unit, actions: SidebarActions) {
+    var isCounting by remember(isOpen) { mutableStateOf(false) }
+    val feed = folder.feed
     PanelMenu(isOpen, onDismiss) {
+        if (feed != null && isCounting) {
+            COUNTS.forEach { count ->
+                MenuRow(
+                    stringResource(R.string.hinagi_feed_count, count),
+                    iconsR.drawable.mozac_ic_checkmark_24.takeIf { count == feed.count },
+                ) {
+                    onDismiss()
+                    actions.setFeed(folder.id, feed.copy(count = count))
+                }
+            }
+            return@PanelMenu
+        }
+        if (feed != null) {
+            MenuRow(stringResource(R.string.hinagi_feed_refresh), iconsR.drawable.mozac_ic_arrow_clockwise_24) {
+                onDismiss()
+                actions.refreshFolder(folder.id)
+            }
+            MenuRow(
+                stringResource(R.string.hinagi_feed_count, feed.count),
+                iconsR.drawable.mozac_ic_reading_list_24,
+            ) {
+                isCounting = true
+            }
+            MenuRow(
+                stringResource(if (feed.keepsOpened) R.string.hinagi_feed_hide_opened else R.string.hinagi_feed_keep_opened),
+                iconsR.drawable.mozac_ic_checkmark_24,
+            ) {
+                onDismiss()
+                actions.setFeed(folder.id, feed.copy(keepsOpened = !feed.keepsOpened))
+            }
+        }
         MenuRow(stringResource(R.string.hinagi_rename), iconsR.drawable.mozac_ic_edit_24) {
             onDismiss()
             actions.renameFolder(folder.id)
         }
-        MenuRow(stringResource(R.string.hinagi_folder_remove), iconsR.drawable.mozac_ic_delete_24) {
+        MenuRow(
+            stringResource(if (feed == null) R.string.hinagi_folder_remove else R.string.hinagi_feed_remove),
+            iconsR.drawable.mozac_ic_delete_24,
+        ) {
             onDismiss()
             actions.removeFolder(folder.id)
         }
+    }
+}
+
+/** A story in a live folder. A tap opens it, a long press shows it in Peek. */
+@Composable
+private fun StoryRow(folderId: String, entry: StoryEntry, actions: SidebarActions) {
+    val look = LocalLook.current
+    val state = stringResource(if (entry.isOpened) R.string.hinagi_feed_opened else R.string.hinagi_feed_new)
+    Row(
+        modifier =
+            Modifier.padding(start = INDENT, top = 1.dp, bottom = 1.dp)
+                .fillMaxWidth()
+                .heightIn(min = 42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = stringResource(R.string.hinagi_peek),
+                    onLongClick = { actions.peekAtStory(folderId, entry.story) },
+                    onClick = { actions.openStory(folderId, entry.story) },
+                )
+                .semantics { stateDescription = state }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(6.dp).background(if (entry.isOpened) Color.Transparent else look.accent, CircleShape)
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        // One line is hardly enough for a headline.
+        RowTitle(entry.story.title, Modifier.weight(1f), isFaint = entry.isOpened, lines = 2)
+    }
+}
+
+/** Stands in a live folder that has nothing to show. */
+@Composable
+private fun NothingNew() {
+    Box(
+        Modifier.padding(start = INDENT).fillMaxWidth().height(42.dp).padding(start = 40.dp, end = 10.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        RowTitle(stringResource(R.string.hinagi_feed_empty), isFaint = true)
     }
 }
 
@@ -577,6 +713,10 @@ internal fun SpaceMenu(
             MenuRow(stringResource(R.string.hinagi_folder_new), iconsR.drawable.mozac_ic_folder_add_24) {
                 onDismiss()
                 actions.addFolder(space.id)
+            }
+            MenuRow(stringResource(R.string.hinagi_feed_add), iconsR.drawable.mozac_ic_newsfeed_24) {
+                onDismiss()
+                actions.addLiveFolder(space.id)
             }
         }
         MenuRow(stringResource(R.string.hinagi_window_new), R.drawable.hinagi_ic_window_24) {

@@ -60,6 +60,32 @@
     <!-- Read out by screen readers after the name of a folder. -->
     <string name="hinagi_folder_open">Open</string>
     <string name="hinagi_folder_closed">Closed</string>
+    <!-- A live folder is filled by the feed (RSS or Atom) of a site. -->
+    <string name="hinagi_feed_add">New live folder</string>
+    <!-- Asks what a new live folder is for. -->
+    <string name="hinagi_feed_address">Site, feed or GitHub repository</string>
+    <string name="hinagi_feed_address_note">Shows what is new there. A site needs an RSS or Atom feed, as most news sites and blogs have.</string>
+    <string name="hinagi_feed_look">Add</string>
+    <string name="hinagi_feed_looking">Looking for a feed…</string>
+    <string name="hinagi_feed_none">There is no feed at this address.</string>
+    <string name="hinagi_feed_no_connection">This site could not be reached.</string>
+    <string name="hinagi_feed_refresh">Refresh now</string>
+    <!-- %1$d is one of 3, 5, 10 and 20. -->
+    <string name="hinagi_feed_count">Newest %1$d</string>
+    <!-- What was opened from a live folder disappears from it, unless it is to be kept. -->
+    <string name="hinagi_feed_keep_opened">Keep what I opened</string>
+    <string name="hinagi_feed_hide_opened">Hide what I opened</string>
+    <string name="hinagi_feed_remove">Remove live folder</string>
+    <string name="hinagi_feed_empty">Nothing new</string>
+    <string name="hinagi_feed_refreshed">Up to date</string>
+    <string name="hinagi_feed_unreachable">This feed could not be read</string>
+    <!-- Read out by screen readers: how many stories in a live folder, and whether this one, was opened. -->
+    <plurals name="hinagi_feed_unopened">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <string name="hinagi_feed_new">New</string>
+    <string name="hinagi_feed_opened">Opened</string>
     <string name="hinagi_split">Open in split view</string>
     <string name="hinagi_duplicate">Duplicate</string>
     <string name="hinagi_copy_link">Copy link</string>

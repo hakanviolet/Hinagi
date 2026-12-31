@@ -31,14 +31,28 @@ data class Space(
         get() = if (ownLogins) jar else null
 }
 
-/** Holds some of the sites that are pinned in a Space. Folders stand above the sites that are in none. */
+/**
+ * Holds some of the sites that are pinned in a Space. Folders stand above the sites that are in none.
+ *
+ * @property feed What fills the folder by itself. No site can be put into such a live folder.
+ */
 @Serializable
 data class Folder(
     val name: String,
     val spaceId: String,
     val isOpen: Boolean = true,
     val id: String = UUID.randomUUID().toString(),
+    val feed: Feed? = null,
 )
+
+/**
+ * Where a live folder gets what is in it.
+ *
+ * @property url An RSS or Atom feed.
+ * @property count How many of the newest stories the folder is for.
+ * @property keepsOpened Whether a story stays in the folder once it was opened.
+ */
+@Serializable data class Feed(val url: String, val count: Int = 5, val keepsOpened: Boolean = false)
 
 /**
  * A site that keeps its place in the sidebar whether it is open or not.
@@ -210,6 +224,7 @@ data class Layout(
         val pin = pins.firstOrNull { it.id == pinId } ?: return this
         val folder = folder(folderId)
         if (folder == null && folderId != null) return this
+        if (folder?.feed != null) return this
         val moved = pin.copy(spaceId = folder?.spaceId ?: pin.spaceId, folderId = folderId)
         val rest = pins - pin
         return copy(pins = if (first) listOf(moved) + rest else rest + moved)

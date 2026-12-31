@@ -4,6 +4,9 @@
 
 package app.hinagi.sidebar
 
+import app.hinagi.feed.Shelf
+import app.hinagi.feed.Story
+import app.hinagi.space.Feed
 import app.hinagi.space.Folder
 import app.hinagi.space.Layout
 import app.hinagi.space.Space
@@ -52,7 +55,8 @@ class SidebarModelTest {
         isPrivate: Boolean = false,
         isPageVisible: Boolean = true,
         splits: List<Split> = emptyList(),
-    ) = SidebarModel.of(state, layout, isPrivate, isPageVisible, splits)
+        shelves: Map<String, Shelf> = emptyMap(),
+    ) = SidebarModel.of(state, layout, isPrivate, isPageVisible, splits, shelves)
 
     @Test
     fun `any other page can join the one on screen`() {
@@ -276,5 +280,20 @@ class SidebarModelTest {
         assertEquals("radio", media(radio, secret)?.entry?.tabId)
         assertEquals("secret", media(radio, secret, isPrivate = true)?.entry?.tabId)
         assertNull(media(secret))
+    }
+
+    @Test
+    fun `a live folder shows what is new, and what was opened only if asked to`() {
+        fun stories(feed: Feed?): List<StoryEntry> {
+            val folder = Folder("News", "home", id = "news", feed = feed)
+            val stories = listOf("a", "b", "c").map { Story(it, "https://news.example/$it", it) }
+            val shelves = mapOf("news" to Shelf(stories, opened = setOf("a")))
+            return model(layout = layout.addFolder(folder), shelves = shelves).spaces[0].folders.single().stories
+        }
+        val feed = Feed("https://news.example/feed", count = 2)
+
+        assertEquals(listOf("b"), stories(feed).map { it.story.id })
+        assertEquals(listOf(true, false), stories(feed.copy(keepsOpened = true)).map { it.isOpened })
+        assertTrue(stories(null).isEmpty())
     }
 }

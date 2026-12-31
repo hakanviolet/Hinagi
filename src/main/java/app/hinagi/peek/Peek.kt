@@ -45,14 +45,14 @@ interface PeekHost {
  *
  * The page has a session of its own but no tab. It is gone when the peek is, unless it turns out to be worth keeping.
  *
- * @param parentId The tab with the link.
+ * @param parentId The tab with the link, or null if the link is not on a page.
  * @param query What was searched for, if [url] is the page with the results.
  */
 @Stable
 class Peek(
     private val engine: Engine,
     url: String,
-    val parentId: String,
+    val parentId: String?,
     val isPrivate: Boolean,
     val contextId: String?,
     private val host: PeekHost,
@@ -268,4 +268,4 @@ private val PromptRequest.isFormControl: Boolean
             else -> false
         }
 
-private fun String.isWebAddress() = startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
+internal fun String.isWebAddress() = startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)

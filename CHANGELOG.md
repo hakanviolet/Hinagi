@@ -1,5 +1,9 @@
 # What is new in Hinagi
 
+## 0.1.13
+
+- Live folders fill themselves with what is new on a site. Choose *New live folder* in the menu of a Space and enter the address of a site, a feed or a repository on GitHub. A tap opens a story, a long press shows it in Peek, and the number next to the folder says how many are new. Press and hold the folder to choose how many stories it shows and whether the ones you opened stay.
+
 ## 0.1.12
 
 - *Search* in the menu of selected text shows the results in Peek, over the page you are reading. Push the card up to keep them as a tab.

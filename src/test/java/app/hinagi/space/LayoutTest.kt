@@ -240,6 +240,8 @@ class LayoutTest {
         assertEquals(listOf("loose", "paper", "radio", "soup", "lost"), filed.putInside("news", "loose", first = true).pinned())
         assertEquals(listOf("radio", "soup", "loose", "lost", "paper"), filed.putInside(null, "paper").pinned())
         assertSame(filed, filed.putInside("gone", "loose"))
+        val live = filed.updateFolder("news") { it.copy(feed = Feed("https://news.example/feed")) }
+        assertSame(live, live.putInside("news", "loose"))
     }
 
     @Test

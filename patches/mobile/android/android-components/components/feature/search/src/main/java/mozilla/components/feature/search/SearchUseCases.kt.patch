@@ -1,0 +1,28 @@
+diff --git a/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/SearchUseCases.kt b/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/SearchUseCases.kt
+index 88162299..5b25f41b 100644
+--- a/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/SearchUseCases.kt
++++ b/mobile/android/android-components/components/feature/search/src/main/java/mozilla/components/feature/search/SearchUseCases.kt
+@@ -88,6 +88,7 @@ class SearchUseCases(
+                     tabsUseCases.addTab(
+                         url = searchUrl,
+                         flags = flags,
++                        searchTerms = searchTerms,
+                         isSearch = true,
+                         searchEngineName = searchEngine?.name,
+                         additionalHeaders = additionalHeaders,
+@@ -110,6 +111,7 @@ class SearchUseCases(
+                         // If the tab with the provided id was not found then create a new tab
+                         tabsUseCases.addTab(
+                             url = searchUrl,
++                            searchTerms = searchTerms,
+                             isSearch = true,
+                             searchEngineName = searchEngine?.name,
+                             flags = flags,
+@@ -182,6 +184,7 @@ class SearchUseCases(
+                     source = source,
+                     selectTab = selected,
+                     private = isPrivate,
++                    searchTerms = searchTerms,
+                     isSearch = true,
+                     additionalHeaders = additionalHeaders,
+                 )

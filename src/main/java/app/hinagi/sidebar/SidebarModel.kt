@@ -31,6 +31,7 @@ import mozilla.components.concept.engine.mediasession.MediaSession.PlaybackState
  * @property isAway Whether a pinned site was navigated away from the address it is pinned at.
  * @property folderId The folder a pinned site is in, if any.
  * @property partner The page it shares the screen with whenever one of them is opened.
+ * @property isSiteAtHome Whether its site always opens in the Space it is in. Null where that is no choice.
  */
 @Immutable
 data class Entry(
@@ -48,6 +49,7 @@ data class Entry(
     val split: SplitChoice? = null,
     val folderId: String? = null,
     val partner: Partner? = null,
+    val isSiteAtHome: Boolean? = null,
 ) {
     /** Whether it is on screen next to the selected tab. */
     val isBeside: Boolean
@@ -214,9 +216,16 @@ data class SidebarModel(
                     else -> SplitChoice.OPEN
                 }
 
+            /** With a single Space there is nothing to choose from. */
+            fun isSiteAtHome(url: String, spaceId: String?): Boolean? {
+                if (spaceId == null || layout.spaces.size == 1 || siteOf(url) == null) return null
+                return layout.spaceFor(url)?.id == spaceId
+            }
+
             fun entry(tab: TabSessionState): Entry {
                 val partner = partnerOf(tab.id)
                 return tab.toEntry(selected, splitChoice(tab.id, partner), partner)
+                    .copy(isSiteAtHome = isSiteAtHome(tab.content.url, layout.homes[tab.id]))
             }
 
             fun entry(pin: Pin): Entry {
@@ -237,6 +246,7 @@ data class SidebarModel(
                     split = splitChoice(tab?.id, partner),
                     folderId = pin.folderId,
                     partner = partner,
+                    isSiteAtHome = isSiteAtHome(tab?.content?.url ?: pin.url, pin.spaceId),
                 )
             }
 

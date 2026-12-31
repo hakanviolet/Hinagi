@@ -16,7 +16,7 @@ It is not a product of Mozilla or of the Zen Browser project, and it is not affi
 
 - **Sidebar.** Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom. Swipe sideways on that bar to go to the next tab of the Space. On a tablet it stays next to the page, unless compact mode hides it. The address, its buttons and Essentials can move below the tabs, within reach of your thumb, and the whole sidebar to the right.
 - **Media.** What plays in another tab gets a card in the sidebar, with buttons for it. A tap on the speaker next to a tab mutes it.
-- **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.
+- **Spaces.** Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like. A site can always open in the same one, also from a link in another app.
 - **Essentials.** Sites that show up in every Space.
 - **Folders.** They keep pinned sites together. A closed folder still shows the page that is on screen.
 - **Live folders.** They fill themselves with the newest stories of a site, or the versions of a repository on GitHub. Hinagi finds the RSS or Atom feed from the address, and asks it for news every half hour at most, without cookies and only while the sidebar is open. Feeds behind a login do not work.

@@ -1,0 +1,29 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt
+index 0cb787fd..195f5ef9 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/usecases/FenixBrowserUseCases.kt
+@@ -27,6 +27,7 @@ import org.mozilla.fenix.components.AppStore
+  * @param searchUseCases [SearchUseCases] used for performing a search.
+  * @param homepageTitle The title of the new homepage tab.
+  * @param profiler [Profiler] used to add profiler markers.
++ * @param leadsAway Whether a URL needs a tab of its own, because it does not belong where the selected one is.
+  */
+ class FenixBrowserUseCases(
+     private val appStore: AppStore,
+@@ -35,6 +36,7 @@ class FenixBrowserUseCases(
+     private val searchUseCases: SearchUseCases,
+     private val homepageTitle: String,
+     private val profiler: Profiler?,
++    private val leadsAway: (url: String) -> Boolean = { false },
+ ) {
+     /**
+      * Loads a URL or performs a search depending on the value of [searchTermOrURL].
+@@ -70,7 +72,7 @@ class FenixBrowserUseCases(
+         val isNavigation = !forceSearch && searchTermOrURL.isUrl()
+         if (searchEngine == null || isNavigation) {
+             val url = if (isNavigation) searchTermOrURL.toNormalizedUrl() else searchTermOrURL
+-            if (newTab) {
++            if (newTab || leadsAway(url)) {
+                 tabsUseCases.addTab.invoke(
+                     url = url,
+                     flags = flags,

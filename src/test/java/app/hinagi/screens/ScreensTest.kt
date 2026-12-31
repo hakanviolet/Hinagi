@@ -37,6 +37,8 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
@@ -430,10 +432,10 @@ class ScreensTest {
         sidebar("sidebar-trip-light", Look(trip.field, isDark = false), model(2, isPageVisible = false))
 
     @Composable
-    private fun Editor(backdrop: Backdrop, space: Space) {
+    private fun Editor(backdrop: Backdrop, space: Space, sites: List<String> = emptyList()) {
         Page(backdrop)
         FloatingPanel(PaddingValues(top = STATUS_BAR, bottom = GESTURE_BAR), {}, scrim = 0.1f) {
-            SpaceEditor(space, {}, {})
+            SpaceEditor(space, {}, {}, sites = sites)
         }
     }
 
@@ -441,6 +443,15 @@ class ScreensTest {
     fun editor() {
         compose.stage(Look(personal.field, isDark = false)) { Editor(it, personal) }
         compose.shoot("editor-light")
+    }
+
+    @Test
+    @Config(qualifiers = "tr-rTR-w412dp-h892dp-port-xhdpi")
+    fun `editor of a Space with sites`() {
+        val sites = listOf("harbour.example", "kitchen.example")
+        compose.stage(Look(work.field, isDark = true)) { Editor(it, work, sites) }
+        compose.onNodeWithText("kitchen.example").performScrollTo()
+        compose.shoot("editor-sites-dark")
     }
 
     @Composable

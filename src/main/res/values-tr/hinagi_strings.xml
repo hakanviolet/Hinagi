@@ -50,6 +50,9 @@
     <string name="hinagi_essential_add">Essentials\'a ekle</string>
     <string name="hinagi_essential_remove">Essentials\'tan çıkar</string>
     <string name="hinagi_move_to_space">Alana taşı</string>
+    <!-- Ties the site of a tab to the Space it is in, so that links from other apps lead there. The second one undoes it. -->
+    <string name="hinagi_site_keep">Bu siteyi hep burada aç</string>
+    <string name="hinagi_site_release">Artık hep burada açma</string>
     <string name="hinagi_rename">Yeniden adlandır</string>
     <!-- Folders hold pinned sites. -->
     <string name="hinagi_folder_new">Yeni klasör</string>
@@ -124,6 +127,11 @@
     <string name="hinagi_editor_texture">Doku</string>
     <string name="hinagi_editor_logins">Ayrı oturumlar</string>
     <string name="hinagi_editor_logins_note">Bundan sonra burada açılan siteler, çerezlerini diğer alanlarla paylaşmaz.</string>
+    <!-- The sites that are tied to the Space. -->
+    <string name="hinagi_editor_sites">Hep burada açılanlar</string>
+    <string name="hinagi_editor_sites_note">Başka uygulamalardaki bağlantılar ve yazılan adresler, hangi alanda olursanız olun burada açılır.</string>
+    <!-- Read out by screen readers. %1$s is the name of a site, such as "example.com". -->
+    <string name="hinagi_editor_site_remove">%1$s sitesini çıkar</string>
     <string name="hinagi_editor_done">Bitti</string>
     <string name="hinagi_texture_none">Yok</string>
     <string name="hinagi_texture_grain">Kum</string>

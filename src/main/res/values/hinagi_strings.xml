@@ -51,6 +51,9 @@
     <string name="hinagi_essential_add">Add to Essentials</string>
     <string name="hinagi_essential_remove">Remove from Essentials</string>
     <string name="hinagi_move_to_space">Move to Space</string>
+    <!-- Ties the site of a tab to the Space it is in, so that links from other apps lead there. The second one undoes it. -->
+    <string name="hinagi_site_keep">Always open this site here</string>
+    <string name="hinagi_site_release">Stop always opening it here</string>
     <string name="hinagi_rename">Rename</string>
     <!-- Folders hold pinned sites. -->
     <string name="hinagi_folder_new">New folder</string>
@@ -125,6 +128,11 @@
     <string name="hinagi_editor_texture">Texture</string>
     <string name="hinagi_editor_logins">Separate logins</string>
     <string name="hinagi_editor_logins_note">Sites opened here from now on do not share cookies with other Spaces.</string>
+    <!-- The sites that are tied to the Space. -->
+    <string name="hinagi_editor_sites">Always open here</string>
+    <string name="hinagi_editor_sites_note">Links from other apps and addresses you enter lead here, whichever Space is in front.</string>
+    <!-- Read out by screen readers. %1$s is the name of a site, such as "example.com". -->
+    <string name="hinagi_editor_site_remove">Remove %1$s</string>
     <string name="hinagi_editor_done">Done</string>
     <string name="hinagi_texture_none">None</string>
     <string name="hinagi_texture_grain">Grain</string>

@@ -579,7 +579,13 @@ class Shell(private val activity: HomeActivity, private val navController: NavCo
         BackHandler(onBack = close)
         val space = layout.space(spaceId) ?: return
         FloatingPanel(metrics.padding, close, scrim = 0.1f) {
-            SpaceEditor(space, { changed -> spaces.edit { updateSpace(spaceId) { changed } } }, close)
+            SpaceEditor(
+                space = space,
+                onChange = { changed -> spaces.edit { updateSpace(spaceId) { changed } } },
+                onDone = close,
+                sites = layout.sitesOf(spaceId),
+                onReleaseSite = { host -> spaces.edit { copy(sites = sites - host) } },
+            )
         }
     }
 

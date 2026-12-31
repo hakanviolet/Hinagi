@@ -62,9 +62,11 @@ import app.hinagi.space.Symbol
 import app.hinagi.ui.DoneButton
 import app.hinagi.ui.IconPebble
 import app.hinagi.ui.LocalLook
+import app.hinagi.ui.LocalSiteIcon
 import app.hinagi.ui.SpaceSymbol
 import app.hinagi.ui.Toggle
 import app.hinagi.ui.Type
+import app.hinagi.ui.shortening
 import java.text.BreakIterator
 import kotlin.random.Random
 import mozilla.components.ui.icons.R as iconsR
@@ -72,9 +74,18 @@ import org.mozilla.fenix.R
 
 /**
  * Name, symbol and colours of a Space. There is nothing to confirm: every change shows on the whole browser at once.
+ *
+ * @param sites The hosts that always open in this Space.
  */
 @Composable
-fun SpaceEditor(space: Space, onChange: (Space) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun SpaceEditor(
+    space: Space,
+    onChange: (Space) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    sites: List<String> = emptyList(),
+    onReleaseSite: (String) -> Unit = {},
+) {
     val look = LocalLook.current
     Column(modifier) {
         Row(
@@ -94,6 +105,7 @@ fun SpaceEditor(space: Space, onChange: (Space) -> Unit, onDone: () -> Unit, mod
             Colors(space.field) { onChange(space.copy(field = it)) }
             Textures(space.field) { onChange(space.copy(field = it)) }
             Logins(space.ownLogins) { onChange(space.copy(ownLogins = it)) }
+            if (sites.isNotEmpty()) Sites(sites, onReleaseSite)
         }
     }
 }
@@ -317,6 +329,43 @@ private fun Logins(isOn: Boolean, onChange: (Boolean) -> Unit) {
             Text(stringResource(R.string.hinagi_editor_logins_note), color = look.onPanelMuted, style = Type.label)
         }
         Toggle(isOn)
+    }
+}
+
+/** They are added in the menu of a tab, where the site is at hand. */
+@Composable
+private fun Sites(sites: List<String>, onRelease: (String) -> Unit) {
+    val look = LocalLook.current
+    Column {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
+            Text(stringResource(R.string.hinagi_editor_sites), color = look.onPanel, style = Type.row)
+            Text(stringResource(R.string.hinagi_editor_sites_note), color = look.onPanelMuted, style = Type.label)
+        }
+        sites.forEach { host ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LocalSiteIcon.current("https://$host", 20.dp, false)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = host,
+                    modifier = Modifier.weight(1f),
+                    color = look.onPanel,
+                    style = Type.row,
+                    maxLines = 1,
+                    overflow = shortening(isSite = true),
+                )
+                IconPebble(
+                    icon = iconsR.drawable.mozac_ic_cross_20,
+                    label = stringResource(R.string.hinagi_editor_site_remove, host),
+                    iconSize = 16.dp,
+                    tint = look.onPanelMuted,
+                ) {
+                    onRelease(host)
+                }
+            }
+        }
     }
 }
 

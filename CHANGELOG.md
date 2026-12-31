@@ -1,5 +1,9 @@
 # What is new in Hinagi
 
+## 0.1.14
+
+- A site can always open in the same Space. Choose *Always open this site here* in the menu of a tab. Links from other apps and addresses you enter then lead there, whichever Space is in front, and use the logins of that Space. Links on a page stay in the Space you are in. The Space editor lists these sites, and lets go of them.
+
 ## 0.1.13
 
 - Live folders fill themselves with what is new on a site. Choose *New live folder* in the menu of a Space and enter the address of a site, a feed or a repository on GitHub. A tap opens a story, a long press shows it in Peek, and the number next to the folder says how many are new. Press and hold the folder to choose how many stories it shows and whether the ones you opened stay.

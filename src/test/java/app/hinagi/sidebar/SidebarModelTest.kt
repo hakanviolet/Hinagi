@@ -296,4 +296,18 @@ class SidebarModelTest {
         assertEquals(listOf(true, false), stories(feed.copy(keepsOpened = true)).map { it.isOpened })
         assertTrue(stories(null).isEmpty())
     }
+
+    @Test
+    fun `an entry knows whether its site is at home`() {
+        val layout = layout.pin("old", "https://old.example", "Old", essential = false).openSiteIn("work", "https://doc.example")
+        val model = model(layout = layout.openSiteIn("home", "https://old.example").openSiteIn("work", "https://new.example"))
+
+        assertEquals(true, model.spaces[0].pinned.single().isSiteAtHome)
+        assertEquals(false, model.spaces[0].tabs.single().isSiteAtHome)
+        assertEquals(true, model.spaces[1].tabs.single().isSiteAtHome)
+        // These are in no Space, or in all of them.
+        assertNull(model.essentials.single().isSiteAtHome)
+        assertNull(model(isPrivate = true).privateTabs.single().isSiteAtHome)
+        assertNull(model(layout = layout.removeSpace("work")).spaces[0].tabs.single().isSiteAtHome)
+    }
 }

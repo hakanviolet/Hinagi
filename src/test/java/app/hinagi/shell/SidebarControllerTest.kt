@@ -302,6 +302,27 @@ class SidebarControllerTest {
     }
 
     @Test
+    fun `what is opened from the archive or a live folder stays in the Space, even if its site is at home elsewhere`() {
+        val archived = ArchivedTab("https://a.example/page", "a", "home", seenAt = 1)
+        spaces.edit { openSiteIn("work", "https://a.example").putAway(listOf(archived)) }
+        controller.reopen(archived)
+        controller.openStory("news", Story("7", "https://a.example/pier", "New pier"))
+
+        assertEquals(listOf("home", "home"), store.state.tabs.map { spaces.current.homeOf(it.id) })
+        assertEquals(listOf(null, null), store.state.tabs.map { it.contextId })
+    }
+
+    @Test
+    fun `a site is tied to a Space and let go again`() {
+        val entry = open("a")
+        controller.openSiteIn("work", entry)
+        assertEquals(mapOf("a.example" to "work"), spaces.current.sites)
+
+        controller.openSiteIn(null, entry)
+        assertTrue(spaces.current.sites.isEmpty())
+    }
+
+    @Test
     fun `the archive opens on top of the page`() {
         controller.visit(Place.ARCHIVE)
 

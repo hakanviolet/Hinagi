@@ -124,7 +124,8 @@ layout['pins'] = [
     pin('Swift', 'https://www.swift.org', home, 'reading'),
     pin('WebKit', 'https://webkit.org', home, 'reading'),
     pin('OpenStreetMap', 'https://www.openstreetmap.org', home, 'holidays'),
-]"
+]
+layout['sites'] = {'example.org': home, 'github.com': other}"
 
 if [[ $device == iPad* ]]; then
     again

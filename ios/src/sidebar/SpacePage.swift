@@ -49,7 +49,7 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         table.register(NameCell.self, forCellReuseIdentifier: NameCell.name)
         table.register(BorderCell.self, forCellReuseIdentifier: BorderCell.name)
         table.register(FolderCell.self, forCellReuseIdentifier: FolderCell.name)
-        table.register(StoryCell.self, forCellReuseIdentifier: StoryCell.name)
+        table.register(NewsCell.self, forCellReuseIdentifier: NewsCell.name)
         table.register(NothingNewCell.self, forCellReuseIdentifier: NothingNewCell.name)
         table.register(NewTabCell.self, forCellReuseIdentifier: NewTabCell.name)
         table.delegate = self
@@ -118,7 +118,7 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         case .newTab: NewTabCell.name
         case .folder: FolderCell.name
         case .line: EntriesCell.name
-        case .story: StoryCell.name
+        case .story: NewsCell.name
         case .nothingNew: NothingNewCell.name
         }
         let cell = table.dequeueReusableCell(withIdentifier: name) ?? UITableViewCell()
@@ -144,7 +144,7 @@ final class SpacePage: UIView, UITableViewDelegate, UITableViewDragDelegate, UIT
         case (let cell as EntriesCell, .line(let key, _)):
             guard let line = entries.lines.first(where: { $0.key == key }) else { return }
             cell.show(line, scheme: scheme, sidebar: sidebar)
-        case (let cell as StoryCell, .story):
+        case (let cell as NewsCell, .story):
             guard let entry = story(item) else { return }
             cell.show(entry, scheme: scheme, sidebar: sidebar)
         case (let cell as NothingNewCell, .nothingNew):
@@ -439,7 +439,7 @@ private final class FolderCell: SidebarCell {
 }
 
 /// Something new in a live folder. A tap opens it, a long press shows it above the page.
-private final class StoryCell: SidebarCell {
+private final class NewsCell: SidebarCell {
     private static let dotSize: CGFloat = 6
 
     private let card = UIView()

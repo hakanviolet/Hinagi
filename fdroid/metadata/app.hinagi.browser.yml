@@ -1,0 +1,15 @@
+Name: Hinagi
+Categories:
+  - Internet
+License: MPL-2.0
+AuthorName: hakanviolet
+WebSite: https://hakanviolet.github.io/Hinagi/
+SourceCode: https://github.com/hakanviolet/Hinagi
+IssueTracker: https://github.com/hakanviolet/Hinagi/issues
+Changelog: https://github.com/hakanviolet/Hinagi/blob/main/CHANGELOG.md
+AntiFeatures:
+  NonFreeComp:
+    en-US: Firefox uses libraries from Google (Play Services, Firebase, Play Integrity) and from Adjust.
+    tr: Firefox, Google'ın (Play Services, Firebase, Play Integrity) ve Adjust'ın kitaplıklarını kullanır.
+# The certificate of Hinagi's own key. Nothing else gets into the repository.
+AllowedAPKSigningKeys: 113bf0bbcb9dc2232e544a55157927d568ac777c1c0b6369efec35a7e7762137

@@ -1,0 +1,4 @@
+# F-Droid has no word of its own for this, because its main repository takes no such apps.
+NonFreeComp:
+  name: Non-free components
+  description: This app contains libraries that are not free software.

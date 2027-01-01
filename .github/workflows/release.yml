@@ -104,3 +104,15 @@ jobs:
           fi
           (cd build && sha256sum *.apk > SHA256SUMS)
           gh release create "v$VERSION" build/*.apk build/SHA256SUMS --target "$GITHUB_SHA" --title "Hinagi $VERSION" --notes-file notes.md
+
+  # F-Droid gets the new version from there.
+  website:
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/website.yml
+    secrets:
+      FDROID_KEY: ${{ secrets.FDROID_KEY }}
+      FDROID_PASSWORD: ${{ secrets.FDROID_PASSWORD }}

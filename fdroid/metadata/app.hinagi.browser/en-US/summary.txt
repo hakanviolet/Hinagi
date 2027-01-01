@@ -1,0 +1,1 @@
+A browser with a sidebar, Spaces, Peek and split view

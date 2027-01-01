@@ -1,0 +1,14 @@
+Hinagi is an independent fork of Firefox for Android, with a layout inspired by Zen Browser.
+
+<ul>
+<li><b>Sidebar.</b> Tabs live in a vertical list. On a phone it opens when you swipe up from the bar at the bottom, on a tablet it stays next to the page.</li>
+<li><b>Spaces.</b> Each has its own tabs, pinned sites, symbol and colours, and separate logins if you like.</li>
+<li><b>Peek.</b> Hold a link to see the page on a card, without opening a tab.</li>
+<li><b>Split view.</b> Two pages on the screen at once.</li>
+<li><b>Live folders.</b> They fill themselves with the newest stories of a site.</li>
+<li>From Firefox: extensions, tracking protection, private tabs, passwords, bookmarks, reader view, translation, sync.</li>
+</ul>
+
+The version number you see here is that of Firefox. Hinagi has one of its own, which stands with what is new.
+
+Hinagi is not a product of Mozilla or of the Zen Browser project, and it is not affiliated with either.

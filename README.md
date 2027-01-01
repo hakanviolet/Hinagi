@@ -47,6 +47,15 @@ The app does not update itself, but the sidebar says when a new version is out. 
 
 If you already installed Hinagi from Releases, you can add it the same way and keep your tabs and Spaces. You can then turn off Hinagi's own notice about new versions.
 
+### With F-Droid
+
+Hinagi has a repository of its own for [F-Droid](https://f-droid.org). F-Droid's main one does not have it, because Firefox uses some libraries from Google that are not free software.
+
+1. On the phone, open [the page of the repository](https://hakanviolet.github.io/Hinagi/fdroid/repo/) and tap the address. Or choose *Settings → Repositories → +* in F-Droid and enter `https://hakanviolet.github.io/Hinagi/fdroid/repo`.
+2. Add the repository and install Hinagi from it.
+
+The package is the one from Releases, so here as well you keep your tabs and Spaces. The version F-Droid shows is that of Firefox. Hinagi's own stands with what is new.
+
 ## iPhone and iPad
 
 The version for iOS is a fork of Firefox for iOS. It has the sidebar, Spaces, Essentials, folders, live folders, Peek, split view, the Space editor, the page menu and the controls for what plays in another tab, and several windows on an iPad. It is being tested with TestFlight, so there is no public download yet.
@@ -97,6 +106,7 @@ These workflows run on GitHub's machines:
 
 - **Tests** runs Hinagi's own tests when code reaches `main` and for pull requests.
 - **Release** builds the version named in `fork.json`, signs it and publishes it under [Releases](../../releases). Raise `version` first and say what is new under a heading with that number in `CHANGELOG.md`, then choose *Actions → Release → Run workflow*. If the heading is missing, the release lists the commits instead.
+- **Website** puts `docs` on GitHub Pages when it changes and after every release, together with the repository for F-Droid. *Settings → Pages → Source* has to be *GitHub Actions* for that.
 - **Firefox** looks for a new version of Firefox every day. If there is one, it moves the patches to it, runs the tests and opens a pull request. If something is in the way, it opens an issue that names it.
 - **iOS** builds the version for iPhone and iPad and runs its tests when something in `ios` changes. For pull requests it also takes pictures in the simulator and tries the gestures on an iPad, which takes about an hour. *Run workflow* does all of it for any branch.
 - **TestFlight** builds that version for real devices, signs it and sends it to TestFlight. It only runs when you start it. The secrets it takes are listed at the top of `.github/workflows/testflight.yml`.
@@ -113,6 +123,19 @@ Release takes the signing key from two secrets (*Settings → Secrets and variab
 
 GitHub stores them encrypted, and only this workflow reads them. The key has to have the alias `hinagi` and the same password as its file.
 
+The list of apps in the repository for F-Droid is signed with another key. This makes one and asks for a new password:
+
+```sh
+keytool -genkeypair -keystore fdroid.jks -alias fdroid -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Hinagi
+```
+
+*Website* takes it from two more secrets. Back this key up as well. With another one, everybody has to add the repository again.
+
+| Name | Value |
+| --- | --- |
+| `FDROID_KEY` | What `base64 -w0 fdroid.jks` prints (on macOS `base64 -i fdroid.jks`) |
+| `FDROID_PASSWORD` | Its password |
+
 ## What is where
 
 | Path | What is in it |
@@ -125,6 +148,7 @@ GitHub stores them encrypted, and only this workflow reads them. The key has to 
 | `scripts` | Download, build, test, draw the pictures for this page |
 | `CHANGELOG.md` | What is new in each version |
 | `docs` | The website, and those pictures in `docs/screens` |
+| `fdroid` | What F-Droid says about Hinagi, and the version of its tools |
 | `ios` | The version for iPhone and iPad, with its own `src`, `brand`, `patches`, `scripts` and `fork.json` |
 | `.github` | The workflows for tests and releases |
 | `fork.json` | Versions, languages, the repository that is asked for new versions, and files taken out of the source |

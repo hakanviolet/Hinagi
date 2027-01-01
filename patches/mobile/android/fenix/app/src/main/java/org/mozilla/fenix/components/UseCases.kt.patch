@@ -1,0 +1,33 @@
+diff --git a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/UseCases.kt b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/UseCases.kt
+index 65c8cd76..6daea8b7 100644
+--- a/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/UseCases.kt
++++ b/mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/UseCases.kt
+@@ -8,6 +8,7 @@ import android.content.Context
+ import android.os.StrictMode
+ import android.util.Size
+ import androidx.annotation.VisibleForTesting
++import mozilla.components.browser.state.selector.selectedTab
+ import mozilla.components.browser.state.store.BrowserStore
+ import mozilla.components.concept.engine.Engine
+ import mozilla.components.concept.fetch.Client
+@@ -74,7 +75,9 @@ class UseCases(
+     val sessionUseCases by lazy { SessionUseCases(store.value) }
+ 
+     /** Use cases that provide tab management. */
+-    val tabsUseCases: TabsUseCases by lazy { TabsUseCases(store.value) }
++    val tabsUseCases: TabsUseCases by lazy {
++        TabsUseCases(store.value, canReuse = { url, tab -> !context.components.spaces.current.leadsAway(url, tab) })
++    }
+ 
+     /** Use cases for managing custom tabs. */
+     val customTabsUseCases: CustomTabsUseCases by lazy {
+@@ -167,6 +170,9 @@ class UseCases(
+             searchUseCases = searchUseCases,
+             homepageTitle = context.getString(R.string.tab_tray_homepage_tab),
+             profiler = engine.value.profiler,
++            leadsAway = { url ->
++                store.value.state.selectedTab?.let { context.components.spaces.current.leadsAway(url, it) } == true
++            },
+         )
+     }
+ 

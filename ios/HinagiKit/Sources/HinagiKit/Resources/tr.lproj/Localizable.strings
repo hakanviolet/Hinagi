@@ -44,6 +44,8 @@
 "entry.essential.add" = "Essentials'a ekle";
 "entry.essential.remove" = "Essentials'tan çıkar";
 "entry.move" = "Alana taşı";
+"entry.site.keep" = "Bu siteyi hep burada aç";
+"entry.site.release" = "Artık hep burada açma";
 "entry.rename" = "Yeniden adlandır";
 "entry.duplicate" = "Çoğalt";
 "entry.copy" = "Bağlantıyı kopyala";
@@ -104,6 +106,9 @@
 "editor.texture.strength" = "Dokunun gücü";
 "editor.logins" = "Ayrı oturumlar";
 "editor.logins.note" = "Bundan sonra burada açılan siteler, çerezlerini diğer alanlarla paylaşmaz.";
+"editor.sites" = "Hep burada açılanlar";
+"editor.sites.note" = "Başka uygulamalardaki bağlantılar ve yazılan adresler, hangi alanda olursanız olun burada açılır.";
+"editor.site.remove" = "%@ sitesini çıkar";
 "editor.done" = "Bitti";
 "texture.none" = "Yok";
 "texture.grain" = "Kum";

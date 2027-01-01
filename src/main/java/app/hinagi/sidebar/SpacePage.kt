@@ -749,7 +749,7 @@ internal fun SpaceMenu(
 
 /**
  * @param folders The folders [entry] can be put into.
- * @param spaceId The Space for a new folder, or null where there are none.
+ * @param spaceId The Space [entry] is in, or null if it is in none.
  */
 @Composable
 internal fun EntryMenu(
@@ -789,6 +789,13 @@ internal fun EntryMenu(
             MenuRow(stringResource(R.string.hinagi_move_to_space), iconsR.drawable.mozac_ic_folder_arrow_right_24) {
                 isMoving = true
             }
+        }
+        if (spaceId != null && entry.isSiteAtHome != null) {
+            MenuRow(
+                stringResource(if (entry.isSiteAtHome) R.string.hinagi_site_release else R.string.hinagi_site_keep),
+                if (entry.isSiteAtHome) iconsR.drawable.mozac_ic_location_slash_24 else iconsR.drawable.mozac_ic_location_24,
+                onClick = then { actions.openSiteIn(spaceId.takeUnless { entry.isSiteAtHome }, entry) },
+            )
         }
         when (entry.split) {
             SplitChoice.OPEN ->

@@ -5,8 +5,10 @@
 package app.hinagi.space
 
 import app.hinagi.color.ColorField
+import app.hinagi.sidebar.siteOf
 import java.util.UUID
 import kotlinx.serialization.Serializable
+import mozilla.components.browser.state.state.TabSessionState
 
 /**
  * A set of tabs with a look of its own.
@@ -98,6 +100,7 @@ data class ArchivedTab(
  * @property recent Space id to the tab last looked at there.
  * @property archive What was put away, starting with the tab that was seen last.
  * @property archiveAfter How many hours a tab may go unopened before it is put away. With 0, all of them stay.
+ * @property sites Host to the id of the Space it always opens in. A host stands for everything below it as well.
  */
 @Serializable
 data class Layout(
@@ -109,6 +112,7 @@ data class Layout(
     val folders: List<Folder> = emptyList(),
     val archive: List<ArchivedTab> = emptyList(),
     val archiveAfter: Int = 0,
+    val sites: Map<String, String> = emptyMap(),
 ) {
     val active: Space
         get() = space(activeId) ?: spaces.first()
@@ -156,11 +160,35 @@ data class Layout(
         return if (pin != null) pin.isEssential || pin.spaceId == spaceId else homes[tabId] == spaceId
     }
 
-    /** Files a newly opened tab next to its parent, or else in the active Space. */
-    fun adopt(tabId: String, parentId: String? = null): Layout {
+    /** Files a newly opened tab in [spaceId] if that is given, next to its parent, or else in the active Space. */
+    fun adopt(tabId: String, parentId: String? = null, spaceId: String? = null): Layout {
         if (tabId in homes || pinOf(tabId) != null) return this
-        val home = parentId?.let(::homeOf)?.takeIf { space(it) != null } ?: active.id
-        return copy(homes = homes + (tabId to home))
+        val home = space(spaceId ?: parentId?.let(::homeOf)) ?: active
+        return copy(homes = homes + (tabId to home.id))
+    }
+
+    /** The host in [sites] that speaks for [url]. The closest one counts, so "mail.a.example" goes before "a.example". */
+    private fun hostFor(url: String): String? {
+        val host = siteOf(url.lowercase())?.removeSuffix(".") ?: return null
+        return generateSequence(host) { it.substringAfter('.', "").ifEmpty { null } }.firstOrNull { it in sites }
+    }
+
+    /** The Space that the site of [url] always opens in, if one was chosen. */
+    fun spaceFor(url: String): Space? = space(sites[hostFor(url)])
+
+    fun sitesOf(spaceId: String) = sites.filterValues { it == spaceId }.keys.sorted()
+
+    /** Lets the site of [url] always open in a Space, or wherever it is opened if that is null. */
+    fun openSiteIn(spaceId: String?, url: String): Layout {
+        if (spaceId == null) return copy(sites = sites - hostFor(url).orEmpty())
+        val host = siteOf(url.lowercase())?.removeSuffix(".")
+        return if (host == null || space(spaceId) == null) this else copy(sites = sites + (host to spaceId))
+    }
+
+    /** Whether [url] must not be shown in [tab], because its site opens in another Space or with other logins. */
+    fun leadsAway(url: String, tab: TabSessionState): Boolean {
+        val target = spaceFor(url) ?: return false
+        return !tab.content.private && (!isIn(target.id, tab.id) || tab.contextId != target.contextId)
     }
 
     /** Records that [tabId] is on screen and brings its Space forward. */
@@ -288,6 +316,7 @@ data class Layout(
             homes = homes.filterValues { it != spaceId },
             recent = recent - spaceId,
             archive = archive.filter { it.spaceId != spaceId },
+            sites = sites.filterValues { it != spaceId },
         )
     }
 

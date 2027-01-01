@@ -68,6 +68,8 @@ class FloatingCard: UIViewController, UIGestureRecognizerDelegate {
             width,
             height,
             card.widthAnchor.constraint(lessThanOrEqualToConstant: Self.maxWidth),
+            // Text that would rather stay in one line must not push the card over the edges of the screen.
+            card.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -2 * Sizes.gap),
             card.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             card.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
             card.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -Sizes.gap),

@@ -5,11 +5,15 @@
 package app.hinagi.space
 
 import mozilla.components.browser.state.action.BrowserAction
+import mozilla.components.browser.state.action.CustomTabListAction
 import mozilla.components.browser.state.action.RecentlyClosedAction
 import mozilla.components.browser.state.action.RestoreCompleteAction
 import mozilla.components.browser.state.action.TabListAction
+import mozilla.components.browser.state.selector.findCustomTab
 import mozilla.components.browser.state.selector.normalTabs
 import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.CustomTabSessionState
+import mozilla.components.browser.state.state.SessionState
 import mozilla.components.browser.state.state.TabSessionState
 import mozilla.components.lib.state.Middleware
 import mozilla.components.lib.state.Store
@@ -30,6 +34,11 @@ class SpaceMiddleware(private val spaces: Spaces) : Middleware<BrowserState, Bro
         when (action) {
             is TabListAction.AddTabAction -> next(action.copy(tab = file(action.tab)))
             is TabListAction.AddMultipleTabsAction -> next(action.copy(tabs = action.tabs.map(::file)))
+            is CustomTabListAction.AddCustomTabAction -> next(action.copy(tab = lendLogins(action.tab)))
+            is CustomTabListAction.TurnCustomTabIntoNormalTabAction -> {
+                store.state.findCustomTab(action.tabId)?.let(::settle)
+                next(action)
+            }
             is TabListAction.RestoreAction -> {
                 action.tabs.filter { !it.state.private }.forEach { tab ->
                     spaces.edit { adopt(tab.state.id, tab.state.parentId) }
@@ -83,12 +92,31 @@ class SpaceMiddleware(private val spaces: Spaces) : Middleware<BrowserState, Bro
 
     private fun file(tab: TabSessionState): TabSessionState {
         if (tab.content.private) return tab
-        spaces.edit { adopt(tab.id, tab.parentId) }
+        // Whoever follows a link stays where the link is, and so do the results of a search.
+        val isFresh = tab.parentId == null && tab.engineState.engineSession == null && tab.content.searchTerms.isBlank()
+        spaces.edit { adopt(tab.id, tab.parentId, if (isFresh) spaceFor(tab.content.url)?.id else null) }
         val expected = spaces.current.run { space(homeOf(tab.id)) }?.contextId
         return if (tab.engineState.engineSession == null && tab.contextId != expected) {
             tab.copy(contextId = expected)
         } else {
             tab
+        }
+    }
+
+    /** Lets a link from another app see the logins of the Space its site opens in, even before it becomes a tab there. */
+    private fun lendLogins(tab: CustomTabSessionState): CustomTabSessionState {
+        if (tab.content.private || tab.source !is SessionState.Source.External) return tab
+        if (tab.engineState.engineSession != null) return tab
+        val space = spaces.current.spaceFor(tab.content.url) ?: return tab
+        return tab.copy(contextId = space.contextId)
+    }
+
+    /** Finds a place for a page of another app that becomes a tab. It keeps its logins, so they have to fit the Space. */
+    private fun settle(tab: CustomTabSessionState) {
+        if (tab.content.private) return
+        spaces.edit {
+            val candidates = listOfNotNull(spaceFor(tab.content.url), active) + this.spaces
+            adopt(tab.id, spaceId = candidates.firstOrNull { it.contextId == tab.contextId }?.id)
         }
     }
 

@@ -328,4 +328,17 @@ final class SidebarModelTests: XCTestCase {
         XCTAssertFalse(MediaScripts.watch.isEmpty)
         XCTAssertFalse(MediaScripts.hooks.isEmpty)
     }
+
+    func testAnEntryKnowsWhetherItsSiteIsAtHome() {
+        let tied = layout.openingSite(of: "https://docs.example", in: "home").openingSite(of: "https://b.example", in: "work")
+        let tabs = [tab("a"), tab("b"), tab("c"), tab("mail")]
+        let result = model(tied, tabs, privateTabs: [tab("x")])
+
+        XCTAssertEqual(result.spaces[0].pinned.map(\.anchor.isSiteAtHome), [true, false])
+        XCTAssertEqual(result.spaces[0].tabs.map(\.anchor.isSiteAtHome), [false, false])
+        // These are in no Space, or in all of them.
+        XCTAssertNil(result.essentials[0].isSiteAtHome)
+        XCTAssertNil(result.privateTabs[0].isSiteAtHome)
+        XCTAssertNil(model(tied.removingSpace("work"), tabs).spaces[0].tabs[0].anchor.isSiteAtHome)
+    }
 }

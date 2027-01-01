@@ -388,4 +388,61 @@ final class TabSpacesTests: TabManagerTestsBase {
         XCTAssertEqual(right.spaces.layout.activeId, homeId)
         XCTAssertEqual(right.selectedTab.flatMap { spaces.layout.home(of: $0.tabUUID) }, homeId)
     }
+
+    // MARK: - Sites that always open in the same Space
+
+    private func openLink(_ manager: TabManagerImplementation, after parent: Tab? = nil, isPrivate: Bool = false) -> Tab {
+        let request = URLRequest(url: URL(string: "https://tracker.example/7")!)
+        let tab = manager.addTab(request, afterTab: parent, zombie: true, isPrivate: isPrivate)
+        manager.selectTab(tab)
+        return tab
+    }
+
+    func testALinkOpensInTheSpaceOfItsSite() {
+        let spaces = makeSpaces()
+        spaces.edit { $0.openingSite(of: "https://tracker.example", in: workId) }
+        let manager = makeManager(spaces)
+        let other = open(manager)
+        let tab = openLink(manager)
+
+        XCTAssertEqual(spaces.layout.home(of: other.tabUUID), homeId)
+        XCTAssertEqual(spaces.layout.home(of: tab.tabUUID), workId)
+        XCTAssertEqual(spaces.layout.activeId, workId)
+    }
+
+    func testLinksOnAPageStayInItsSpace() {
+        let spaces = makeSpaces()
+        spaces.edit { $0.openingSite(of: "https://tracker.example", in: workId) }
+        let manager = makeManager(spaces)
+        let child = openLink(manager, after: open(manager))
+        let hidden = openLink(manager, isPrivate: true)
+
+        XCTAssertEqual(spaces.layout.home(of: child.tabUUID), homeId)
+        XCTAssertNil(spaces.layout.home(of: hidden.tabUUID))
+        XCTAssertEqual(spaces.layout.activeId, homeId)
+    }
+
+    func testWhatHasAPlaceGoesThere() {
+        let spaces = makeSpaces()
+        spaces.edit { $0.openingSite(of: "https://tracker.example", in: workId) }
+        let manager = makeManager(spaces)
+        let tab = spaces.opening(in: .space(homeId)) { openLink(manager) }
+
+        XCTAssertEqual(spaces.layout.home(of: tab.tabUUID), homeId)
+    }
+
+    func testAPageThatIsOpenElsewhereDoesNotStandInForASite() {
+        let spaces = makeSpaces()
+        let manager = makeManager(spaces)
+        let url = URL(string: "https://tracker.example/7")!
+        let tab = openLink(manager)
+        let hidden = openLink(manager, isPrivate: true)
+        XCTAssertFalse(manager.tabSpaces.leadsAway(url, from: tab))
+        spaces.edit { $0.openingSite(of: "https://tracker.example", in: workId) }
+
+        XCTAssertTrue(manager.tabSpaces.leadsAway(url, from: tab))
+        XCTAssertFalse(manager.tabSpaces.leadsAway(url, from: hidden))
+        spaces.edit { $0.movingTab(tab.tabUUID, to: workId) }
+        XCTAssertFalse(manager.tabSpaces.leadsAway(url, from: tab))
+    }
 }

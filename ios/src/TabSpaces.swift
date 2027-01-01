@@ -11,11 +11,19 @@ import WebKit
 struct TabSpaces {
     let spaces: Spaces
 
-    /// Files a tab where it was meant to go, next to its parent, or else in the Space in front. Tabs that have a place
-    /// keep it.
-    func adopt(_ tab: Tab, parent: Tab? = nil) {
+    /// Files a tab where it was meant to go, next to its parent, where the site of `url` always opens, or else in the
+    /// Space in front. Tabs that have a place keep it.
+    func adopt(_ tab: Tab, parent: Tab? = nil, for url: URL? = nil) {
         guard !tab.isPrivate else { return }
-        spaces.edit { $0.adopting(tab.tabUUID, parentId: parent?.tabUUID, in: spaces.destination) }
+        // Links on a page stay in its Space, or a login that leads through other sites would get lost.
+        let site = parent == nil ? url.flatMap { spaces.layout.space(for: $0.absoluteString) } : nil
+        let destination = spaces.destination ?? site.map { .space($0.id) }
+        spaces.edit { $0.adopting(tab.tabUUID, parentId: parent?.tabUUID, in: destination) }
+    }
+
+    /// Whether `url` must not be shown in a tab, because its site always opens in another Space.
+    func leadsAway(_ url: URL, from tab: Tab) -> Bool {
+        !tab.isPrivate && spaces.layout.leadsAway(url.absoluteString, from: tab.tabUUID)
     }
 
     /// Brings the Space of a tab that is on screen now to the front.

@@ -44,6 +44,8 @@
 "entry.essential.add" = "Add to Essentials";
 "entry.essential.remove" = "Remove from Essentials";
 "entry.move" = "Move to Space";
+"entry.site.keep" = "Always open this site here";
+"entry.site.release" = "Stop always opening it here";
 "entry.rename" = "Rename";
 "entry.duplicate" = "Duplicate";
 "entry.copy" = "Copy link";
@@ -104,6 +106,9 @@
 "editor.texture.strength" = "Strength of the texture";
 "editor.logins" = "Separate logins";
 "editor.logins.note" = "Sites opened here from now on do not share cookies with other Spaces.";
+"editor.sites" = "Always open here";
+"editor.sites.note" = "Links from other apps and addresses you enter lead here, whichever Space is in front.";
+"editor.site.remove" = "Remove %@";
 "editor.done" = "Done";
 "texture.none" = "None";
 "texture.grain" = "Grain";

@@ -1,5 +1,5 @@
 diff --git a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
-index affb7b2..d017b32 100644
+index affb7b2..527962b 100644
 --- a/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 +++ b/firefox-ios/Client/Frontend/Browser/BrowserViewController/Views/BrowserViewController.swift
 @@ -296,6 +296,12 @@ class BrowserViewController: UIViewController,
@@ -153,7 +153,26 @@ index affb7b2..d017b32 100644
      }
  
      // MARK: - Update content
-@@ -2957,7 +2988,7 @@ class BrowserViewController: UIViewController,
+@@ -2439,11 +2470,17 @@ class BrowserViewController: UIViewController,
+         }
+     }
+ 
+-    func finishEditingAndSubmit(_ url: URL, visitType: VisitType, forTab tab: Tab) {
++    func finishEditingAndSubmit(_ url: URL, visitType: VisitType, forTab tab: Tab, isSearch: Bool = false) {
+         overlayManager.finishEditing(shouldCancelLoading: false)
+ 
+         ConversionEventTracker().recordURILoadConversionEvent()
+ 
++        // The page on screen stays where it is if the site belongs to another Space. Searches belong to all of them.
++        if !isSearch, TabSpaces(spaces: tabManager.spaces).leadsAway(url, from: tab) {
++            openURLInNewTab(url)
++            return
++        }
++
+         if let nav = tab.loadRequest(URLRequest(url: url)) {
+             self.recordNavigationInTab(tab, navigation: nav, visitType: visitType)
+         }
+@@ -2957,7 +2994,7 @@ class BrowserViewController: UIViewController,
          case .summarizer(let config, let trigger):
              navigationHandler?.showSummarizePanel(trigger, config: config)
          case .tabTray(let panelType):
@@ -162,7 +181,7 @@ index affb7b2..d017b32 100644
          case .homepageZeroSearch:
              store.dispatch(
                  GeneralBrowserAction(
-@@ -3082,7 +3113,7 @@ class BrowserViewController: UIViewController,
+@@ -3082,7 +3119,7 @@ class BrowserViewController: UIViewController,
              addressToolbarContainer.updateProgressBar(progress: 0.0)
          case .newTab:
              willNavigateAway(from: tabManager.selectedTab)
@@ -171,7 +190,7 @@ index affb7b2..d017b32 100644
              recordVisitManager.resetRecording()
          }
      }
-@@ -3403,6 +3434,8 @@ class BrowserViewController: UIViewController,
+@@ -3403,6 +3440,8 @@ class BrowserViewController: UIViewController,
  
          let isPrivateTab = tabManager.selectedTab?.isPrivate ?? false
          let selectedSegment: TabTrayPanelType = focusedSegment ?? (isPrivateTab ? .privateTabs : .tabs)
@@ -180,7 +199,27 @@ index affb7b2..d017b32 100644
          navigationHandler?.showTabTray(selectedPanel: selectedSegment)
      }
  
-@@ -3755,7 +3788,7 @@ class BrowserViewController: UIViewController,
+@@ -3425,7 +3464,7 @@ class BrowserViewController: UIViewController,
+             .add()
+         searchTelemetry.shouldSetUrlTypeSearch = true
+ 
+-        finishEditingAndSubmit(searchURL, visitType: VisitType.typed, forTab: tab)
++        finishEditingAndSubmit(searchURL, visitType: VisitType.typed, forTab: tab, isSearch: true)
+ 
+         dispatchSubmitSearchTermAction(with: searchURL, searchTerm: text)
+     }
+@@ -3707,7 +3746,9 @@ class BrowserViewController: UIViewController,
+             return
+         }
+ 
+-        openURLInNewTab(searchURL, isPrivate: isPrivate)
++        // Results stay in the Space they were asked for in, whoever finds them.
++        let spaces = tabManager.spaces
++        _ = spaces.opening(in: .space(spaces.layout.activeId)) { openURLInNewTab(searchURL, isPrivate: isPrivate) }
+     }
+ 
+     private func isShowingJSPromptAlert() -> Bool {
+@@ -3755,7 +3796,7 @@ class BrowserViewController: UIViewController,
  
          if webViewStatus == .finishedNavigation {
              let isSelectedTab = (tab == tabManager.selectedTab)
@@ -189,7 +228,7 @@ index affb7b2..d017b32 100644
                  // To Screenshot a tab that is hidden we must add the webView,
                  // then wait enough time for the webview to render.
                          webView.frame = contentContainer.frame
-@@ -4078,6 +4111,12 @@ class BrowserViewController: UIViewController,
+@@ -4078,6 +4119,12 @@ class BrowserViewController: UIViewController,
          let isBottomSearchHomepage = isBottomSearchBar && tabManager.selectedTab?.isFxHomeTab ?? false
          let colors = currentTheme.colors
          backgroundView.backgroundColor = isBottomSearchHomepage ? colors.layer1 : colors.layerSurfaceLow
@@ -202,7 +241,7 @@ index affb7b2..d017b32 100644
          updateVerticalBarBackground()
          if #available(iOS 26, *), let glassEffect = effect as? UIGlassEffect {
              glassEffect.tintColor = currentTheme.colors.layerToolbarGlass.withAlphaComponent(0.5)
-@@ -4277,6 +4316,7 @@ class BrowserViewController: UIViewController,
+@@ -4277,6 +4324,7 @@ class BrowserViewController: UIViewController,
      }
  
      func addressToolbarDidEnterOverlayMode(_ view: UIView) {
@@ -210,7 +249,7 @@ index affb7b2..d017b32 100644
          quickAnswersReturnPillPresenter?.updateVisibility()
          vpnStatusPillPresenter.hide(animated: true)
          guard let profile = profile as? BrowserProfile else { return }
-@@ -4308,6 +4348,7 @@ class BrowserViewController: UIViewController,
+@@ -4308,6 +4356,7 @@ class BrowserViewController: UIViewController,
      }
  
      func addressToolbar(_ view: UIView, didLeaveOverlayModeForReason reason: URLBarLeaveOverlayModeReason) {
@@ -218,7 +257,7 @@ index affb7b2..d017b32 100644
          quickAnswersReturnPillPresenter?.updateVisibility()
          if isSwipingTabsEnabled {
              let showNavToolbar = toolbarHelper.shouldShowNavigationToolbar(for: traitCollection)
-@@ -4500,6 +4541,7 @@ extension BrowserViewController: LegacyTabDelegate {
+@@ -4500,6 +4549,7 @@ extension BrowserViewController: LegacyTabDelegate {
          beginObserving(webView: webView)
          self.scrollController.beginObserving(scrollView: webView.scrollView)
          webView.uiDelegate = self
@@ -226,7 +265,7 @@ index affb7b2..d017b32 100644
  
          let readerMode = ReaderMode(tab: tab)
          readerMode.delegate = self
-@@ -4655,7 +4697,7 @@ extension BrowserViewController: LegacyTabDelegate {
+@@ -4655,7 +4705,7 @@ extension BrowserViewController: LegacyTabDelegate {
      }
  
      func tab(_ tab: Tab, didSelectSearchWithFirefoxForSelection selection: String) {
@@ -235,7 +274,16 @@ index affb7b2..d017b32 100644
      }
  
      // MARK: - KVO Observation
-@@ -4896,9 +4938,12 @@ extension BrowserViewController: TabManagerDelegate {
+@@ -4772,7 +4822,7 @@ extension BrowserViewController: SearchViewControllerDelegate {
+         guard let tab = tabManager.selectedTab else { return }
+ 
+         searchTelemetry.shouldSetUrlTypeSearch = true
+-        finishEditingAndSubmit(url, visitType: VisitType.typed, forTab: tab)
++        finishEditingAndSubmit(url, visitType: VisitType.typed, forTab: tab, isSearch: searchTerm != nil)
+     }
+ 
+     // In searchViewController when user selects an open tabs and switch to it
+@@ -4896,9 +4946,12 @@ extension BrowserViewController: TabManagerDelegate {
          if let previousWebView = previousTab?.webView, selectedTab != previousTab {
              previousWebView.endEditing(true)
              previousWebView.accessibilityLabel = nil
@@ -250,7 +298,7 @@ index affb7b2..d017b32 100644
          }
  
          var needsReload = false
-@@ -4919,6 +4964,7 @@ extension BrowserViewController: TabManagerDelegate {
+@@ -4919,6 +4972,7 @@ extension BrowserViewController: TabManagerDelegate {
          }
  
          updateUIAfterTabSelection(selectedTab: selectedTab, previousTab: previousTab)

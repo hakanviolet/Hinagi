@@ -66,8 +66,10 @@ enum Windows {
         guard let url = start.url else { return }
         let origin = start.tabId.flatMap { windows.windowUUID(forTab: $0) }.flatMap { windows.windows[$0]?.tabManager }
         let open = { tabs.addTab(URLRequest(url: url), isPrivate: start.isPrivate) }
-        let pin = start.tabId.flatMap(tabs.spaces.layout.pin(of:))
-        tabs.selectTab(pin.map { tabs.spaces.opening(in: .pin($0.id), open) } ?? open())
+        let layout = tabs.spaces.layout
+        // Wherever its site belongs, the page stays in the Space it is in.
+        let destination = start.tabId.flatMap(layout.pin(of:)).map { .pin($0.id) } ?? Destination.space(layout.activeId)
+        tabs.selectTab(tabs.spaces.opening(in: destination, open))
         if let tabId = start.tabId, origin !== tabs { origin?.removeTab(tabId) }
     }
 

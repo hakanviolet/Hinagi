@@ -345,7 +345,7 @@ class SidebarController(
 
     override fun openStory(folderId: String, story: Story) {
         feeds.open(folderId, story.id)
-        tabs.addTab(url = story.url, title = story.title, selectTab = true)
+        openIn(spaces.current.active, story.url, story.title)
         shell.showPage()
         shell.hideSidebar()
     }
@@ -378,6 +378,8 @@ class SidebarController(
             if (isOnScreen && entry.tabId != null) moved.visit(entry.tabId) else moved
         }
     }
+
+    override fun openSiteIn(spaceId: String?, entry: Entry) = spaces.edit { openSiteIn(spaceId, entry.url) }
 
     override fun duplicate(entry: Entry) {
         val tab = entry.tabId?.let(store.state::findTab) ?: return
@@ -532,8 +534,7 @@ class SidebarController(
     fun reopen(archived: ArchivedTab) {
         spaces.edit { takeOut(archived.id).activate(archived.spaceId) }
         if (shell.isPrivate) activity.browsingModeManager.mode = BrowsingMode.Normal
-        val contextId = spaces.current.space(archived.spaceId)?.contextId
-        tabs.addTab(url = archived.url, title = archived.title, selectTab = true, contextId = contextId)
+        openIn(spaces.current.active, archived.url, archived.title)
         shell.showPage()
         shell.hideSidebar()
     }
@@ -546,6 +547,15 @@ class SidebarController(
     }
 
     override fun dismissNewVersion() = components.updates.dismiss()
+
+    /** Opens a page in a Space, wherever its site would go otherwise. */
+    private fun openIn(space: Space, url: String, title: String) {
+        val desktopMode = store.state.desktopMode
+        val tab = createTab(url = url, title = title, contextId = space.contextId, desktopMode = desktopMode)
+        spaces.edit { adopt(tab.id, spaceId = space.id) }
+        store.dispatch(TabListAction.AddTabAction(tab, select = true))
+        session.loadUrl(url, tab.id)
+    }
 
     /** Reopens [tab] in [targetContextId] so moving across Space boundaries never leaks cookies. */
     private fun rehomeTab(

@@ -319,4 +319,40 @@ class LayoutTest {
 
         assertEquals(listOf("a"), layout.removeSpace("work").archive.map { it.id })
     }
+
+    private val tied = layout.openSiteIn("work", "https://www.Tracker.example:8080/7").openSiteIn("trip", "http://sea.example")
+
+    @Test
+    fun `a site is tied to a Space with everything below it`() {
+        assertEquals(mapOf("tracker.example" to "work", "sea.example" to "trip"), tied.sites)
+        assertEquals(work, tied.spaceFor("https://tracker.example/8"))
+        assertEquals(work, tied.spaceFor("HTTPS://Docs.Tracker.example./"))
+        assertNull(tied.spaceFor("https://nottracker.example"))
+        assertNull(tied.spaceFor("https://example"))
+        assertNull(tied.spaceFor("about:blank#https://tracker.example"))
+        assertNull(tied.spaceFor("https://tracker.example@other.example"))
+        assertSame(tied, tied.openSiteIn("work", "about:blank"))
+        assertSame(tied, tied.openSiteIn("gone", "https://a.example"))
+    }
+
+    @Test
+    fun `the closest host counts`() {
+        val result = tied.openSiteIn("home", "https://wiki.tracker.example")
+
+        assertEquals(home, result.spaceFor("https://wiki.tracker.example"))
+        assertEquals(work, result.spaceFor("https://tracker.example"))
+        assertEquals(tied, result.openSiteIn(null, "https://wiki.tracker.example"))
+    }
+
+    @Test
+    fun `a site is let go from any page of it`() {
+        assertEquals(setOf("sea.example"), tied.openSiteIn(null, "https://docs.tracker.example/a").sites.keys)
+        assertEquals(tied, tied.openSiteIn(null, "https://other.example"))
+    }
+
+    @Test
+    fun `sites go with their Space`() {
+        assertEquals(listOf("tracker.example"), tied.sitesOf("work"))
+        assertEquals(setOf("sea.example"), tied.removeSpace("work").sites.keys)
+    }
 }

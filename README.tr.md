@@ -16,7 +16,7 @@ Mozilla'nın veya Zen Browser projesinin ürünü değildir ve onlarla bir bağ�
 
 - **Kenar çubuğu.** Sekmeler dikey bir listede durur. Telefonda alttaki çubuktan yukarı kaydırınca açılır, aynı çubuğu yana kaydırınca alandaki bir sonraki sekmeye geçilir. Tablette sayfanın yanında sabit kalır. Kompakt mod onu tablette de gizler. Adres, düğmeler ve Essentials istenirse sekmelerin altına, başparmağın yetiştiği yere iner, çubuğun kendisi de sağa geçer.
 - **Medya.** Başka bir sekmede çalan şey, kenar çubuğunda düğmeleriyle birlikte bir kartta durur. Sekmenin yanındaki hoparlöre dokununca sesi kapanır.
-- **Alanlar (Spaces).** Her alanın kendi sekmeleri, sabitlenmiş siteleri, simgesi ve renkleri vardır. İstenirse oturumları da ayrıdır.
+- **Alanlar (Spaces).** Her alanın kendi sekmeleri, sabitlenmiş siteleri, simgesi ve renkleri vardır. İstenirse oturumları da ayrıdır. Bir site, başka bir uygulamadaki bağlantıdan bile hep aynı alanda açılabilir.
 - **Essentials.** Her alanda görünen siteler.
 - **Klasörler.** Sabitlenmiş siteleri bir arada tutar. Kapalı bir klasör, ekrandaki sayfayı yine de gösterir.
 - **Canlı klasörler.** Bir sitenin en yeni yazılarıyla ya da bir GitHub deposunun sürümleriyle kendiliğinden dolar. Hinagi, RSS veya Atom akışını adresten bulur. Yenilikleri en fazla yarım saatte bir, çerez göndermeden ve yalnızca kenar çubuğu açıkken sorar. Giriş isteyen akışlar çalışmaz.

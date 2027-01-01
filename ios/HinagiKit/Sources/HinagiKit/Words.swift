@@ -43,6 +43,8 @@ public enum Words: String, CaseIterable, Sendable {
     case essentialAdd = "entry.essential.add"
     case essentialRemove = "entry.essential.remove"
     case moveToSpace = "entry.move"
+    case siteKeep = "entry.site.keep"
+    case siteRelease = "entry.site.release"
     case rename = "entry.rename"
     case duplicate = "entry.duplicate"
     case copyLink = "entry.copy"
@@ -128,6 +130,10 @@ public enum Words: String, CaseIterable, Sendable {
     case editorTextureStrength = "editor.texture.strength"
     case editorLogins = "editor.logins"
     case editorLoginsNote = "editor.logins.note"
+    case editorSites = "editor.sites"
+    case editorSitesNote = "editor.sites.note"
+    /// Takes the name of a site.
+    case editorSiteRemove = "editor.site.remove"
     case editorDone = "editor.done"
 
     // Peek

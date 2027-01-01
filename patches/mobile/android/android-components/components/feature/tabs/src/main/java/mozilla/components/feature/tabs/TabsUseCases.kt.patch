@@ -1,0 +1,49 @@
+diff --git a/mobile/android/android-components/components/feature/tabs/src/main/java/mozilla/components/feature/tabs/TabsUseCases.kt b/mobile/android/android-components/components/feature/tabs/src/main/java/mozilla/components/feature/tabs/TabsUseCases.kt
+index 70925cb8..1e354a80 100644
+--- a/mobile/android/android-components/components/feature/tabs/src/main/java/mozilla/components/feature/tabs/TabsUseCases.kt
++++ b/mobile/android/android-components/components/feature/tabs/src/main/java/mozilla/components/feature/tabs/TabsUseCases.kt
+@@ -43,6 +43,8 @@ class TabsUseCases(
+     store: BrowserStore,
+     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
++    /** Whether a link may lead to a tab that shows the same page already. */
++    private val canReuse: (url: String, tab: TabSessionState) -> Boolean = { _, _ -> true },
+ ) {
+     /** Contract for use cases that select a tab. */
+     interface SelectTabUseCase {
+@@ -374,7 +376,10 @@ class TabsUseCases(
+     }
+ 
+     /** Use case for selecting an existing tab or creating a new tab with a specific URL. */
+-    class SelectOrAddUseCase(private val store: BrowserStore) {
++    class SelectOrAddUseCase(
++        private val store: BrowserStore,
++        private val canReuse: (url: String, tab: TabSessionState) -> Boolean = { _, _ -> true },
++    ) {
+         /**
+          * Selects an already existing tab with the matching [HistoryMetadataKey] or otherwise creates a new tab with
+          * the given [url].
+@@ -415,11 +420,12 @@ class TabsUseCases(
+             flags: LoadUrlFlags = LoadUrlFlags.none(),
+             ignoreFragment: Boolean = false,
+         ): String {
++            val state = store.state.run { copy(tabs = tabs.filter { canReuse(url, it) }) }
+             val existingTab =
+                 if (ignoreFragment) {
+-                    store.state.findNormalOrPrivateTabByUrlIgnoringFragment(url, private)
++                    state.findNormalOrPrivateTabByUrlIgnoringFragment(url, private)
+                 } else {
+-                    store.state.findNormalOrPrivateTabByUrl(url, private)
++                    state.findNormalOrPrivateTabByUrl(url, private)
+                 }
+ 
+             return if (existingTab != null) {
+@@ -587,7 +593,7 @@ class TabsUseCases(
+             ioDispatcher,
+         )
+     }
+-    val selectOrAddTab: SelectOrAddUseCase by lazy { SelectOrAddUseCase(store) }
++    val selectOrAddTab: SelectOrAddUseCase by lazy { SelectOrAddUseCase(store, canReuse) }
+     val duplicateTab: DuplicateTabUseCase by lazy { DuplicateTabUseCase(store) }
+     val moveTabs: MoveTabsUseCase by lazy { MoveTabsUseCase(store) }
+     val migratePrivateTabUseCase: MigratePrivateTabUseCase by lazy { MigratePrivateTabUseCase(store) }

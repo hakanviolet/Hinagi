@@ -122,6 +122,9 @@ interface SidebarActions {
 
     fun moveToSpace(entry: Entry, spaceId: String)
 
+    /** Lets the site of [entry] always open in a Space, or wherever it is opened if that is null. */
+    fun openSiteIn(spaceId: String?, entry: Entry)
+
     fun duplicate(entry: Entry)
 
     fun copyLink(entry: Entry)
